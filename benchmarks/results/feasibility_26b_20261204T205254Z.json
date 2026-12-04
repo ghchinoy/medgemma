@@ -1,0 +1,73 @@
+{
+  "timestamp_utc": "2026-12-04T20:52:54.145841+00:00",
+  "host": {
+    "cpu": "Apple M5",
+    "os": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+    "unified_ram_gib": 32.0
+  },
+  "runtimes": {
+    "turbo_fieldfare": {
+      "runtime": "turbo-fieldfare-dgem (.gturbo)",
+      "verdict": "CONDITIONAL GO",
+      "source_repo": "nativ-community/medgemma-2-26B-A4B-it-4bit",
+      "reference_repo": "mlx-community/gemma-4-26b-a4b-it-4bit",
+      "index_sha256": "2e483aeaacb5f0062a6da90aec0cdfff5eb3cb7631dc78c0d2f2d35b1b422c53",
+      "medgemma_tensor_count": 1695,
+      "gemma4_tensor_count": 1697,
+      "extra_keys_in_medgemma": [],
+      "missing_keys_vs_gemma4": [
+        "embed_vision.embedding_projection.biases",
+        "embed_vision.embedding_projection.scales"
+      ],
+      "quantization_bits": 4,
+      "quantization_group_size": 64,
+      "quantization_mode": "affine",
+      "router_bits": [
+        8
+      ],
+      "fork_release_binary_present": true,
+      "expected_ram_gib": "~2.1 GiB (SSD-streaming)",
+      "notes": "100% text/MoE tensor key & quantization match (4-bit affine g64 + 8-bit router). Only 2 vision-projection quant keys differ (kept bf16). Stock TurboFieldfareRepack pins SupportedModelSource.repoID/sourceIndexSHA256; registering this repo + SHA-256 in the fork enables .gturbo repacking for 8-16 GB Macs."
+    },
+    "mlx_lm": {
+      "runtime": "mlx-lm (4-bit affine g64)",
+      "verdict": "GO",
+      "model": "nativ-community/medgemma-2-26B-A4B-it-4bit",
+      "command": "mlx_lm.generate --model nativ-community/medgemma-2-26B-A4B-it-4bit --system-prompt ...",
+      "returncode": 0,
+      "wall_s": 23.9,
+      "prompt_tokens": 114,
+      "prefill_tok_s": 322.447,
+      "generation_tokens": 756,
+      "decode_tok_s": 45.265,
+      "peak_memory_gb": 14.438,
+      "memory_pressure_before": 76,
+      "memory_pressure_after": 77,
+      "output_preview": "==========\n<|channel>thought\n*   Topic: Renal dosing considerations for metformin in patients with CKD (eGFR thresholds).\n    *   Format: 3 concise bullet points.\n    *   Constraint: Include a brief non-diagnostic clinician verification reminder.\n    *   Persona: MedGemma 2 (clinical AI, concise, structured).\n\n    *   *eGFR \u2265 60 mL/min/1.73 m\u00b2:* No dose adjustment needed.\n    *   *eGFR 45\u201359 mL/min/1.73 m\u00b2:* Continue use, but monitor renal function more frequently; consider lower dose if starting.\n    *   *eGFR 30\u201344 mL/min/1.73 m\u00b2:* Do not start metformin. If already on it, consider dose redu",
+      "error": null
+    },
+    "llama_server": {
+      "runtime": "llama-server (GGUF Q4_K_M)",
+      "verdict": "GO",
+      "model": "ggml-org/medgemma-2-26B-A4B-it-GGUF/medgemma-2-26B-A4B-it-Q4_K_M.gguf",
+      "wall_s": 25.02,
+      "prompt_tokens": 114,
+      "prefill_tok_s": 287.15,
+      "generation_tokens": 774,
+      "decode_tok_s": 31.47,
+      "peak_rss_gb": 17.17,
+      "memory_pressure_before": 77,
+      "memory_pressure_after": 12,
+      "tool_call_supported": true,
+      "tool_call_latency_s": 10.716,
+      "tool_call_raw": {
+        "id": "3I58EWG2LZbRb2HF0bnwF3EmzzYNuirE",
+        "type": "function",
+        "name": "calculate_cha2ds2_vasc",
+        "arguments": "{\"age\":76,\"chf\":false,\"diabetes\":true,\"hypertension\":true,\"sex\":\"female\",\"stroke_tia_te\":false,\"vascular_disease\":false}"
+      },
+      "output_preview": "Key renal dosing considerations for metformin based on eGFR thresholds:\n\n*   **eGFR \u2265 60 mL/min/1.73m\u00b2:** No dose adjustment required; monitor renal function annually.\n*   **eGFR 45\u201359 mL/min/1.73m\u00b2:** Continue therapy; monitor renal function every 3\u20136 months.\n*   **eGFR 30\u201344 mL/min/1.73m\u00b2:** Reduce dose (e.g., max 1000 mg/day) and monitor closely; eGFR < 30 mL/min/1.73m\u00b2 is a contraindication.\n\n**Clinician Verification Reminder:** This summary is for research purposes and must be independently verified by a qualified clinician before any patient care action.",
+      "reasoning_preview": "*   Topic: Renal dosing considerations for metformin in patients with chronic kidney disease (CKD).\n    *   Format: 3 concise bullet points.\n    *   Content: eGFR thresholds.\n    *   Requirement: Include a brief non-diagnostic clinician verification reminder.\n    *   Persona: MedGemma 2 (clinical AI"
+    }
+  }
+}
