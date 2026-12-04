@@ -1,0 +1,56 @@
+{
+  "schema_version": "1.0",
+  "hai_def_notice": "All text prompts are synthetic and all imaging fixtures are publicly licensed (CC0 / CC BY-SA 4.0) de-identified educational samples. Zero real PHI. Non-diagnostic benchmark only.",
+  "text_cases": [
+    {
+      "id": "text_ckd_metformin",
+      "category": "clinical_pharmacology",
+      "prompt": "In 3 concise bullet points, summarize key renal dosing considerations for metformin in patients with chronic kidney disease (eGFR thresholds). Include a brief non-diagnostic clinician verification reminder.",
+      "expected_keywords": ["45", "30", "lactic acidosis", "clinician"]
+    },
+    {
+      "id": "text_chest_pain_triage",
+      "category": "clinical_reasoning",
+      "prompt": "Synthetic vignette: A 58-year-old adult presents with 45 minutes of substernal chest pressure radiating to the left jaw, diaphoresis, and mild dyspnea. List the top 3 life-threatening differential diagnoses to rule out immediately and the first 3 initial diagnostic tests. Keep concise and include a clinician verification reminder.",
+      "expected_keywords": ["ACS", "ECG", "troponin", "aortic"]
+    }
+  ],
+  "imaging_cases": [
+    {
+      "id": "img_radiology_cxr",
+      "modality": "radiology",
+      "filename": "cxr_pa.png",
+      "url": "https://storage.googleapis.com/healthai-us/medgemma/examples/cxr/chest_xray_pa_3-8-2010.png",
+      "license": "CC0",
+      "attribution": "Stillwaterising via Wikimedia Commons (Google Health AI MedGemma example)",
+      "prompt": "Describe the key visible anatomic structures and any notable findings in this chest X-ray in 3 concise bullet points. Include a non-diagnostic clinician verification reminder."
+    },
+    {
+      "id": "img_dermatology_nevus",
+      "modality": "dermatology",
+      "filename": "derm_nevus.jpg",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/9/9f/Dermatoscopy_Nevus_Reticular.jpg",
+      "license": "CC BY-SA 4.0",
+      "attribution": "Wikimedia Commons (File:Dermatoscopy_Nevus_Reticular.jpg)",
+      "prompt": "Describe the dermatoscopic features visible in this pigmented skin lesion in 3 concise bullet points (pattern, symmetry, color distribution). Include a non-diagnostic clinician verification reminder."
+    },
+    {
+      "id": "img_pathology_histology",
+      "modality": "pathology",
+      "filename": "path_seminoma.png",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1e/Histopathology_of_seminoma.png/960px-Histopathology_of_seminoma.png",
+      "license": "CC0",
+      "attribution": "Wikimedia Commons (File:Histopathology_of_seminoma.png)",
+      "prompt": "Describe the histopathologic architecture and cellular features visible in this stained tissue section in 3 concise bullet points. Include a non-diagnostic clinician verification reminder."
+    },
+    {
+      "id": "img_ophthalmology_fundus",
+      "modality": "ophthalmology",
+      "filename": "oph_fundus.jpg",
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/37/Fundus_photograph_of_normal_right_eye.jpg/960px-Fundus_photograph_of_normal_right_eye.jpg",
+      "license": "CC0",
+      "attribution": "Wikimedia Commons (File:Fundus_photograph_of_normal_right_eye.jpg)",
+      "prompt": "Describe the key retinal structures visible in this fundus photograph (optic disc, macula, retinal vessels) in 3 concise bullet points. Include a non-diagnostic clinician verification reminder."
+    }
+  ]
+}
