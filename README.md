@@ -1,95 +1,162 @@
 # MedGemma 2 — Local Apple Silicon Starter, Benchmarks & Clinical Tool-Calling
 
-A pragmatic, empirically verified starter repository for Google's [**MedGemma 2**](https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/) open health AI model family (built on **Gemma 4** with native chain-of-thought reasoning, structured tool calling, and source grounding).
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M--Series-000000?logo=apple&logoColor=white)
+![HAI-DEF Terms](https://img.shields.io/badge/Model%20Terms-HAI--DEF-0f4c5c)
+[![License](https://img.shields.io/badge/License-Apache%202.0-2ea44f)](LICENSE)
 
-> **Scope Boundary:** This repository is strictly scoped to **clinical AI workflows** (SOC-2018 `29-1000` Healthcare Diagnosing or Treating Practitioners — clinical text, medical imaging, deterministic clinical calculators, grounded guidelines, and FHIR/EHR summarization under clinician oversight). Preclinical cellular perturbation modeling lives in the sibling repository `cellgemma`.
+Run, benchmark, and prototype clinical AI workflows with Google's [**MedGemma 2**](https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/) (`26B-A4B MoE` and `E4B` multimodal, built on Gemma 4) locally on Apple Silicon — complete with a hardware-aware runtime recommender, live M5 benchmarks, SOC-2018 `29-1000` clinician-in-the-loop (HITL) tool-calling prototypes, a printable Typst onboarding guide, and a portable setup Agent Skill.
+
+> **Scope Boundary:** Scoped strictly to **clinical AI workflows** (SOC-2018 `29-1000` Healthcare Diagnosing or Treating Practitioners — clinical text, medical imaging, deterministic calculators, grounded guidelines, and synthetic FHIR EHR summarization under clinician oversight). Preclinical cellular perturbation modeling lives in the sibling repository `cellgemma` (SOC-2018 `19-1000`).
+
+## Table of Contents
+
+- [Installation](#installation)
+- [Usage](#usage)
+- [Headline Benchmarks (32 GiB Apple M5)](#headline-benchmarks-32-gib-apple-m5)
+- [Choose Your Path](#choose-your-path)
+- [Local Development Setup](#local-development-setup)
+- [Deployment & Publishing](#deployment--publishing)
+- [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing)
+- [Disclaimer & Terms of Use](#disclaimer--terms-of-use)
 
 ---
 
-## New to MedGemma 2? Choose Your Path
+## Installation
+
+Prerequisites: **macOS on Apple Silicon**, **Python 3.11+**, [`uv`](https://docs.astral.sh/uv/), and accepted **HAI-DEF Terms of Use** on Hugging Face for [`google/medgemma-2-e4b-it`](https://huggingface.co/google/medgemma-2-e4b-it), [`google/medgemma-2-26b-a4b-it`](https://huggingface.co/google/medgemma-2-26b-a4b-it), and/or [`litert-community/medgemma-2-e4b-it-litert-lm`](https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm).
+
+```bash
+git clone https://github.com/ghchinoy/medgemma.git
+cd medgemma
+uv sync
+hf auth login
+```
+
+Install at least one local runtime (`litert-lm >= 0.20.1` is the fastest low-RAM starter; `llama.cpp` adds full OpenAI multimodal + `--jinja` tool calling):
+
+```bash
+uv tool install --upgrade litert-lm   # >= 0.20.1 required for Gemma 4 Metal GPU
+brew install llama.cpp                # optional: llama-server for GGUF + mmproj
+uv tool install mlx-lm                # optional: fastest 26B MoE text decode on 32 GB+ Macs
+```
+
+---
+
+## Usage
+
+### 1. Probe Your Mac & Get a Calibrated Runtime Recommendation
+```bash
+uv run python scripts/preflight.py --recommend --modality multimodal --need-tools
+```
+Checks Hugging Face gated access, unified RAM, live `memory_pressure -Q`, and installed runtimes, then outputs a `GO`/`WARN`/`NO-GO` primary + fallback launch command.
+
+### 2. Run First-Light Clinical Text & Structured Tool Calling (`E4B`, ~3.2 GB RAM)
+```bash
+# Terminal 1: start OpenAI-compatible LiteRT-LM server
+litert-lm serve --host 127.0.0.1 --port 9379
+
+# Terminal 2: run clinical text + CHA2DS2-VASc tool-calling round-trip
+NO_PROXY=127.0.0.1,localhost uv run python scripts/smoke_e4b.py
+```
+
+### 3. Run All 3 SOC-2018 `29-1000` HITL Clinical Workflows
+Point at any local OpenAI-compatible server (`llama-server`, `litert-lm serve`, or `LocalMgr` on `:4891`):
+
+```bash
+NO_PROXY=127.0.0.1,localhost uv run python scripts/run_workflows.py \
+  --base-url http://127.0.0.1:8091/v1 --model medgemma-2-26B-A4B-it-Q4_K_M.gguf
+```
+Executes deterministic clinical score calculation (`CURB-65`), grounded guideline lookup with programmatic citation verification (`KDIGO-CKD-2024-METFORMIN`), and multi-step synthetic FHIR R4 EHR summarization (`4` tools, `12` synthetic resources).
+
+---
+
+## Headline Benchmarks (32 GiB Apple M5)
+
+Measured live on **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero competing servers (full receipts in [`benchmarks/results/feasibility_26b.md`](benchmarks/results/feasibility_26b.md) and [`benchmarks/results/bench_e4b.md`](benchmarks/results/bench_e4b.md)):
+
+| Model & Runtime | Format / Quant | Peak RAM | Prefill (`tok/s`) | Decode (`tok/s`) | Vision / Tools | Verdict |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **26B MoE · `mlx-lm`** | MLX 4-bit (`g64`, 8-bit router) | **`14.44 GB`** | **`322.5`** | **`45.3`** | Text only | **GO** *(32 GB+ speed leader)* |
+| **26B MoE · `llama-server`** | GGUF `Q4_K_M` (`--jinja`) | `17.17 GB` | `287.2` | `31.5` | **Tools PASS** (`10.7s`) + `mmproj` | **GO** *(32 GB+ OpenAI server)* |
+| **26B MoE · `turbo-fieldfare`** | `.gturbo` SSD-streaming | **`~2.1 GiB`** | — | — | 1,695/1,695 text/MoE key match | **COND. GO** *(8–16 GB Macs)* |
+| **E4B · `litert-lm` v0.20.1** | 4/8-bit `.litertlm` | **`3.18–3.21 GB`** | — | `13.3–15.7` | **4/4 Imaging** (`11.7–14.8s`) + Tools | **GO** *(8–16 GB & edge default)* |
+| **E4B · `llama-server`** | GGUF `Q8_0` + `mmproj` | `6.62–6.71 GB` | `220.6–335.5` | `12.8–16.6` | **4/4 Imaging** + Tools | **GO** *(high-fidelity multimodal)* |
+| **E4B · `mlx-lm`** | MLX 8-bit | `8.12–8.16 GB` | `115.6–132.0` | `15.3–17.1` | Text only | **GO** *(text-only E4B)* |
+
+---
+
+## Choose Your Path
 
 | Starting Point | Best For | Where to Go |
 | :--- | :--- | :--- |
-| **Environment Preflight** | Checking Hugging Face HAI-DEF gated access, unified memory headroom, and local runtimes (`litert-lm`, `llama-server`, `mlx-lm`, `LocalMgr`, `turbo-fieldfare`) | [`scripts/preflight.py`](scripts/preflight.py) |
-| **Fastest Local First-Light (E4B)** | Running MedGemma 2 E4B in ~4–5 GB RAM via `litert-lm serve` (`>= 0.20.1`) or `LocalMgr` (`:4891`) with an OpenAI-compatible client | [`workflows/client.py`](workflows/client.py) · [`scripts/smoke_e4b.py`](scripts/smoke_e4b.py) |
-| **26B MoE Local Feasibility (32 GB Mac)** | Evaluating whether `google/medgemma-2-26b-a4b-it` runs cleanly on 32 GB Apple Silicon via `turbo-fieldfare` (`.gturbo`), `mlx-lm`, or `llama-server` | [`benchmarks/feasibility_26b.py`](benchmarks/feasibility_26b.py) · [`feasibility_26b.md`](benchmarks/results/feasibility_26b.md) |
-| **E4B Text + Medical Imaging Benchmarks** | Comparing latency, tok/s, peak RAM, and multimodal parity across `mlx-lm`, `llama-server`, `LocalMgr`, and `LiteRT-LM` | [`benchmarks/bench_e4b.py`](benchmarks/bench_e4b.py) · [`bench_e4b.md`](benchmarks/results/bench_e4b.md) |
-| **Agentic Clinical Tool-Calling (SOC 29-1000)** | Clinician-in-the-loop prototypes: deterministic score calc, grounded guideline lookup, and synthetic FHIR EHR summarization | [`workflows/soc_mapping.md`](workflows/soc_mapping.md) · [`scripts/run_workflows.py`](scripts/run_workflows.py) |
-| **Clinician & Developer Onboarding** | HAI-DEF terms, clinical safety guardrails, empirical M5 benchmarks, and local vs. Vertex AI tradeoffs (+ printable Typst PDF) | [`docs/onboarding.md`](docs/onboarding.md) · [`onboarding.pdf`](docs/onboarding.pdf) |
-| **Portable Setup Agent Skill** | Guides AI coding harnesses through HAI-DEF preflight, runtime selection, launch recipes, and field gotchas | [`skills/medgemma-setup/SKILL.md`](skills/medgemma-setup/SKILL.md) |
+| **Preflight & Recommender** | Checking HF gated access, RAM headroom, and best runtime for your Mac | [`scripts/preflight.py`](scripts/preflight.py) |
+| **First-Light Local Client** | Shared OpenAI-compatible wrapper (`litert-lm`, `llama-server`, `LocalMgr`) | [`workflows/client.py`](workflows/client.py) · [`scripts/smoke_e4b.py`](scripts/smoke_e4b.py) |
+| **26B MoE Feasibility** | Reproducible 3-runtime Apple Silicon 26B evaluation | [`benchmarks/feasibility_26b.py`](benchmarks/feasibility_26b.py) · [`feasibility_26b.md`](benchmarks/results/feasibility_26b.md) |
+| **E4B Text + Imaging Suite** | 2 synthetic text + 4 public CC0/CC-BY medical imaging modalities | [`benchmarks/bench_e4b.py`](benchmarks/bench_e4b.py) · [`bench_e4b.md`](benchmarks/results/bench_e4b.md) |
+| **SOC 29-1000 HITL Workflows** | Deterministic calculators, citation-gated RAG, synthetic FHIR handoff | [`workflows/soc_mapping.md`](workflows/soc_mapping.md) · [`scripts/run_workflows.py`](scripts/run_workflows.py) |
+| **Onboarding Guide & PDF** | HAI-DEF governance, M5 telemetry, and Local vs. Vertex AI tradeoffs | [`docs/onboarding.md`](docs/onboarding.md) · [`docs/onboarding.pdf`](docs/onboarding.pdf) |
+| **Portable Agent Skill** | Teaching AI coding harnesses how to set up & troubleshoot MedGemma 2 | [`skills/medgemma-setup/SKILL.md`](skills/medgemma-setup/SKILL.md) |
 
 ---
 
-## MedGemma 2 Model Variants
+## Local Development Setup
 
-Reference specifications from the [official MedGemma 2 Get Started guide](https://developers.google.com/health-ai-developer-foundations/medgemma/get-started.md.txt):
-
-| Variant | Precision / Format | Inference RAM | Recommended Hardware | Hugging Face / Ecosystem |
-| :--- | :--- | :---: | :--- | :--- |
-| **MedGemma 2 26B MoE** (4B active/token) | `bfloat16` (16-bit) | ~58 GB | 80 GB+ GPU (A100/H100) or quantized/streamed local Mac | [`google/medgemma-2-26b-a4b-it`](https://huggingface.co/google/medgemma-2-26b-a4b-it) |
-| **MedGemma 2 E4B** | `bfloat16` (16-bit) | ~18 GB | 24 GB+ GPU (L4/4090) or 24 GB+ MacBook Pro | [`google/medgemma-2-e4b-it`](https://huggingface.co/google/medgemma-2-e4b-it) |
-| **MedGemma 2 E4B (LiteRT-LM)** | 4/8-bit mixed (`.litertlm`) | ~4–5 GB | 12 GB+ mobile or desktop (CPU, GPU, Pixel TPU) | [`litert-community/medgemma-2-e4b-it-litert-lm`](https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm) |
-
-Ecosystem collections: [llama.cpp GGUF](https://huggingface.co/collections/ggml-org/medgemma-2) · [MLX](https://huggingface.co/collections/nativ-community/medgemma-2) · [Ollama](https://ollama.com/library/medgemma2) · [HAI-DEF Cookbook](https://github.com/Google-Health/cookbook) · [Google Health MedGemma GitHub](https://github.com/google-health/medgemma).
-
----
-
-## Quickstart
-
-### 1. Prerequisites
-1. Accept the **Health AI Developer Foundations (HAI-DEF) Terms of Use** on Hugging Face for the MedGemma 2 repositories you plan to use, and authenticate locally:
-   ```bash
-   hf auth login
-   ```
-2. Install Python dependencies with `uv`:
-   ```bash
-   uv sync
-   ```
-3. Run the local environment, gated-access preflight, and hardware-aware runtime recommender:
-   ```bash
-   uv run python scripts/preflight.py --recommend --modality multimodal --need-tools
-   ```
-
-> **macOS Download Tip:** For large Hugging Face weight downloads (>5 GB), prefix with `HF_HUB_DISABLE_XET=1` to avoid signed `hf-xet` URL expiry mid-transfer.
-
-### 2. Fastest On-Device Run (`LiteRT-LM`)
 ```bash
-litert-lm run \
-  --from-huggingface-repo=litert-community/medgemma-2-e4b-it-litert-lm \
-  medgemma-2-e4b-it.litertlm \
-  --backend=gpu \
-  --prompt="Summarize key contraindications for metformin in chronic kidney disease."
+# 1. Clone and install dev + runtime dependencies (Python >= 3.11)
+git clone https://github.com/ghchinoy/medgemma.git
+cd medgemma
+uv sync
+
+# 2. Run unit tests (recommender profiles + deterministic clinical tools/FHIR)
+uv run pytest -v
+
+# 3. Lint all Python modules
+uv run ruff check benchmarks/ scripts/ workflows/ tests/
+
+# 4. (Optional) Recompile printable Typst onboarding PDF (requires typst CLI)
+typst compile docs/onboarding.typ docs/onboarding.pdf
 ```
 
-Or expose a local OpenAI-compatible server (`litert-lm >= 0.20.1` required for Gemma 4 / MedGemma 2 Metal GPU ops) and run the first-light clinical text + tool-calling smoke test:
-```bash
-litert-lm serve --host 127.0.0.1 --port 9379
-PYTHONPATH=. uv run python scripts/smoke_e4b.py
-```
+**Environment Variables & Default Local Ports:**
+- `HF_HUB_DISABLE_XET=1` — **Required on macOS** for >5 GB Hugging Face weight downloads to avoid signed `hf-xet` URL expiry.
+- `NO_PROXY=127.0.0.1,localhost` — Prevents shell `HTTP_PROXY` settings from blocking loopback API calls.
+- `MEDGEMMA_BASE_URL` / `MEDGEMMA_MODEL` — Override defaults (`http://127.0.0.1:9379/v1` for `litert-lm serve`; `http://127.0.0.1:4891/v1` for `LocalMgr`; `http://127.0.0.1:8091/v1` for `llama-server`).
 
 ---
 
-## Repository Layout
+## Deployment & Publishing
 
-```text
-medgemma/
-├── pyproject.toml          # uv-managed Python environment
-├── README.md               # Overview, model matrix, and quickstart
-├── AGENTS.md               # Workspace guardrails and operational rules
-├── scripts/
-│   └── preflight.py        # HF gated-access + local runtime & RAM readiness check
-├── benchmarks/
-│   ├── cases/              # Synthetic clinical text prompts & de-identified imaging manifests
-│   └── results/            # Saved JSON, CSV, and Markdown benchmark receipts
-├── workflows/              # SOC 29-1000 agentic clinical tool-calling prototypes (HITL)
-├── skills/medgemma-setup/  # Portable Agent Skill for local setup & runtime selection
-└── docs/                   # Clinician/developer onboarding guide (.md, .typ, .pdf)
-```
+This repository is a local research starter and benchmark toolkit — it is **not published to PyPI or a container registry**. For production multi-user clinical deployments requiring institutional VPC isolation, HIPAA BAA eligibility, SLA, or uncompressed `bfloat16` batch inference, deploy MedGemma 2 via [Google Cloud Vertex AI Model Garden](https://console.cloud.google.com/agent-platform/publishers/google/model-garden/medgemma2) (see tradeoffs in [`docs/onboarding.md`](docs/onboarding.md#4-local-apple-silicon-vs-vertex-ai-gemini-platform-tradeoffs)).
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| :--- | :--- | :--- |
+| `STABLEHLO_COMPOSITE` error on Metal GPU in `litert-lm` | Outdated `litert-lm` (`0.15.0`) | Run `uv tool upgrade litert-lm` (`>= 0.20.1` required). |
+| Empty `message.content` or missing tool call on 26B | `<\|channel>thought` reasoning hit `max_tokens` | Set `max_tokens >= 1024` on MedGemma 2 calls. |
+| `litert-lm serve` hangs on Turn 2 after tool call | Missing `"name"` on `role: "tool"` message | Pass `"name": tool_name` and omit `tools` on synthesis turn. |
+| `HTTP 400 Direct IP access is not allowed` | Shell `HTTP_PROXY` intercepting `127.0.0.1` | Prefix local commands with `NO_PROXY=127.0.0.1,localhost`. |
+
+---
+
+## Contributing
+
+Pull requests and benchmark reports from additional Apple Silicon configurations (M1–M5, 8–128 GB RAM) are welcome! For major changes or new clinical workflow prototypes, please open an issue first to discuss scope.
+
+Before opening a PR:
+1. Run `uv run pytest -v` and `uv run ruff check benchmarks/ scripts/ workflows/ tests/`.
+2. Keep all fixtures **100% synthetic or publicly de-identified** (zero real PHI, zero personal paths, zero tokens).
+3. Preserve HAI-DEF non-diagnostic framing and explicit clinician-in-the-loop (HITL) verification gates.
 
 ---
 
 ## Disclaimer & Terms of Use
 
-- **HAI-DEF Terms of Use:** MedGemma 2 is governed by Google's Health AI Developer Foundations Terms of Use and Prohibited Use Policy.
-- **Non-Diagnostic Research & Development Starting Point:** Outputs generated by MedGemma 2 are **not** intended to directly inform clinical diagnosis, patient management decisions, treatment recommendations, or any direct clinical practice applications (including mental and behavioral health) without appropriate validation, adaptation, and regulatory review. All outputs must be treated as preliminary and independently verified by qualified clinicians.
-- **No Real PHI:** Never commit real Protected Health Information (PHI) or patient-identifiable data to this repository. Use only synthetic or publicly de-identified fixtures.
+- **Repository License:** Code, benchmark harnesses, documentation, and skills in this repository are licensed under the [Apache License 2.0](LICENSE).
+- **HAI-DEF Terms of Use:** MedGemma 2 weights are governed separately by Google's [Health AI Developer Foundations Terms of Use](https://developers.google.com/health-ai-developer-foundations/medgemma/get-started.md.txt) and Prohibited Use Policy.
+- **Non-Diagnostic Research Starting Point:** Outputs generated by MedGemma 2 are **not** intended to directly inform clinical diagnosis, patient management decisions, treatment recommendations, or mental/behavioral health care without institutional validation, domain adaptation, regulatory review, and independent clinician verification.
+- **Zero Real PHI:** Never commit real Protected Health Information (PHI) to this repository.
