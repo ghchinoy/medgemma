@@ -48,12 +48,15 @@ Calibrated from live Apple M5 benchmarks (`medgemma-9u4.1` & `medgemma-9u4.2`):
 
 See [`references/runtime_recipes.md`](references/runtime_recipes.md) for exact download, import, and server launch commands across `litert-lm`, `llama-server`, `mlx-lm`, `LocalMgr`, and `turbo-fieldfare-dgem`.
 
-### Step 4 — Verify Serving with First-Light Smoke Test
-Once the local OpenAI-compatible server is running, verify both clinical text and native tool calling:
+### Step 4 — Start, Verify & Stop with the `Makefile`
+Use the repo's PID-scoped [`Makefile`](../../Makefile) targets to manage the local server cleanly (enforces single-model-owner safety, `HF_HUB_DISABLE_XET=1`, and `NO_PROXY=127.0.0.1,localhost`):
 
 ```bash
-NO_PROXY=127.0.0.1,localhost uv run python scripts/smoke_e4b.py \
-  --base-url http://127.0.0.1:9379/v1 --model medgemma-2-e4b-it
+make start-e4b    # or: make start-26b (32 GB+ Macs)
+make status       # verify PID, /v1/models health, and memory_pressure
+make smoke        # clinical text + CHA2DS2-VASc tool-calling smoke test
+make workflows    # all 3 SOC-2018 29-1000 HITL workflows
+make stop         # stop only the repo-managed server PID
 ```
 
 ---

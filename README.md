@@ -71,23 +71,18 @@ uv run python scripts/preflight.py --recommend --modality multimodal --need-tool
 ```
 Checks Hugging Face gated access, unified RAM, live `memory_pressure -Q`, and installed runtimes, then outputs a `GO`/`WARN`/`NO-GO` primary + fallback launch command.
 
-### 2. Run First-Light Clinical Text & Structured Tool Calling (`E4B`, ~3.2 GB RAM)
+### 2. Start Local MedGemma 2 & Run Samples (`Makefile` Lifecycle)
 ```bash
-# Terminal 1: start OpenAI-compatible LiteRT-LM server
-litert-lm serve --host 127.0.0.1 --port 9379
+make preflight          # Probe RAM, HF access, and get recommended runtime
+make start-e4b          # Start E4B via litert-lm serve (:9379, ~3.2 GB RAM)
+# or: make start-26b    # Start 26B MoE via llama-server (:8091, --jinja, 31.5 tok/s)
 
-# Terminal 2: run clinical text + CHA2DS2-VASc tool-calling round-trip
-NO_PROXY=127.0.0.1,localhost uv run python scripts/smoke_e4b.py
+make status             # Verify active PID, /v1/models health, and memory_pressure
+make smoke              # Clinical text + CHA2DS2-VASc tool-calling round-trip
+make workflows          # All 3 SOC-2018 29-1000 HITL clinical workflows (CURB-65, KDIGO RAG, FHIR)
+make stop               # Cleanly stop only the repo-managed server PID
 ```
-
-### 3. Run All 3 SOC-2018 `29-1000` HITL Clinical Workflows
-Point at any local OpenAI-compatible server (`llama-server`, `litert-lm serve`, or `LocalMgr` on `:4891`):
-
-```bash
-NO_PROXY=127.0.0.1,localhost uv run python scripts/run_workflows.py \
-  --base-url http://127.0.0.1:8091/v1 --model medgemma-2-26B-A4B-it-Q4_K_M.gguf
-```
-Executes deterministic clinical score calculation (`CURB-65`), grounded guideline lookup with programmatic citation verification (`KDIGO-CKD-2024-METFORMIN`), and multi-step synthetic FHIR R4 EHR summarization (`4` tools, `12` synthetic resources).
+Run `make help` to see all targets (`pull-e4b`, `pull-26b`, `bench-e4b`, `bench-26b`, `test`, `lint`).
 
 ---
 

@@ -16,6 +16,7 @@ __pycache__/
 .ruff_cache/
 
 # Local model weights & scratch caches (keep outside git)
+.run/
 models/
 scratch/
 benchmarks/cases/.cache/
