@@ -14,7 +14,7 @@ B26_PORT ?= 8091
 E4B_MODEL ?= medgemma-2-e4b-it
 B26_MODEL ?= medgemma-2-26B-A4B-it-Q4_K_M.gguf
 
-.PHONY: help preflight pull-e4b pull-26b start-e4b start-26b status stop smoke workflows bench-e4b bench-26b test lint
+.PHONY: help preflight pull-e4b pull-26b start-e4b start-26b status stop smoke workflows genkit-demo bench-e4b bench-26b test lint
 
 help: ## Show available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -105,6 +105,13 @@ workflows: ## Run all 3 SOC-2018 29-1000 HITL clinical workflows against active 
 	NO_PROXY=127.0.0.1,localhost no_proxy=127.0.0.1,localhost uv run python scripts/run_workflows.py \
 		--base-url "$${MEDGEMMA_BASE_URL:-http://127.0.0.1:$(B26_PORT)/v1}" \
 		--model "$${MEDGEMMA_MODEL:-$(B26_MODEL)}"
+
+genkit-demo: ## Run Genkit Go clinicalTriageFlow against active local MedGemma server
+	@if [ -f $(META_FILE) ]; then source $(META_FILE); fi; \
+	cd examples/genkit-go && \
+		MEDGEMMA_BASE_URL="$${MEDGEMMA_BASE_URL:-http://127.0.0.1:$(B26_PORT)/v1}" \
+		MEDGEMMA_MODEL="$${MEDGEMMA_MODEL:-$(B26_MODEL)}" \
+		go run . -run "Review the synthetic FHIR bundle, look up the metformin CKD guideline (cite [Source: <source_id>]), and flag any renal dosing safety items for clinician review."
 
 bench-e4b: ## Run frozen E4B text + 4-modality medical imaging benchmark suite
 	HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost uv run python benchmarks/bench_e4b.py

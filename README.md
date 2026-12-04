@@ -80,6 +80,7 @@ make start-e4b          # Start E4B via litert-lm serve (:9379, ~3.2 GB RAM)
 make status             # Verify active PID, /v1/models health, and memory_pressure
 make smoke              # Clinical text + CHA2DS2-VASc tool-calling round-trip
 make workflows          # All 3 SOC-2018 29-1000 HITL clinical workflows (CURB-65, KDIGO RAG, FHIR)
+make genkit-demo        # Genkit Go local clinical agent (multi-tool FHIR + eGFR + KDIGO)
 make stop               # Cleanly stop only the repo-managed server PID
 ```
 Run `make help` to see all targets (`pull-e4b`, `pull-26b`, `bench-e4b`, `bench-26b`, `test`, `lint`).
@@ -113,6 +114,7 @@ Measured live on **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero compe
 | **26B MoE Feasibility** | Reproducible 3-runtime Apple Silicon 26B evaluation | [`benchmarks/feasibility_26b.py`](benchmarks/feasibility_26b.py) · [`feasibility_26b.md`](benchmarks/results/feasibility_26b.md) |
 | **E4B Text + Imaging Suite** | 2 synthetic text + 4 public CC0/CC-BY medical imaging modalities | [`benchmarks/bench_e4b.py`](benchmarks/bench_e4b.py) · [`bench_e4b.md`](benchmarks/results/bench_e4b.md) |
 | **SOC 29-1000 HITL Workflows** | Deterministic calculators, citation-gated RAG, synthetic FHIR handoff | [`workflows/soc_mapping.md`](workflows/soc_mapping.md) · [`scripts/run_workflows.py`](scripts/run_workflows.py) |
+| **Genkit Go Clinical Agent** | Local Go agent (`compat_oai`, 5 typed tools, Dev UI, `make genkit-demo`) | [`examples/genkit-go/README.md`](examples/genkit-go/README.md) · [`main.go`](examples/genkit-go/main.go) |
 | **Onboarding Guide & PDF** | HAI-DEF governance, M5 telemetry, and Local vs. Vertex AI tradeoffs | [`docs/onboarding.md`](docs/onboarding.md) · [`docs/onboarding.pdf`](docs/onboarding.pdf) |
 | **Portable Setup Agent Skill** | Teaching AI coding harnesses how to set up & troubleshoot MedGemma 2 | [`skills/medgemma-setup/SKILL.md`](skills/medgemma-setup/SKILL.md) |
 | **Community Benchmark Skill & Guide** | Running clean-host M1–M5 benchmarks and submitting hardware telemetry | [`docs/COMMUNITY_BENCHMARKS.md`](docs/COMMUNITY_BENCHMARKS.md) · [`skills/medgemma-benchmark/SKILL.md`](skills/medgemma-benchmark/SKILL.md) |
