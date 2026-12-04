@@ -1,7 +1,30 @@
-
 # Beads / Dolt files (added by bd init)
 .dolt/
 *.db
 .beads-credential-key
 .beads/proxieddb/
 *.gate.lock*
+.beads/dolt-server.*
+.beads/backup/
+
+# Python / uv
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Local model weights & scratch caches (keep outside git)
+models/
+scratch/
+*.gguf
+*.litertlm
+*.gturbo
+*.safetensors
+*.bin
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
