@@ -1,0 +1,123 @@
+{
+  "timestamp_utc": "2026-12-04T20:09:08.871837+00:00",
+  "base_url": "http://127.0.0.1:9379/v1",
+  "requested_model": "medgemma-2-e4b-it",
+  "available_models": [
+    "medgemma-2-e4b-it"
+  ],
+  "hai_def_framing": "Synthetic non-diagnostic smoke test; HITL verification required.",
+  "test_1_clinical_text": {
+    "prompt": "In 3 concise bullet points, summarize key renal dosing considerations for metformin in patients with chronic kidney disease (eGFR thresholds). Include a brief non-diagnostic clinician verification reminder.",
+    "passed": true,
+    "result": {
+      "model": "medgemma-2-e4b-it",
+      "base_url": "http://127.0.0.1:9379/v1",
+      "content": "Here are the key renal dosing considerations for metformin in patients with chronic kidney disease (CKD):\n\n*   **eGFR $\\ge$ 45 mL/min/1.73 m\u00b2:** Metformin can be continued at the standard dose, though monitoring for renal function is recommended.\n*   **eGFR 30\u201344 mL/min/1.73 m\u00b2:** The dose should be reduced (typically by 50%) and the maximum dose should be lowered to prevent lactic acidosis.\n*   **eGFR < 30 mL/min/1.73 m\u00b2:** Metformin is generally contraindicated due to a significantly increased risk of lactic acidosis; the drug should be discontinued.\n\n***\n\n**Clinician Verification Reminder:** *These dosing guidelines are preliminary and must be independently verified by a qualified clinician based on the patient's specific clinical presentation and current guidelines.*",
+      "reasoning_content": null,
+      "tool_calls": [],
+      "finish_reason": "stop",
+      "latency_s": 12.85,
+      "prompt_tokens": 112,
+      "completion_tokens": 187,
+      "total_tokens": 299,
+      "raw_usage": {
+        "completion_tokens": 187,
+        "prompt_tokens": 112,
+        "total_tokens": 299,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 0,
+          "image_tokens": null,
+          "text_tokens": null
+        }
+      }
+    }
+  },
+  "test_2_tool_calling": {
+    "vignette": "Synthetic vignette: A 76-year-old female with non-valvular atrial fibrillation, hypertension, and type 2 diabetes mellitus. No congestive heart failure, no prior stroke/TIA, and no known vascular disease. Use the calculate_cha2ds2_vasc tool to compute her CHA2DS2-VASc score.",
+    "expected_score": 5,
+    "passed": true,
+    "turn_1": {
+      "model": "medgemma-2-e4b-it",
+      "base_url": "http://127.0.0.1:9379/v1",
+      "content": "",
+      "reasoning_content": null,
+      "tool_calls": [
+        {
+          "id": "call_20261204200819130623_0",
+          "type": "function",
+          "name": "calculate_cha2ds2_vasc",
+          "arguments": "{\"age\": 76, \"sex\": \"female\", \"chf\": false, \"hypertension\": true, \"diabetes\": true, \"stroke_tia_te\": false, \"vascular_disease\": false}"
+        }
+      ],
+      "finish_reason": "tool_calls",
+      "latency_s": 31.922,
+      "prompt_tokens": 387,
+      "completion_tokens": 595,
+      "total_tokens": 982,
+      "raw_usage": {
+        "completion_tokens": 595,
+        "prompt_tokens": 387,
+        "total_tokens": 982,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 537,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 0,
+          "image_tokens": null,
+          "text_tokens": null
+        }
+      }
+    },
+    "tool_execution": {
+      "score": 5,
+      "max_score": 9,
+      "hitl_notice": "Deterministic score only; clinician must verify inputs and clinical context."
+    },
+    "turn_2": {
+      "model": "medgemma-2-e4b-it",
+      "base_url": "http://127.0.0.1:9379/v1",
+      "content": "The CHA2DS2-VASc score for this patient is **5**.\n\n**Breakdown of the score:**\n*   **Age (76 years):** 2 points\n*   **Sex (Female):** 1 point\n*   **Hypertension:** 1 point\n*   **Diabetes Mellitus:** 1 point\n*   **Congestive Heart Failure:** 0 points\n*   **Stroke/TIA/TE:** 0 points\n*   **Vascular Disease:** 0 points\n\n**Total Score: 5**\n\n*Note: This score is for informational purposes only and must be verified by a qualified clinician in the context of the patient's full clinical picture.*",
+      "reasoning_content": null,
+      "tool_calls": [],
+      "finish_reason": "stop",
+      "latency_s": 18.356,
+      "prompt_tokens": 255,
+      "completion_tokens": 327,
+      "total_tokens": 582,
+      "raw_usage": {
+        "completion_tokens": 327,
+        "prompt_tokens": 255,
+        "total_tokens": 582,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 175,
+          "rejected_prediction_tokens": null,
+          "text_tokens": null
+        },
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cache_write_tokens": null,
+          "cached_tokens": 0,
+          "image_tokens": null,
+          "text_tokens": null
+        }
+      }
+    }
+  }
+}

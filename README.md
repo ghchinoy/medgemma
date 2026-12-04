@@ -11,7 +11,7 @@ A pragmatic, empirically verified starter repository for Google's [**MedGemma 2*
 | Starting Point | Best For | Where to Go |
 | :--- | :--- | :--- |
 | **Environment Preflight** | Checking Hugging Face HAI-DEF gated access, unified memory headroom, and local runtimes (`litert-lm`, `llama-server`, `mlx-lm`, `LocalMgr`, `turbo-fieldfare`) | [`scripts/preflight.py`](scripts/preflight.py) |
-| **Fastest Local First-Light (E4B)** | Running MedGemma 2 E4B in ~4–5 GB RAM via `litert-lm serve` or `LocalMgr` (`:4891`) with an OpenAI-compatible client | `workflows/client.py` *(planned in `medgemma-lo5.3`)* |
+| **Fastest Local First-Light (E4B)** | Running MedGemma 2 E4B in ~4–5 GB RAM via `litert-lm serve` (`>= 0.20.1`) or `LocalMgr` (`:4891`) with an OpenAI-compatible client | [`workflows/client.py`](workflows/client.py) · [`scripts/smoke_e4b.py`](scripts/smoke_e4b.py) |
 | **26B MoE Local Feasibility (32 GB Mac)** | Evaluating whether `google/medgemma-2-26b-a4b-it` runs cleanly on 32 GB Apple Silicon via `turbo-fieldfare` (`.gturbo`), `mlx-lm`, or `llama-server` | `benchmarks/` *(planned in `medgemma-9u4.1`)* |
 | **E4B Text + Medical Imaging Benchmarks** | Comparing latency, tok/s, peak RAM, and multimodal parity across `mlx-lm`/`mlx-vlm`, `llama-server`, `LocalMgr`, and `LiteRT-LM` | `benchmarks/` *(planned in `medgemma-9u4.2`)* |
 | **Agentic Clinical Tool-Calling (SOC 29-1000)** | Clinician-in-the-loop prototypes: sandboxed score calculation, grounded guideline lookup, and FHIR EHR summarization | `workflows/` *(planned in `medgemma-9u4.3`)* |
@@ -60,9 +60,10 @@ litert-lm run \
   --prompt="Summarize key contraindications for metformin in chronic kidney disease."
 ```
 
-Or expose a local OpenAI-compatible server for the agentic workflows:
+Or expose a local OpenAI-compatible server (`litert-lm >= 0.20.1` required for Gemma 4 / MedGemma 2 Metal GPU ops) and run the first-light clinical text + tool-calling smoke test:
 ```bash
-litert-lm serve
+litert-lm serve --host 127.0.0.1 --port 9379
+PYTHONPATH=. uv run python scripts/smoke_e4b.py
 ```
 
 ---
