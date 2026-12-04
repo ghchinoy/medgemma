@@ -1,0 +1,77 @@
+"""Unit tests for the hardware-aware runtime recommender in scripts/preflight.py."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scripts.preflight import HostProfile, recommend_runtime  # noqa: E402
+
+
+def test_8gb_auto_selects_litert_e4b() -> None:
+    profile = HostProfile(unified_ram_gib=8.0, macos_major=26, memory_pressure_free_pct=55)
+    rec = recommend_runtime(profile, model="auto", modality="multimodal")
+    assert rec.resolved_model == "e4b"
+    assert rec.memory_safety == "GO"
+    assert "litert-lm" in rec.primary_runtime
+
+
+def test_8gb_26b_uses_turbo_fieldfare_on_macos26() -> None:
+    profile = HostProfile(unified_ram_gib=8.0, macos_major=26, memory_pressure_free_pct=50)
+    rec = recommend_runtime(profile, model="26b", modality="text")
+    assert rec.memory_safety == "WARN"
+    assert "turbo-fieldfare" in rec.primary_runtime
+
+
+def test_16gb_26b_nogo_on_macos_lt_26() -> None:
+    profile = HostProfile(unified_ram_gib=16.0, macos_major=15, memory_pressure_free_pct=60)
+    rec = recommend_runtime(profile, model="26b", modality="text")
+    assert rec.memory_safety == "NO-GO"
+    assert "NO-GO" in rec.primary_runtime
+
+
+def test_16gb_e4b_with_tools_uses_llama_server() -> None:
+    profile = HostProfile(unified_ram_gib=16.0, macos_major=26, memory_pressure_free_pct=60)
+    rec = recommend_runtime(profile, model="e4b", modality="multimodal", need_tools=True)
+    assert rec.memory_safety == "GO"
+    assert "llama-server" in rec.primary_runtime
+
+
+def test_32gb_auto_text_selects_mlx_26b() -> None:
+    profile = HostProfile(unified_ram_gib=32.0, macos_major=26, memory_pressure_free_pct=70)
+    rec = recommend_runtime(profile, model="auto", modality="text", need_tools=False)
+    assert rec.resolved_model == "26b"
+    assert rec.memory_safety == "GO"
+    assert "mlx-lm" in rec.primary_runtime
+
+
+def test_32gb_26b_tools_selects_llama_server() -> None:
+    profile = HostProfile(unified_ram_gib=32.0, macos_major=26, memory_pressure_free_pct=70)
+    rec = recommend_runtime(profile, model="26b", modality="text", need_tools=True)
+    assert rec.memory_safety == "GO"
+    assert "llama-server" in rec.primary_runtime
+
+
+def test_64gb_26b_notes_8bit_option() -> None:
+    profile = HostProfile(unified_ram_gib=64.0, macos_major=26, memory_pressure_free_pct=80)
+    rec = recommend_runtime(profile, model="26b", modality="text")
+    assert rec.memory_safety == "GO"
+    assert any("8-bit 26B" in a for a in rec.advisories)
+
+
+def test_low_memory_pressure_and_old_litert_emit_advisories() -> None:
+    profile = HostProfile(
+        unified_ram_gib=32.0,
+        macos_major=26,
+        memory_pressure_free_pct=15,
+        litert_version=(0, 15, 0),
+        localmgr_present=True,
+    )
+    rec = recommend_runtime(profile, model="auto", modality="text")
+    assert any("memory_pressure" in a for a in rec.advisories)
+    assert any("0.20.1" in a for a in rec.advisories)
+    assert any("LocalMgr" in a for a in rec.advisories)

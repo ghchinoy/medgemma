@@ -44,9 +44,9 @@ Ecosystem collections: [llama.cpp GGUF](https://huggingface.co/collections/ggml-
    ```bash
    uv sync
    ```
-3. Run the local environment and gated-access preflight check:
+3. Run the local environment, gated-access preflight, and hardware-aware runtime recommender:
    ```bash
-   uv run python scripts/preflight.py
+   uv run python scripts/preflight.py --recommend --modality multimodal --need-tools
    ```
 
 > **macOS Download Tip:** For large Hugging Face weight downloads (>5 GB), prefix with `HF_HUB_DISABLE_XET=1` to avoid signed `hf-xet` URL expiry mid-transfer.

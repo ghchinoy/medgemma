@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Preflight readiness check for MedGemma 2 local Apple Silicon development.
+"""Preflight readiness check & hardware-aware runtime recommender for MedGemma 2.
 
 Verifies:
-1. Host hardware, unified memory, memory_pressure, and competing model servers.
-2. Local CLI runtimes (litert-lm, llama-server, mlx_lm, mlx_vlm, typst, hf, uv).
-3. Sibling project directories (turbo-fieldfare-dgem, localmgr, knot-taxonomies)
+1. Host hardware, unified memory, macOS version, memory_pressure, and competing servers.
+2. Local CLI runtimes (litert-lm >= 0.20.1, llama-server, mlx_lm, mlx_vlm, typst, hf, uv).
+3. Sibling project directories (turbo-fieldfare-dgem, localmgr, knot-taxonomies, cellgemma)
    and LocalMgr gateway availability (http://127.0.0.1:4891/v1/models).
 4. Hugging Face authentication and gated access to MedGemma 2 repositories.
+5. (--recommend) Empirically calibrated runtime recommendation (from medgemma-9u4.1 & 9u4.2)
+   for 8 / 16 / 24 / 32 / 64+ GB Apple Silicon hosts across text, multimodal, and tool calling.
 """
 
 from __future__ import annotations
@@ -14,12 +16,13 @@ from __future__ import annotations
 import argparse
 import json
 import platform
+import re
 import shutil
 import subprocess
 import sys
 import urllib.error
 import urllib.request
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
@@ -27,9 +30,14 @@ from typing import Literal
 from huggingface_hub import HfApi
 from huggingface_hub.errors import GatedRepoError, HfHubHTTPError, RepositoryNotFoundError
 from rich.console import Console
+from rich.panel import Panel
 from rich.table import Table
 
 Status = Literal["PASS", "WARN", "FAIL", "SKIP"]
+ModelChoice = Literal["auto", "e4b", "26b"]
+ModalityChoice = Literal["text", "multimodal"]
+
+MIN_LITERT_VERSION = (0, 20, 1)
 
 GATED_MODELS = [
     "google/medgemma-2-e4b-it",
@@ -64,6 +72,35 @@ class CheckResult:
     detail: str
 
 
+@dataclass
+class HostProfile:
+    unified_ram_gib: float
+    macos_major: int | None
+    memory_pressure_free_pct: int | None
+    installed_runtimes: set[str] = field(default_factory=set)
+    litert_version: tuple[int, ...] | None = None
+    turbo_fieldfare_built: bool = False
+    localmgr_present: bool = False
+    localmgr_running: bool = False
+
+
+@dataclass
+class RuntimeRecommendation:
+    resolved_model: Literal["e4b", "26b"]
+    modality: ModalityChoice
+    need_tools: bool
+    memory_safety: Literal["GO", "WARN", "NO-GO"]
+    primary_runtime: str
+    primary_model_id: str
+    primary_launch_cmd: str
+    expected_ram_gb: str
+    expected_perf: str
+    fallback_runtime: str
+    fallback_launch_cmd: str
+    rationale: str
+    advisories: list[str] = field(default_factory=list)
+
+
 def _run_cmd(cmd: list[str], timeout: int = 5) -> tuple[int, str]:
     try:
         proc = subprocess.run(
@@ -79,15 +116,32 @@ def _run_cmd(cmd: list[str], timeout: int = 5) -> tuple[int, str]:
         return 1, str(exc)
 
 
-def check_host() -> list[CheckResult]:
+def _parse_version(text: str) -> tuple[int, ...] | None:
+    match = re.search(r"(\d+)\.(\d+)\.(\d+)", text)
+    if not match:
+        return None
+    return tuple(int(part) for part in match.groups())
+
+
+def _parse_macos_major() -> int | None:
+    ver = platform.mac_ver()[0]
+    if ver:
+        first = ver.split(".")[0]
+        if first.isdigit():
+            return int(first)
+    return None
+
+
+def probe_host_profile() -> tuple[HostProfile, list[CheckResult]]:
     results: list[CheckResult] = []
     arch = platform.machine()
     rc, brand = _run_cmd(["sysctl", "-n", "machdep.cpu.brand_string"])
     cpu_desc = brand if rc == 0 and brand else arch
 
     rc_mem, mem_raw = _run_cmd(["sysctl", "-n", "hw.memsize"])
+    mem_gib = 0.0
     if rc_mem == 0 and mem_raw.isdigit():
-        mem_gib = int(mem_raw) / (1024**3)
+        mem_gib = round(int(mem_raw) / (1024**3), 1)
         mem_status: Status = "PASS" if mem_gib >= 24 else ("WARN" if mem_gib >= 12 else "FAIL")
         mem_detail = f"{mem_gib:.0f} GiB unified RAM ({cpu_desc}, {platform.platform()})"
     else:
@@ -96,9 +150,13 @@ def check_host() -> list[CheckResult]:
     results.append(CheckResult("host", "Hardware & RAM", mem_status, mem_detail))
 
     rc_mp, mp_out = _run_cmd(["memory_pressure", "-Q"])
+    mp_free: int | None = None
     if rc_mp == 0 and mp_out:
         first_line = mp_out.splitlines()[-1].strip()
-        mp_status: Status = "PASS" if "free percentage" in first_line.lower() else "WARN"
+        m = re.search(r"free percentage:\s*(\d+)%", first_line, re.IGNORECASE)
+        if m:
+            mp_free = int(m.group(1))
+        mp_status: Status = "PASS" if (mp_free is not None and mp_free >= 25) else "WARN"
         results.append(CheckResult("host", "memory_pressure", mp_status, first_line))
     else:
         results.append(CheckResult("host", "memory_pressure", "WARN", mp_out or "unavailable"))
@@ -108,52 +166,62 @@ def check_host() -> list[CheckResult]:
     )
     if rc_ps == 0 and ps_out:
         procs = "; ".join(ps_out.splitlines()[:4])
-        results.append(
-            CheckResult("host", "Competing servers", "WARN", f"Active: {procs}")
-        )
+        results.append(CheckResult("host", "Competing servers", "WARN", f"Active: {procs}"))
     else:
         results.append(
             CheckResult("host", "Competing servers", "PASS", "None running (clean benchmark host)")
         )
 
-    return results
-
-
-def check_runtimes() -> list[CheckResult]:
-    results: list[CheckResult] = []
+    installed: set[str] = set()
+    litert_ver: tuple[int, ...] | None = None
+    home_str = str(Path.home())
     for binary in CLI_RUNTIMES:
         found = shutil.which(binary)
         if found:
-            home_str = str(Path.home())
+            installed.add(binary)
             display = found.replace(home_str, "~", 1) if found.startswith(home_str) else found
+            if binary == "litert-lm":
+                rc_v, out_v = _run_cmd(["litert-lm", "--version"])
+                litert_ver = _parse_version(out_v) if rc_v == 0 else None
+                if litert_ver and litert_ver < MIN_LITERT_VERSION:
+                    v_str = ".".join(map(str, litert_ver))
+                    results.append(
+                        CheckResult(
+                            "runtime",
+                            binary,
+                            "WARN",
+                            f"{display} (v{v_str} < 0.20.1; run `uv tool upgrade litert-lm`)",
+                        )
+                    )
+                    continue
+                if litert_ver:
+                    display = f"{display} (v{'.'.join(map(str, litert_ver))})"
             results.append(CheckResult("runtime", binary, "PASS", display))
         else:
             status: Status = "WARN" if binary in {"mlx_vlm.generate", "llama-cli"} else "FAIL"
             results.append(CheckResult("runtime", binary, status, "not found on PATH"))
-    return results
 
-
-def check_siblings() -> list[CheckResult]:
-    results: list[CheckResult] = []
     home = Path.home()
+    tf_built = False
+    localmgr_present = False
     for label, rel in SIBLING_REPOS:
         path = home / rel
         if path.exists():
             extra = ""
             if label == "turbo-fieldfare-dgem":
                 built = path / ".build" / "release" / "TurboFieldfareServer"
-                extra = (
-                    " (release binary built)"
-                    if built.exists()
-                    else " (source present; not built)"
-                )
+                tf_built = built.exists()
+                extra = " (release binary built)" if tf_built else " (source present; not built)"
+            elif label == "localmgr":
+                localmgr_present = True
             results.append(CheckResult("sibling", label, "PASS", f"~/{rel}{extra}"))
         else:
             results.append(CheckResult("sibling", label, "WARN", f"~/{rel} not found"))
 
-    # Probe LocalMgr OpenAI-compatible gateway (non-blocking)
+    localmgr_running = False
     try:
         with urllib.request.urlopen("http://127.0.0.1:4891/v1/models", timeout=1.5) as resp:
+            localmgr_running = resp.status == 200
             results.append(
                 CheckResult(
                     "sibling",
@@ -172,7 +240,276 @@ def check_siblings() -> list[CheckResult]:
             )
         )
 
-    return results
+    profile = HostProfile(
+        unified_ram_gib=mem_gib,
+        macos_major=_parse_macos_major(),
+        memory_pressure_free_pct=mp_free,
+        installed_runtimes=installed,
+        litert_version=litert_ver,
+        turbo_fieldfare_built=tf_built,
+        localmgr_present=localmgr_present,
+        localmgr_running=localmgr_running,
+    )
+    return profile, results
+
+
+def recommend_runtime(
+    profile: HostProfile,
+    *,
+    model: ModelChoice = "auto",
+    modality: ModalityChoice = "text",
+    need_tools: bool = False,
+) -> RuntimeRecommendation:
+    """Return a hardware-aware runtime recommendation calibrated by 9u4.1 & 9u4.2."""
+    ram = profile.unified_ram_gib
+    has_metal4 = (profile.macos_major or 0) >= 26
+    advisories: list[str] = [
+        "Set max_tokens >= 1024 for MedGemma 2 so <|channel>thought reasoning completes cleanly.",
+        "Prefix >5 GB Hugging Face downloads on macOS with HF_HUB_DISABLE_XET=1.",
+    ]
+
+    if profile.memory_pressure_free_pct is not None and profile.memory_pressure_free_pct < 25:
+        advisories.append(
+            f"Live memory_pressure free is low ({profile.memory_pressure_free_pct}%); "
+            "close heavy apps or use litert-lm (~3.2 GB) / turbo-fieldfare (~2.1 GB)."
+        )
+    if profile.litert_version is not None and profile.litert_version < MIN_LITERT_VERSION:
+        advisories.append(
+            "Upgrade litert-lm to >= 0.20.1 (`uv tool upgrade litert-lm`) for Gemma 4 Metal GPU."
+        )
+    if profile.localmgr_present:
+        advisories.append(
+            "Tip: LocalMgr (~/projects/localmgr) can front llama-server / mlx_lm / litert-lm "
+            "behind http://127.0.0.1:4891/v1 with unified memory protection."
+        )
+
+    # Resolve `auto` model selection based on unified RAM & empirical 9u4.1 / 9u4.2 benchmarks
+    resolved: Literal["e4b", "26b"]
+    if model == "auto":
+        resolved = "26b" if ram >= 32 else "e4b"
+    else:
+        resolved = model
+
+    # ---- 26B MoE Branch ----
+    if resolved == "26b":
+        if ram < 24:
+            if has_metal4:
+                advisories.append(
+                    "Register nativ-community/medgemma-2-26B-A4B-it-4bit + index SHA-256 in "
+                    "turbo-fieldfare-dgem/SourceFingerprint.swift to enable .gturbo repacking."
+                )
+                return RuntimeRecommendation(
+                    resolved_model="26b",
+                    modality=modality,
+                    need_tools=need_tools,
+                    memory_safety="WARN",
+                    primary_runtime="turbo-fieldfare-dgem (.gturbo SSD-streaming)",
+                    primary_model_id="nativ-community/medgemma-2-26B-A4B-it-4bit",
+                    primary_launch_cmd=(
+                        "TurboFieldfareServer --model ./medgemma-2-26b-a4b.gturbo "
+                        "(after registering repo SHA-256 in fork)"
+                    ),
+                    expected_ram_gb="~2.1 GiB",
+                    expected_perf="SSD-streamed (~6-39 tok/s by M-series tier)",
+                    fallback_runtime="litert-lm (drop to MedGemma 2 E4B)",
+                    fallback_launch_cmd="litert-lm serve --host 127.0.0.1 --port 9379",
+                    rationale=(
+                        f"On {ram:.0f} GiB Macs, in-RAM 4-bit 26B (14.4-17.2 GB) will swap. "
+                        "SSD-streaming via turbo-fieldfare-dgem (~2.1 GiB) is the only safe 26B "
+                        "path; otherwise drop to MedGemma 2 E4B via litert-lm (~3.2 GB)."
+                    ),
+                    advisories=advisories,
+                )
+            return RuntimeRecommendation(
+                resolved_model="26b",
+                modality=modality,
+                need_tools=need_tools,
+                memory_safety="NO-GO",
+                primary_runtime="NO-GO for 26B (switch to E4B via litert-lm)",
+                primary_model_id="litert-community/medgemma-2-e4b-it-litert-lm",
+                primary_launch_cmd="litert-lm serve --host 127.0.0.1 --port 9379",
+                expected_ram_gb="14.4-17.2 GB required (exceeds host RAM)",
+                expected_perf="Swap thrashing risk; macOS < 26 lacks Metal 4 for turbo-fieldfare",
+                fallback_runtime="litert-lm (MedGemma 2 E4B, ~3.2 GB)",
+                fallback_launch_cmd="litert-lm serve --host 127.0.0.1 --port 9379",
+                rationale=(
+                    f"{ram:.0f} GiB unified RAM cannot hold 4-bit 26B in memory without swapping, "
+                    "and macOS < 26 cannot run Metal 4 turbo-fieldfare. Use E4B via litert-lm."
+                ),
+                advisories=advisories,
+            )
+
+        # 24 GB Mac running 26B: fits tightly in mlx-lm 4-bit (14.44 GB)
+        if ram < 32:
+            advisories.append(
+                "24 GiB RAM is tight for 26B in-RAM (~14.4 GB); close browser/IDE tabs or use "
+                "turbo-fieldfare-dgem (~2.1 GiB) if running heavy concurrent apps."
+            )
+            return RuntimeRecommendation(
+                resolved_model="26b",
+                modality=modality,
+                need_tools=need_tools,
+                memory_safety="WARN",
+                primary_runtime="mlx-lm (4-bit affine g64)"
+                if (not need_tools and modality == "text")
+                else "llama-server (GGUF Q4_K_M, --jinja)",
+                primary_model_id=(
+                    "nativ-community/medgemma-2-26B-A4B-it-4bit"
+                    if (not need_tools and modality == "text")
+                    else "ggml-org/medgemma-2-26B-A4B-it-GGUF (Q4_K_M)"
+                ),
+                primary_launch_cmd=(
+                    "mlx_lm.server --model nativ-community/medgemma-2-26B-A4B-it-4bit"
+                    if (not need_tools and modality == "text")
+                    else "llama-server -hf ggml-org/medgemma-2-26B-A4B-it-GGUF:Q4_K_M "
+                    "-ngl 99 -c 8192 --jinja"
+                ),
+                expected_ram_gb="14.4-17.2 GB",
+                expected_perf="31.5-45.3 tok/s decode (measured on M5)",
+                fallback_runtime="turbo-fieldfare-dgem (.gturbo) or E4B llama-server Q8_0",
+                fallback_launch_cmd=(
+                    "llama-server -hf ggml-org/medgemma-2-E4B-it-GGUF:Q8_0 -ngl 99 --jinja"
+                ),
+                rationale=(
+                    "24 GiB can fit 4-bit 26B MoE in RAM with tight headroom; monitor "
+                    "memory_pressure -Q closely."
+                ),
+                advisories=advisories,
+            )
+
+        # 32 GB+ and 64 GB+ Macs running 26B MoE
+        if ram >= 64:
+            advisories.append(
+                "64+ GiB RAM detected: 8-bit 26B MoE (nativ-community/medgemma-2-26B-A4B-it-8bit "
+                "or GGUF Q8_0, ~25 GB) also fits comfortably for zero 4-bit quantization loss."
+            )
+
+        if need_tools or modality == "multimodal":
+            mmproj_note = " (add --mmproj mmproj-medgemma-2-26B-A4B-it-Q8_0.gguf for vision)"
+            return RuntimeRecommendation(
+                resolved_model="26b",
+                modality=modality,
+                need_tools=need_tools,
+                memory_safety="GO",
+                primary_runtime="llama-server (GGUF Q4_K_M, --jinja)",
+                primary_model_id="ggml-org/medgemma-2-26B-A4B-it-GGUF (Q4_K_M)",
+                primary_launch_cmd=(
+                    "llama-server -m <path/medgemma-2-26B-A4B-it-Q4_K_M.gguf> "
+                    "-ngl 99 -c 8192 --jinja"
+                    + (mmproj_note if modality == "multimodal" else "")
+                ),
+                expected_ram_gb="17.17 GB RSS",
+                expected_perf="287.2 prefill / 31.5 decode tok/s; 10.7s tool call (M5)",
+                fallback_runtime="mlx-lm (4-bit affine g64, text-only)",
+                fallback_launch_cmd=(
+                    "mlx_lm.generate --model nativ-community/medgemma-2-26B-A4B-it-4bit"
+                ),
+                rationale=(
+                    "On 32+ GiB Macs needing OpenAI structured tool calling or multimodal input, "
+                    "llama-server Q4_K_M (--jinja) delivers verified 7/7 tool-call accuracy, "
+                    "separate reasoning_content, and optional mmproj vision."
+                ),
+                advisories=advisories,
+            )
+
+        return RuntimeRecommendation(
+            resolved_model="26b",
+            modality=modality,
+            need_tools=need_tools,
+            memory_safety="GO",
+            primary_runtime="mlx-lm (4-bit affine g64, 8-bit router)",
+            primary_model_id="nativ-community/medgemma-2-26B-A4B-it-4bit",
+            primary_launch_cmd=(
+                "mlx_lm.generate --model nativ-community/medgemma-2-26B-A4B-it-4bit "
+                "--max-tokens 1024"
+            ),
+            expected_ram_gb="14.44 GB Metal",
+            expected_perf="322.5 prefill / 45.3 decode tok/s (M5; 2.8x faster than E4B 8-bit)",
+            fallback_runtime="llama-server (GGUF Q4_K_M, --jinja)",
+            fallback_launch_cmd=(
+                "llama-server -m <path/medgemma-2-26B-A4B-it-Q4_K_M.gguf> -ngl 99 -c 8192 --jinja"
+            ),
+            rationale=(
+                "On 32+ GiB Macs, 4-bit 26B-A4B MoE in mlx-lm is the raw throughput and RAM "
+                "leader (45.3 tok/s in 14.44 GB, leaving >50% unified RAM free)."
+            ),
+            advisories=advisories,
+        )
+
+    # ---- E4B Branch ----
+    if ram < 16 or (ram < 24 and not need_tools):
+        return RuntimeRecommendation(
+            resolved_model="e4b",
+            modality=modality,
+            need_tools=need_tools,
+            memory_safety="GO" if ram >= 8 else "WARN",
+            primary_runtime="litert-lm (4/8-bit .litertlm)",
+            primary_model_id="litert-community/medgemma-2-e4b-it-litert-lm",
+            primary_launch_cmd=(
+                "litert-lm serve --host 127.0.0.1 --port 9379"
+                if modality == "text"
+                else "litert-lm run medgemma-2-e4b-it --backend=gpu --vision-backend=gpu "
+                "--attachment <image>"
+            ),
+            expected_ram_gb="3.18-3.21 GB",
+            expected_perf="13.3-15.7 tok/s text; 11.7-14.8s imaging cold CLI (M5)",
+            fallback_runtime="llama-server (GGUF Q4_K_M + mmproj)",
+            fallback_launch_cmd=(
+                "llama-server -m <path/medgemma-2-E4B-it-Q4_K_M.gguf> "
+                "--mmproj <path/mmproj-medgemma-2-E4B-it-Q8_0.gguf> -ngl 99 --jinja"
+            ),
+            rationale=(
+                f"On {ram:.0f} GiB hosts, LiteRT-LM E4B runs comfortably in ~3.2 GB RAM with "
+                "verified tool calling and 4/4 medical imaging parity."
+            ),
+            advisories=advisories,
+        )
+
+    # 16+ GB with tools, or 24+ GB E4B: llama-server Q8_0 + mmproj vs mlx-lm 8-bit
+    if modality == "multimodal" or need_tools:
+        return RuntimeRecommendation(
+            resolved_model="e4b",
+            modality=modality,
+            need_tools=need_tools,
+            memory_safety="GO",
+            primary_runtime="llama-server (GGUF Q8_0 + mmproj Q8_0, --jinja)",
+            primary_model_id="ggml-org/medgemma-2-E4B-it-GGUF (Q8_0 + mmproj)",
+            primary_launch_cmd=(
+                "llama-server -m <path/medgemma-2-E4B-it-Q8_0.gguf> "
+                "--mmproj <path/mmproj-medgemma-2-E4B-it-Q8_0.gguf> -ngl 99 -c 8192 --jinja"
+            ),
+            expected_ram_gb="6.62-6.71 GB RSS",
+            expected_perf="220-335 prefill / 12.8-16.6 decode tok/s across 4 imaging modalities",
+            fallback_runtime="litert-lm (4/8-bit .litertlm, ~3.2 GB)",
+            fallback_launch_cmd="litert-lm serve --host 127.0.0.1 --port 9379",
+            rationale=(
+                "On 16-32+ GiB Macs needing multimodal OpenAI API or tool calling with E4B, "
+                "llama-server Q8_0 + mmproj combines high-precision 8-bit weights with 4/4 "
+                "medical imaging parity in ~6.7 GB RSS."
+            ),
+            advisories=advisories,
+        )
+
+    return RuntimeRecommendation(
+        resolved_model="e4b",
+        modality=modality,
+        need_tools=need_tools,
+        memory_safety="GO",
+        primary_runtime="mlx-lm (MLX 8-bit)",
+        primary_model_id="nativ-community/medgemma-2-E4B-it-8bit",
+        primary_launch_cmd=(
+            "mlx_lm.generate --model nativ-community/medgemma-2-E4B-it-8bit --max-tokens 1024"
+        ),
+        expected_ram_gb="8.12-8.16 GB Metal",
+        expected_perf="115-132 prefill / 15.3-17.1 decode tok/s (text-only)",
+        fallback_runtime="litert-lm (4/8-bit .litertlm, ~3.2 GB)",
+        fallback_launch_cmd="litert-lm serve --host 127.0.0.1 --port 9379",
+        rationale=(
+            "For text-only E4B on 24+ GiB Macs, 8-bit MLX gives top E4B decode speed and "
+            "near-bf16 fidelity; switch to llama-server + mmproj for medical imaging."
+        ),
+        advisories=advisories,
+    )
 
 
 def check_huggingface(skip_network: bool) -> list[CheckResult]:
@@ -205,9 +542,7 @@ def check_huggingface(skip_network: bool) -> list[CheckResult]:
         try:
             info = api.model_info(repo_id)
             sha = (info.sha or "")[:10]
-            results.append(
-                CheckResult("huggingface", repo_id, "PASS", f"Accessible (rev {sha})")
-            )
+            results.append(CheckResult("huggingface", repo_id, "PASS", f"Accessible (rev {sha})"))
         except GatedRepoError:
             results.append(
                 CheckResult(
@@ -248,27 +583,78 @@ def render_table(results: list[CheckResult]) -> None:
     console.print(table)
 
 
+def render_recommendation(rec: RuntimeRecommendation) -> None:
+    console = Console()
+    border = {"GO": "green", "WARN": "yellow", "NO-GO": "red"}[rec.memory_safety]
+    adv_lines = "\n".join(f"  • {a}" for a in rec.advisories)
+    body = (
+        f"[bold]Target:[/bold] MedGemma 2 {rec.resolved_model.upper()} · "
+        f"modality={rec.modality} · need_tools={rec.need_tools}\n"
+        f"[bold]Memory Safety:[/bold] {rec.memory_safety}\n\n"
+        f"[bold cyan]Primary Runtime:[/bold cyan] {rec.primary_runtime}\n"
+        f"[bold]Model:[/bold] {rec.primary_model_id}\n"
+        f"[bold]Expected RAM / Perf:[/bold] {rec.expected_ram_gb} · {rec.expected_perf}\n"
+        f"[bold]Launch:[/bold] {rec.primary_launch_cmd}\n\n"
+        f"[bold]Fallback:[/bold] {rec.fallback_runtime}\n"
+        f"[bold]Fallback Cmd:[/bold] {rec.fallback_launch_cmd}\n\n"
+        f"[bold]Rationale:[/bold] {rec.rationale}\n\n"
+        f"[bold]Operational Advisories:[/bold]\n{adv_lines}"
+    )
+    console.print(Panel(body, title="Hardware-Aware Runtime Recommendation", border_style=border))
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description="MedGemma 2 local readiness preflight check.")
+    parser = argparse.ArgumentParser(
+        description="MedGemma 2 local readiness preflight & runtime recommender."
+    )
     parser.add_argument("--offline", action="store_true", help="Skip Hugging Face network checks.")
     parser.add_argument("--json", action="store_true", help="Print JSON report to stdout.")
     parser.add_argument("--output", type=Path, help="Optional path to write JSON report.")
+    parser.add_argument(
+        "--recommend",
+        action="store_true",
+        help="Emit a hardware-aware local serving recommendation.",
+    )
+    parser.add_argument(
+        "--model",
+        choices=("auto", "e4b", "26b"),
+        default="auto",
+        help="Model size for --recommend (default: auto).",
+    )
+    parser.add_argument(
+        "--modality",
+        choices=("text", "multimodal"),
+        default="text",
+        help="Workload modality for --recommend (default: text).",
+    )
+    parser.add_argument(
+        "--need-tools",
+        action="store_true",
+        help="Prioritize OpenAI-compatible servers with verified structured tool calling.",
+    )
     args = parser.parse_args()
 
-    results = [
-        *check_host(),
-        *check_runtimes(),
-        *check_siblings(),
-        *check_huggingface(skip_network=args.offline),
-    ]
+    profile, host_results = probe_host_profile()
+    results = [*host_results, *check_huggingface(skip_network=args.offline)]
 
-    payload = {
+    rec: RuntimeRecommendation | None = None
+    if args.recommend:
+        rec = recommend_runtime(
+            profile,
+            model=args.model,
+            modality=args.modality,
+            need_tools=args.need_tools,
+        )
+
+    payload: dict[str, object] = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "summary": {
             s: sum(1 for r in results if r.status == s) for s in ("PASS", "WARN", "FAIL", "SKIP")
         },
         "checks": [asdict(r) for r in results],
     }
+    if rec is not None:
+        payload["recommendation"] = asdict(rec)
 
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
@@ -278,8 +664,12 @@ def main() -> int:
         print(json.dumps(payload, indent=2))
     else:
         render_table(results)
+        if rec is not None:
+            render_recommendation(rec)
 
-    return 1 if payload["summary"]["FAIL"] > 0 else 0
+    summary = payload["summary"]
+    assert isinstance(summary, dict)
+    return 1 if summary["FAIL"] > 0 else 0
 
 
 if __name__ == "__main__":
