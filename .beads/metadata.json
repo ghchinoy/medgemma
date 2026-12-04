@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "server",
+  "dolt_database": "medgemma",
+  "project_id": "b27ed908-61a0-43de-8e91-3cb2f35da8a5"
+}
