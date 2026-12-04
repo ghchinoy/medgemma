@@ -15,7 +15,8 @@ A pragmatic, empirically verified starter repository for Google's [**MedGemma 2*
 | **26B MoE Local Feasibility (32 GB Mac)** | Evaluating whether `google/medgemma-2-26b-a4b-it` runs cleanly on 32 GB Apple Silicon via `turbo-fieldfare` (`.gturbo`), `mlx-lm`, or `llama-server` | [`benchmarks/feasibility_26b.py`](benchmarks/feasibility_26b.py) · [`feasibility_26b.md`](benchmarks/results/feasibility_26b.md) |
 | **E4B Text + Medical Imaging Benchmarks** | Comparing latency, tok/s, peak RAM, and multimodal parity across `mlx-lm`, `llama-server`, `LocalMgr`, and `LiteRT-LM` | [`benchmarks/bench_e4b.py`](benchmarks/bench_e4b.py) · [`bench_e4b.md`](benchmarks/results/bench_e4b.md) |
 | **Agentic Clinical Tool-Calling (SOC 29-1000)** | Clinician-in-the-loop prototypes: deterministic score calc, grounded guideline lookup, and synthetic FHIR EHR summarization | [`workflows/soc_mapping.md`](workflows/soc_mapping.md) · [`scripts/run_workflows.py`](scripts/run_workflows.py) |
-| **Clinician & Developer Onboarding** | HAI-DEF terms, clinical safety guardrails, and local Apple Silicon vs. Vertex AI deployment tradeoffs (+ printable Typst PDF) | `docs/` *(planned in `medgemma-9u4.4`)* |
+| **Clinician & Developer Onboarding** | HAI-DEF terms, clinical safety guardrails, empirical M5 benchmarks, and local vs. Vertex AI tradeoffs (+ printable Typst PDF) | [`docs/onboarding.md`](docs/onboarding.md) · [`onboarding.pdf`](docs/onboarding.pdf) |
+| **Portable Setup Agent Skill** | Guides AI coding harnesses through HAI-DEF preflight, runtime selection, launch recipes, and field gotchas | [`skills/medgemma-setup/SKILL.md`](skills/medgemma-setup/SKILL.md) |
 
 ---
 
@@ -81,6 +82,7 @@ medgemma/
 │   ├── cases/              # Synthetic clinical text prompts & de-identified imaging manifests
 │   └── results/            # Saved JSON, CSV, and Markdown benchmark receipts
 ├── workflows/              # SOC 29-1000 agentic clinical tool-calling prototypes (HITL)
+├── skills/medgemma-setup/  # Portable Agent Skill for local setup & runtime selection
 └── docs/                   # Clinician/developer onboarding guide (.md, .typ, .pdf)
 ```
 

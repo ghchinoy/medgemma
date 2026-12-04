@@ -1,0 +1,172 @@
+#set page(
+  paper: "us-letter",
+  margin: (x: 0.72in, y: 0.72in),
+  numbering: "1 / 1",
+  footer: context [
+    #set text(size: 8.5pt, fill: luma(110))
+    MedGemma 2 Clinician & Developer Onboarding Guide #h(1fr) Page #counter(page).display("1 of 1", both: true)
+  ],
+)
+
+#set text(font: "Helvetica Neue", size: 9.8pt, fill: rgb("#1f2428"))
+#set par(leading: 0.62em, justify: false)
+#set heading(numbering: "1.")
+
+#show heading.where(level: 1): it => {
+  v(0.7em)
+  text(size: 13pt, weight: "bold", fill: rgb("#0f4c5c"), it)
+  v(0.25em)
+}
+
+#show heading.where(level: 2): it => {
+  v(0.5em)
+  text(size: 10.8pt, weight: "bold", fill: rgb("#1b3a4b"), it)
+  v(0.15em)
+}
+
+#let callout(title, accent, bg, body) = block(
+  breakable: false,
+  width: 100%,
+  inset: (x: 10pt, y: 8pt),
+  radius: 4pt,
+  fill: bg,
+  stroke: (left: 3pt + accent, rest: 0.5pt + accent.lighten(60%)),
+)[
+  #text(weight: "bold", fill: accent, size: 9.5pt)[#title] \
+  #v(0.2em)
+  #body
+]
+
+// Title Banner
+#block(
+  breakable: false,
+  width: 100%,
+  inset: (x: 14pt, y: 12pt),
+  radius: 6pt,
+  fill: rgb("#0f4c5c"),
+)[
+  #text(size: 17pt, weight: "bold", fill: white)[MedGemma 2 Clinician & Developer Onboarding Guide] \
+  #v(0.25em)
+  #text(size: 9.8pt, fill: rgb("#d8eef2"))[
+    Local Apple Silicon Benchmarks, Clinical Safety Guardrails, SOC-2018 29-1000 Tool Calling, and Vertex AI Tradeoffs
+  ]
+]
+
+#v(0.5em)
+
+#callout(
+  "HAI-DEF Non-Diagnostic Research Starting Point",
+  rgb("#9a3412"),
+  rgb("#fff7ed"),
+)[
+  MedGemma 2 is governed by Google's *Health AI Developer Foundations (HAI-DEF) Terms of Use* and Prohibited Use Policy. Outputs are preliminary and *not intended* to directly inform clinical diagnosis, patient management, treatment recommendations, or mental/behavioral health care without institutional validation, domain adaptation, regulatory review, and independent clinician verification.
+]
+
+= Overview & Clinical Scope Boundary
+
+Built on *Gemma 4*, MedGemma 2 adds native chain-of-thought reasoning (`<|channel>thought`), structured tool calling, and source grounding with passage citations across two model sizes:
+
+- *MedGemma 2 26B-A4B MoE* (`google/medgemma-2-26b-a4b-it`): 26B total parameters, approx. 4B active per token (approx. 58 GB `bfloat16`; 14.4--17.2 GB in 4-bit). Best for multi-step clinical reasoning, deterministic tool orchestration, and EHR/FHIR workflows.
+- *MedGemma 2 E4B* (`google/medgemma-2-e4b-it` & `.litertlm`): Effective 4B multimodal model (approx. 18 GB `bfloat16`; 3.2 GB in 4/8-bit `.litertlm`; 6.6 GB in `Q8_0` GGUF + `mmproj`). Best for offline edge workstations, mobile devices, and low-RAM medical imaging.
+
+*Strict Scope Separation:* This repository (`medgemma`) is scoped strictly to *SOC-2018 29-1000 (Healthcare Diagnosing or Treating Practitioners)* under clinician oversight. Preclinical cellular perturbation modeling (`cellgemma`, SOC-2018 19-1000 Life Scientists) remains strictly separated in its sibling repository.
+
+= Clinical Safety Guardrails & Governance
+
+Every developer and clinician prototype must enforce five non-negotiable guardrails:
+
++ *Clinician-in-the-Loop (HITL) Sign-Off:* Wrap every workflow output in an explicit verification checklist (`HITLGate`) before any clinical action. Never automate unsupervised orders.
++ *Deterministic Tooling for Arithmetic:* Never trust LLM mental math for clinical scores (`CHA2DS2-VASc`, `CURB-65`, `CKD-EPI 2021 eGFR`). Extract typed arguments and execute audited deterministic Python tools.
++ *Programmatic Citation Grounding:* Require `[Source: <id>]` tags on guideline answers and verify programmatically that every cited ID exists in retrieved passages (catching hallucinated citations).
++ *Zero Real PHI in Dev/Eval:* Use only synthetic vignettes, synthetic FHIR R4 bundles, and publicly licensed de-identified medical images (CC0 / CC BY-SA 4.0) during development and benchmarking.
++ *Quantization & Reasoning-Budget Hygiene:* Validate quantized builds against a reference set and always set `max_tokens >= 1024` so `<|channel>thought` reasoning completes before emitting answers or tool calls.
+
+#pagebreak()
+
+= Empirical Apple Silicon Benchmarks (32 GiB Apple M5)
+
+Measured live on an *Apple M5 (32 GiB unified RAM, macOS 26.7.3)* with zero competing model servers:
+
+== MedGemma 2 26B-A4B MoE Feasibility (`medgemma-9u4.1`)
+
+#block(breakable: false, width: 100%)[
+  #set text(size: 8.6pt)
+  #table(
+    columns: (1.5fr, 1.8fr, 0.9fr, 0.85fr, 0.85fr, 1.15fr, 0.95fr),
+    inset: 5pt,
+    stroke: 0.5pt + luma(200),
+    fill: (_, y) => if y == 0 { rgb("#e8f1f3") } else { none },
+    [*Runtime*], [*Format / Quant*], [*Peak RAM*], [*Prefill*], [*Decode*], [*Tool Calling*], [*Verdict*],
+    [`mlx-lm`], [MLX 4-bit affine (`g64`, 8-bit router)], [*14.44 GB*], [*322.5*], [*45.3*], [CLI / server], [*GO*],
+    [`llama-server`], [GGUF `Q4_K_M` (`--jinja`)], [17.17 GB], [287.2], [31.5], [*PASS* (10.7s)], [*GO*],
+    [`turbo-fieldfare`], [`.gturbo` SSD-streaming], [approx. 2.1 GiB], [--], [--], [Loopback server], [*COND. GO*],
+  )
+]
+
+#v(0.2em)
+#text(size: 8.5pt, fill: luma(90))[
+  Note: Prefill and Decode are in `tok/s`. `turbo-fieldfare-dgem` achieved 1,695/1,695 text/MoE tensor-key parity vs. Gemma 4 26B-A4B; registering the repo SHA-256 in `SourceFingerprint.swift` unlocks 8--16 GB Macs.
+]
+
+== MedGemma 2 E4B Text & Medical Imaging (`medgemma-9u4.2`)
+
+#block(breakable: false, width: 100%)[
+  #set text(size: 8.6pt)
+  #table(
+    columns: (1.25fr, 1.5fr, 1.25fr, 1.55fr, 0.95fr, 0.95fr, 0.85fr),
+    inset: 5pt,
+    stroke: 0.5pt + luma(200),
+    fill: (_, y) => if y == 0 { rgb("#e8f1f3") } else { none },
+    [*Runtime*], [*Format*], [*Text (2 cases)*], [*Imaging (4 modalities)*], [*Prefill*], [*Decode*], [*RAM*],
+    [`litert-lm` v0.20.1], [`4/8-bit .litertlm`], [*2/2 PASS* (14--39s)], [*4/4 PASS* (11.7--14.8s)], [--], [13.3--15.7], [*3.2 GB*],
+    [`llama-server`], [`Q8_0` + `mmproj`], [*2/2 PASS* (42--61s)], [*4/4 PASS* (29.2--48.5s)], [*221--336*], [12.8--16.6], [6.7 GB],
+    [`mlx-lm`], [`MLX 8-bit`], [*2/2 PASS* (50--51s)], [SKIP (text-only)], [116--132], [*15.3--17.1*], [8.2 GB],
+  )
+]
+
+#v(0.3em)
+#callout(
+  "Key Hardware Selection Insight",
+  rgb("#0f4c5c"),
+  rgb("#f0f7f9"),
+)[
+  On a 32 GB Apple Silicon Mac, *MedGemma 2 26B MoE 4-bit (45.3 tok/s)* is *2.8x faster* on decode than dense *E4B 8-bit (15--17 tok/s)* because MoE activates only 4B 4-bit weights per token. Use *E4B via `litert-lm` (3.2 GB)* on 8--16 GB Macs and mobile/edge, and *26B via `mlx-lm` or `llama-server` (`--jinja`)* on 32 GB+ workstations. Run `uv run python scripts/preflight.py --recommend` for an automated hardware-aware pick.
+]
+
+#pagebreak()
+
+= Local Apple Silicon vs. Vertex AI (Gemini Platform)
+
+#block(breakable: false, width: 100%)[
+  #set text(size: 8.8pt)
+  #table(
+    columns: (1.25fr, 2.3fr, 2.3fr),
+    inset: 6pt,
+    stroke: 0.5pt + luma(200),
+    fill: (_, y) => if y == 0 { rgb("#e8f1f3") } else { none },
+    [*Dimension*], [*Local Apple Silicon (`litert-lm` / `llama-server` / `mlx-lm` / `LocalMgr`)*], [*Google Cloud Vertex AI / Model Garden (VPC)*],
+    [*PHI & Privacy*], [Data stays 100% on-device (offline clinics & local dev); workstation encryption and access controls are user-managed.], [Runs inside institutional *VPC* with Cloud IAM, CMEK, audit logs, and HIPAA *BAA* eligibility.],
+    [*Precision*], [4-bit / 8-bit quantized on 8--32 GB Macs; uncompressed `bfloat16` E4B on 24--32 GB+ and 26B on 64--96 GB+.], [Native uncompressed *`bfloat16`* on A100/H100/L4 GPUs; gold-standard baseline for fine-tuning.],
+    [*Scale & SLA*], [Single-user interactive (31--45 tok/s); best for 1--2 local users and prototyping.], [Auto-scaling HTTPS endpoints, multi-user concurrency, SLA, and large-scale batch prediction jobs.],
+    [*Cost*], [*\$0 marginal inference cost* on existing Apple Silicon hardware.], [Pay-per-GPU-hour (online) or per-job (batch); justified for production multi-user clinical apps.],
+  )
+]
+
+= Five-Minute Quickstart & Verified Gotchas
+
+#block(breakable: false, width: 100%, inset: 8pt, radius: 4pt, fill: luma(246), stroke: 0.5pt + luma(210))[
+  #set text(font: "Menlo", size: 8.3pt)
+  ```bash
+  hf auth login
+  uv sync
+  uv run python scripts/preflight.py --recommend --modality multimodal --need-tools
+  uv run pytest -v
+  ```
+]
+
+*Verified Field Gotchas:*
+- *`litert-lm >= 0.20.1` required:* Version `0.15.0` fails on macOS Metal GPU (`STABLEHLO_COMPOSITE` ops unsupported). Upgrade with `uv tool upgrade litert-lm`.
+- *Tool-response `"name"` field:* Always include `"name": tool_name` in `role: "tool"` messages and omit `tools` on the synthesis turn to avoid a `litert-lm serve` cache hang.
+- *Downloads >5 GB on macOS:* Set `HF_HUB_DISABLE_XET=1` to prevent signed `hf-xet` URL expiry.
+- *Loopback proxy bypass:* Set `NO_PROXY=127.0.0.1,localhost` if `HTTP_PROXY` is active in your shell.
+- *Gemma 4 modality order:* Place `image_url` items *before* `text` in multimodal chat messages.

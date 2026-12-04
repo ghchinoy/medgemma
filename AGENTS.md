@@ -1,6 +1,7 @@
 # MedGemma 2 Workspace Agent Instructions
 
 ## 1. Scope & Clinical Safety Guardrails
+- **Portable Setup Skill:** Load [`skills/medgemma-setup/SKILL.md`](skills/medgemma-setup/SKILL.md) (and [`references/runtime_recipes.md`](skills/medgemma-setup/references/runtime_recipes.md)) when setting up or troubleshooting local MedGemma 2 serving.
 - **Clinical AI Only:** Keep this repository strictly scoped to **clinical AI workflows** (SOC-2018 `29-1000` Healthcare Diagnosing or Treating Practitioners). Preclinical cellular perturbation models belong in the sibling `cellgemma` repo.
 - **Non-Diagnostic Framing & HITL:** Every prototype, benchmark report, and onboarding document must preserve HAI-DEF non-diagnostic framing and explicit clinician-in-the-loop (HITL) verification gates.
 - **Zero Real PHI:** Use only synthetic clinical vignettes, synthetic FHIR bundles, or publicly licensed de-identified medical imaging samples. Never store or commit real patient data.
