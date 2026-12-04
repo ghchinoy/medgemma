@@ -1,0 +1,26 @@
+[
+  {
+    "source_id": "KDIGO-CKD-2024-METFORMIN",
+    "organization": "KDIGO / FDA Label Summary",
+    "year": 2024,
+    "topic": "metformin chronic kidney disease eGFR renal dosing",
+    "title": "Metformin Renal Dosing Thresholds in Chronic Kidney Disease",
+    "passage": "eGFR >= 45 mL/min/1.73m2: Continue metformin at standard dosing and monitor eGFR at least annually. eGFR 30-44 mL/min/1.73m2: Do not initiate metformin; if already established, reduce dose by 50% (typical max 1000 mg/day) and monitor eGFR every 3-6 months. eGFR < 30 mL/min/1.73m2: Contraindicated due to lactic acidosis risk; discontinue metformin."
+  },
+  {
+    "source_id": "AHA-ACC-AFIB-2023-ANTICOAG",
+    "organization": "ACC / AHA / ACCP / HRS",
+    "year": 2023,
+    "topic": "atrial fibrillation CHA2DS2-VASc anticoagulation stroke risk",
+    "title": "Stroke Risk Stratification in Non-Valvular Atrial Fibrillation",
+    "passage": "For patients with non-valvular atrial fibrillation, annual thromboembolic risk is commonly estimated with CHA2DS2-VASc. Oral anticoagulation is generally recommended for an estimated annual stroke risk >= 2% (typically CHA2DS2-VASc >= 2 in men or >= 3 in women), and reasonable to consider at 1% to <2% (score 1 in men or 2 in women), always balanced against individualized bleeding risk (e.g., HAS-BLED) and patient preferences."
+  },
+  {
+    "source_id": "IDSA-ATS-CAP-2019-CURB65",
+    "organization": "IDSA / ATS",
+    "year": 2019,
+    "topic": "community acquired pneumonia CURB-65 severity triage inpatient outpatient",
+    "title": "Community-Acquired Pneumonia Severity Assessment (CURB-65)",
+    "passage": "CURB-65 assigns 1 point each for Confusion, Blood Urea Nitrogen > 19 mg/dL (7 mmol/L), Respiratory rate >= 30/min, Blood pressure (SBP < 90 or DBP <= 60 mmHg), and Age >= 65 years. Scores 0-1 generally support outpatient management; score 2 suggests short inpatient stay or closely supervised outpatient care; scores >= 3 indicate severe pneumonia requiring hospital admission and consideration of ICU-level care alongside clinical judgment."
+  }
+]

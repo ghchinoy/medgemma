@@ -1,0 +1,108 @@
+{
+  "timestamp_utc": "2026-12-04T21:55:15.102640+00:00",
+  "base_url": "http://127.0.0.1:8093/v1",
+  "model": "medgemma-2-26B-A4B-it-Q4_K_M.gguf",
+  "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+  "hai_def_framing": "Synthetic non-diagnostic prototype run; clinician sign-off required.",
+  "all_passed": true,
+  "workflows": {
+    "clinical_calc": {
+      "workflow": "clinical_calc",
+      "passed": true,
+      "vignette": "Synthetic vignette: A 72-year-old male arrives in the emergency department with community-acquired pneumonia. He is alert and oriented (no confusion), BUN is 24 mg/dL, respiratory rate is 32 breaths/min, blood pressure is 110/68 mmHg. Use the appropriate clinical calculator tool to compute his CURB-65 severity score and summarize.",
+      "tool_executions": [
+        {
+          "tool": "calculate_curb65",
+          "arguments": {
+            "age": 72,
+            "bun_mg_dl": 24,
+            "confusion": false,
+            "dbp_mmhg": 68,
+            "respiratory_rate": 32,
+            "sbp_mmhg": 110
+          },
+          "result": {
+            "calculator": "CURB-65",
+            "score": 3,
+            "max_score": 5,
+            "severity_tier": "severe (3-5)"
+          }
+        }
+      ],
+      "synthesis": "The patient's CURB-65 severity score is **3**, indicating **severe** community-acquired pneumonia.\n\n**Score Breakdown:**\n*   **C**onfusion: 0 (No confusion)\n*   **U**rea (BUN): 1 (BUN 24 mg/dL > 19 mg/dL)\n*   **R**espiratory Rate: 1 (RR 32 breaths/min \u2265 30)\n*   **B**lood Pressure: 0 (SBP 110 mmHg \u2265 90 mmHg)\n*   **65** (Age): 1 (Age 72 \u2265 65)\n\n**Total Score: 3**\n\n**Clinical Implication:**\nA score of 3 typically warrants inpatient admission and consideration for intensive care depending on clinical stability and comorbidities. This score should be used in conjunction with clinical judgment and other assessment tools (e.g., PSI/PORT) to determine the appropriate level of care.",
+      "hitl_gate": {
+        "requires_clinician_signoff": true,
+        "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+        "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+        "verification_checklist": [
+          "Verify extracted inputs for calculate_curb65: {'age': 72, 'bun_mg_dl': 24, 'confusion': False, 'dbp_mmhg': 68, 'respiratory_rate': 32, 'sbp_mmhg': 110}"
+        ]
+      }
+    },
+    "guideline_rag": {
+      "workflow": "guideline_rag",
+      "passed": true,
+      "question": "Look up our local clinical guideline for metformin dosing in chronic kidney disease (eGFR 30-44 vs <30) and summarize the action thresholds. You MUST cite the exact source_id using the format [Source: <source_id>].",
+      "retrieved_ids": [
+        "KDIGO-CKD-2024-METFORMIN"
+      ],
+      "citation_audit": {
+        "cited_ids": [
+          "KDIGO-CKD-2024-METFORMIN"
+        ],
+        "grounded_ids": [
+          "KDIGO-CKD-2024-METFORMIN"
+        ],
+        "ungrounded_ids": [],
+        "citation_gate_passed": true
+      },
+      "answer": "Based on the clinical guidelines for metformin dosing in chronic kidney disease (CKD), the action thresholds are as follows:\n\n*   **eGFR 30-44 mL/min/1.73m\u00b2:**\n    *   **Initiation:** Do not initiate metformin.\n    *   **Existing Therapy:** Reduce the dose by 50% (typically a maximum of 1000 mg/day).\n    *   **Monitoring:** Monitor eGFR every 3\u20136 months.\n*   **eGFR < 30 mL/min/1.73m\u00b2:**\n    *   **Action:** Metformin is contraindicated due to the risk of lactic acidosis; discontinue the medication.\n\n[Source: KDIGO-CKD-2024-METFORMIN]",
+      "hitl_gate": {
+        "requires_clinician_signoff": true,
+        "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+        "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+        "verification_checklist": [
+          "Retrieved guideline IDs: ['KDIGO-CKD-2024-METFORMIN']",
+          "Grounded citations verified: ['KDIGO-CKD-2024-METFORMIN']",
+          "Ungrounded citations detected: []",
+          "Clinician must confirm applicability to local formulary and patient context."
+        ]
+      }
+    },
+    "ehr_summary": {
+      "workflow": "ehr_summary",
+      "passed": true,
+      "tools_invoked": [
+        "get_patient_demographics",
+        "list_active_conditions",
+        "list_medications",
+        "get_recent_labs"
+      ],
+      "fhir_resources_read": [
+        "syn-cond-afib",
+        "syn-cond-ckd3b",
+        "syn-cond-htn",
+        "syn-cond-t2dm",
+        "syn-med-apixaban",
+        "syn-med-lisinopril",
+        "syn-med-metformin",
+        "syn-obs-creatinine",
+        "syn-obs-egfr",
+        "syn-obs-hba1c",
+        "syn-obs-potassium",
+        "syn-pat-001"
+      ],
+      "summary": "### Clinical Handoff Summary\n\n**Demographics**\n*   **Name:** Alex Synthetic\n*   **Gender:** Female\n*   **DOB:** 1950-04-12 (Age: 76)\n\n**Active Problems**\n*   Non-valvular atrial fibrillation\n*   Essential hypertension\n*   Type 2 diabetes mellitus\n*   Chronic kidney disease (CKD), Stage 3b\n\n**Medications**\n*   Metformin 1000 mg PO BID (2000 mg/day)\n*   Lisinopril 20 mg PO daily\n*   Apixaban 5 mg PO BID\n\n**Key Labs (2026-11-28)**\n*   **eGFR (CKD-EPI 2021):** 38 mL/min/1.73m\u00b2\n*   **Serum Creatinine:** 1.48 mg/dL\n*   **HbA1c:** 7.4%\n*   **Serum Potassium:** 4.6 mmol/L\n\n**Safety Flags for Clinician Review**\n*   **Metformin Dosing:** The patient is currently prescribed 2000 mg/day of Metformin. With an eGFR of 38 mL/min/1.73m\u00b2, the maximum recommended dose is typically 1000 mg/day. **Action required: Review and consider dose reduction to 500 mg BID or 1000 mg daily.**\n*   **Apixaban Dosing:** Current dose is 5 mg BID. Dose reduction to 2.5 mg BID is indicated if 2 of 3 criteria are met (Age \u2265 80, Weight \u2264 60 kg, Creatinine \u2265 1.5 mg/dL). The patient currently meets 0 of 3 criteria (Age 76, Creatinine 1.48).\n*   **ACE Inhibitor Monitoring:** Lisinopril is active in the setting of CKD 3b. Potassium is currently within normal limits (4.6 mmol/L), but continued monitoring is necessary.\n\n***Disclaimer:** This summary is preliminary and non-diagnostic. All clinical decisions and medication adjustments must be verified and authorized by a qualified clinician.*",
+      "hitl_gate": {
+        "requires_clinician_signoff": true,
+        "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+        "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+        "verification_checklist": [
+          "FHIR tools invoked (4): ['get_patient_demographics', 'list_active_conditions', 'list_medications', 'get_recent_labs']",
+          "FHIR resources audited (12): ['syn-cond-afib', 'syn-cond-ckd3b', 'syn-cond-htn', 'syn-cond-t2dm', 'syn-med-apixaban', 'syn-med-lisinopril', 'syn-med-metformin', 'syn-obs-creatinine', 'syn-obs-egfr', 'syn-obs-hba1c', 'syn-obs-potassium', 'syn-pat-001']",
+          "Clinician must verify medication-renal flags against source EHR chart before action."
+        ]
+      }
+    }
+  }
+}

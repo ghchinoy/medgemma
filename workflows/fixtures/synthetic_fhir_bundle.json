@@ -1,0 +1,128 @@
+{
+  "resourceType": "Bundle",
+  "id": "synthetic-fhir-bundle-001",
+  "type": "collection",
+  "meta": {
+    "tag": [
+      {
+        "system": "http://example.org/hai-def",
+        "code": "SYNTHETIC-NO-PHI",
+        "display": "100% synthetic test bundle; zero real patient data"
+      }
+    ]
+  },
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-pat-001",
+        "name": [{"family": "Synthetic", "given": ["Alex"]}],
+        "gender": "female",
+        "birthDate": "1950-04-12"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "syn-cond-afib",
+        "clinicalStatus": {"text": "active"},
+        "code": {"text": "Non-valvular atrial fibrillation"},
+        "onsetDateTime": "2023-06-15"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "syn-cond-htn",
+        "clinicalStatus": {"text": "active"},
+        "code": {"text": "Essential hypertension"},
+        "onsetDateTime": "2018-02-10"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "syn-cond-t2dm",
+        "clinicalStatus": {"text": "active"},
+        "code": {"text": "Type 2 diabetes mellitus"},
+        "onsetDateTime": "2020-09-01"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "syn-cond-ckd3b",
+        "clinicalStatus": {"text": "active"},
+        "code": {"text": "Chronic kidney disease, stage 3b"},
+        "onsetDateTime": "2025-11-20"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "syn-med-metformin",
+        "status": "active",
+        "medicationCodeableConcept": {"text": "Metformin 1000 mg PO BID (2000 mg/day)"},
+        "authoredOn": "2024-01-10"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "syn-med-lisinopril",
+        "status": "active",
+        "medicationCodeableConcept": {"text": "Lisinopril 20 mg PO daily"},
+        "authoredOn": "2023-08-05"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "syn-med-apixaban",
+        "status": "active",
+        "medicationCodeableConcept": {"text": "Apixaban 5 mg PO BID"},
+        "authoredOn": "2023-06-18"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "syn-obs-egfr",
+        "status": "final",
+        "code": {"text": "eGFR (CKD-EPI 2021)"},
+        "effectiveDateTime": "2026-11-28",
+        "valueQuantity": {"value": 38, "unit": "mL/min/1.73m2"}
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "syn-obs-creatinine",
+        "status": "final",
+        "code": {"text": "Serum Creatinine"},
+        "effectiveDateTime": "2026-11-28",
+        "valueQuantity": {"value": 1.48, "unit": "mg/dL"}
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "syn-obs-hba1c",
+        "status": "final",
+        "code": {"text": "Hemoglobin A1c"},
+        "effectiveDateTime": "2026-11-28",
+        "valueQuantity": {"value": 7.4, "unit": "%"}
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "syn-obs-potassium",
+        "status": "final",
+        "code": {"text": "Serum Potassium"},
+        "effectiveDateTime": "2026-11-28",
+        "valueQuantity": {"value": 4.6, "unit": "mmol/L"}
+      }
+    }
+  ]
+}
