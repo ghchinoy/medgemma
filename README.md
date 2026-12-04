@@ -4,6 +4,7 @@
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M--Series-000000?logo=apple&logoColor=white)
 ![HAI-DEF Terms](https://img.shields.io/badge/Model%20Terms-HAI--DEF-0f4c5c)
 [![License](https://img.shields.io/badge/License-Apache%202.0-2ea44f)](LICENSE)
+[![Open in Antigravity](https://img.shields.io/badge/Open%20in-Antigravity-0f4c5c)](https://ghchinoy.github.io/medgemma/launch.html)
 
 Run, benchmark, and prototype clinical AI workflows with Google's [**MedGemma 2**](https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/) (`26B-A4B MoE` and `E4B` multimodal, built on Gemma 4) locally on Apple Silicon — complete with a hardware-aware runtime recommender, live M5 benchmarks, SOC-2018 `29-1000` clinician-in-the-loop (HITL) tool-calling prototypes, a printable Typst onboarding guide, and a portable setup Agent Skill.
 
@@ -12,6 +13,7 @@ Run, benchmark, and prototype clinical AI workflows with Google's [**MedGemma 2*
 ## Table of Contents
 
 - [Installation](#installation)
+- [Open in Antigravity](#open-in-antigravity)
 - [Usage](#usage)
 - [Headline Benchmarks (32 GiB Apple M5)](#headline-benchmarks-32-gib-apple-m5)
 - [Choose Your Path](#choose-your-path)
@@ -41,6 +43,23 @@ uv tool install --upgrade litert-lm   # >= 0.20.1 required for Gemma 4 Metal GPU
 brew install llama.cpp                # optional: llama-server for GGUF + mmproj
 uv tool install mlx-lm                # optional: fastest 26B MoE text decode on 32 GB+ Macs
 ```
+
+---
+
+## Open in Antigravity
+
+Launch **Google Antigravity** with a pre-filled prompt that loads the portable [`medgemma-setup`](skills/medgemma-setup/SKILL.md) Agent Skill, probes your Mac's unified RAM and installed runtimes, and walks you through local serving:
+
+- **One-Click Web Launcher** *(powered by [`@ghchinoy/open-in-antigravity`](https://github.com/ghchinoy/open-in-antigravity), hosted from [`docs/launch.html`](docs/launch.html))*:
+  [**Open MedGemma 2 Setup in Antigravity →**](https://ghchinoy.github.io/medgemma/launch.html)
+- **Antigravity CLI (`agy`) One-Liner:**
+  ```bash
+  agy "Clone https://github.com/ghchinoy/medgemma, follow skills/medgemma-setup/SKILL.md, run uv run python scripts/preflight.py --recommend --modality multimodal --need-tools, and guide me through local MedGemma 2 serving."
+  ```
+- **macOS Desktop Deep-Link (`antigravity://`):**
+  ```bash
+  open "antigravity://chat?prompt=Clone%20https%3A%2F%2Fgithub.com%2Fghchinoy%2Fmedgemma%2C%20follow%20skills%2Fmedgemma-setup%2FSKILL.md%2C%20run%20scripts%2Fpreflight.py%20--recommend%2C%20and%20guide%20me%20through%20local%20MedGemma%202%20serving."
+  ```
 
 ---
 
