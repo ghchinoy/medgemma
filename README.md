@@ -4,7 +4,7 @@
 ![Apple Silicon](https://img.shields.io/badge/Apple%20Silicon-M--Series-000000?logo=apple&logoColor=white)
 ![HAI-DEF Terms](https://img.shields.io/badge/Model%20Terms-HAI--DEF-0f4c5c)
 [![License](https://img.shields.io/badge/License-Apache%202.0-2ea44f)](LICENSE)
-[![Open in Antigravity](https://img.shields.io/badge/Open%20in-Antigravity-0f4c5c)](https://ghchinoy.github.io/medgemma/launch.html)
+[![Open in Antigravity](https://img.shields.io/badge/Open%20in-Antigravity-0f4c5c)](https://ghchinoy.github.io/open-in-antigravity/?prompt=Follow+skills%2Fmedgemma-setup%2FSKILL.md%2C+run+uv+run+python+scripts%2Fpreflight.py+--recommend+--modality+multimodal+--need-tools%2C+and+guide+me+through+local+MedGemma+2+serving.&context=https%3A%2F%2Fgithub.com%2Fghchinoy%2Fmedgemma&heading=Launch+MedGemma+2+Setup+Skill)
 
 Run, benchmark, and prototype clinical AI workflows with Google's [**MedGemma 2**](https://research.google/blog/introducing-medgemma-2-our-most-capable-open-model-for-health-ai-developers/) (`26B-A4B MoE` and `E4B` multimodal, built on Gemma 4) locally on Apple Silicon — complete with a hardware-aware runtime recommender, live M5 benchmarks, SOC-2018 `29-1000` clinician-in-the-loop (HITL) tool-calling prototypes, a printable Typst onboarding guide, and a portable setup Agent Skill.
 
@@ -50,8 +50,8 @@ uv tool install mlx-lm                # optional: fastest 26B MoE text decode on
 
 Launch **Google Antigravity** with a pre-filled prompt that loads the portable [`medgemma-setup`](skills/medgemma-setup/SKILL.md) Agent Skill, probes your Mac's unified RAM and installed runtimes, and walks you through local serving:
 
-- **One-Click Web Launcher** *(powered by [`@ghchinoy/open-in-antigravity`](https://github.com/ghchinoy/open-in-antigravity), hosted from [`docs/launch.html`](docs/launch.html))*:
-  [**Open MedGemma 2 Setup in Antigravity →**](https://ghchinoy.github.io/medgemma/launch.html)
+- **One-Click Web Launcher** *(powered by [`@ghchinoy/open-in-antigravity`](https://github.com/ghchinoy/open-in-antigravity))*:
+  [**Open MedGemma 2 Setup in Antigravity →**](https://ghchinoy.github.io/open-in-antigravity/?prompt=Follow+skills%2Fmedgemma-setup%2FSKILL.md%2C+run+uv+run+python+scripts%2Fpreflight.py+--recommend+--modality+multimodal+--need-tools%2C+and+guide+me+through+local+MedGemma+2+serving.&context=https%3A%2F%2Fgithub.com%2Fghchinoy%2Fmedgemma&heading=Launch+MedGemma+2+Setup+Skill)
 - **Antigravity CLI (`agy`) One-Liner:**
   ```bash
   agy "Clone https://github.com/ghchinoy/medgemma, follow skills/medgemma-setup/SKILL.md, run uv run python scripts/preflight.py --recommend --modality multimodal --need-tools, and guide me through local MedGemma 2 serving."
