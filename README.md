@@ -104,6 +104,9 @@ Measured live on **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero compe
 | **E4B · `llama-server`** | GGUF `Q8_0` + `mmproj` | `6.62–6.71 GB` | `220.6–335.5` | `12.8–16.6` | **4/4 Imaging** + Tools | **GO** *(high-fidelity multimodal)* |
 | **E4B · `mlx-lm`** | MLX 8-bit | `8.12–8.16 GB` | `115.6–132.0` | `15.3–17.1` | Text only | **GO** *(text-only E4B)* |
 
+> **Have an M1–M5 Mac (8–128 GB) or local GPU? Help calibrate `--recommend`!**
+> See the [**Hardware Inventory & Community Benchmarks Guide**](docs/COMMUNITY_BENCHMARKS.md), run the portable [**`medgemma-benchmark` Agent Skill**](skills/medgemma-benchmark/SKILL.md) ([Launch in Antigravity →](https://ghchinoy.github.io/open-in-antigravity/?prompt=Follow+skills%2Fmedgemma-benchmark%2FSKILL.md+to+run+the+appropriate+MedGemma+2+benchmark+suite+for+this+machine+and+prepare+a+clean+benchmark+submission.&context=https%3A%2F%2Fgithub.com%2Fghchinoy%2Fmedgemma&heading=Run+MedGemma+2+Community+Benchmark)), or submit a [**Benchmark Report Issue**](https://github.com/ghchinoy/medgemma/issues/new?template=benchmark.yml).
+
 ---
 
 ## Choose Your Path
@@ -116,7 +119,8 @@ Measured live on **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero compe
 | **E4B Text + Imaging Suite** | 2 synthetic text + 4 public CC0/CC-BY medical imaging modalities | [`benchmarks/bench_e4b.py`](benchmarks/bench_e4b.py) · [`bench_e4b.md`](benchmarks/results/bench_e4b.md) |
 | **SOC 29-1000 HITL Workflows** | Deterministic calculators, citation-gated RAG, synthetic FHIR handoff | [`workflows/soc_mapping.md`](workflows/soc_mapping.md) · [`scripts/run_workflows.py`](scripts/run_workflows.py) |
 | **Onboarding Guide & PDF** | HAI-DEF governance, M5 telemetry, and Local vs. Vertex AI tradeoffs | [`docs/onboarding.md`](docs/onboarding.md) · [`docs/onboarding.pdf`](docs/onboarding.pdf) |
-| **Portable Agent Skill** | Teaching AI coding harnesses how to set up & troubleshoot MedGemma 2 | [`skills/medgemma-setup/SKILL.md`](skills/medgemma-setup/SKILL.md) |
+| **Portable Setup Agent Skill** | Teaching AI coding harnesses how to set up & troubleshoot MedGemma 2 | [`skills/medgemma-setup/SKILL.md`](skills/medgemma-setup/SKILL.md) |
+| **Community Benchmark Skill & Guide** | Running clean-host M1–M5 benchmarks and submitting hardware telemetry | [`docs/COMMUNITY_BENCHMARKS.md`](docs/COMMUNITY_BENCHMARKS.md) · [`skills/medgemma-benchmark/SKILL.md`](skills/medgemma-benchmark/SKILL.md) |
 
 ---
 
@@ -164,7 +168,7 @@ This repository is a local research starter and benchmark toolkit — it is **no
 
 ## Contributing
 
-Pull requests and benchmark reports from additional Apple Silicon configurations (M1–M5, 8–128 GB RAM) are welcome! For major changes or new clinical workflow prototypes, please open an issue first to discuss scope.
+Pull requests and benchmark reports from additional Apple Silicon configurations (M1–M5, 8–128 GB RAM) are welcome! Follow [`docs/COMMUNITY_BENCHMARKS.md`](docs/COMMUNITY_BENCHMARKS.md) (or open a [**Benchmark Report Issue**](https://github.com/ghchinoy/medgemma/issues/new?template=benchmark.yml)) to contribute hardware telemetry. For major code changes or new clinical workflow prototypes, please open an issue first to discuss scope.
 
 Before opening a PR:
 1. Run `uv run pytest -v` and `uv run ruff check benchmarks/ scripts/ workflows/ tests/`.

@@ -1,0 +1,68 @@
+name: Community Benchmark Report
+description: Submit reproducible MedGemma 2 local Apple Silicon or GPU benchmark telemetry
+title: "[Benchmark]: <Chip / GPU> (<RAM> GB) — <E4B / 26B MoE>"
+labels: ["benchmark"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for contributing benchmark telemetry! Please run the clean-host protocol in `docs/COMMUNITY_BENCHMARKS.md` (or use `skills/medgemma-benchmark/SKILL.md`) and verify your JSON receipt contains zero personal paths (`/Users/...`), tokens, or PHI.
+
+  - type: input
+    id: hardware
+    attributes:
+      label: Hardware (Chip / GPU & Unified RAM)
+      placeholder: "e.g., Apple M4 Pro (24 GiB unified RAM), macOS 26.7"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: suite
+    attributes:
+      label: Benchmark Suite Run
+      options:
+        - E4B Text + Medical Imaging (benchmarks/bench_e4b.py)
+        - 26B MoE Feasibility (benchmarks/feasibility_26b.py)
+        - Both E4B and 26B MoE
+        - Other / Custom (describe below)
+    validations:
+      required: true
+
+  - type: input
+    id: runtimes
+    attributes:
+      label: Runtime Versions Tested
+      placeholder: "e.g., litert-lm 0.20.1, llama-server b10330, mlx-lm 0.31.3"
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary_table
+    attributes:
+      label: Observed Metrics Summary
+      description: Paste the Markdown summary table or key numbers (Peak RAM, memory_pressure before/after, Prefill/Decode tok/s, Tool-Calling/Imaging PASS status).
+      placeholder: |
+        | Runtime | Peak RAM | Prefill (tok/s) | Decode (tok/s) | Status |
+        | :--- | :---: | :---: | :---: | :---: |
+        | litert-lm v0.20.1 | 3.2 GB | — | 14.5 | 6/6 PASS |
+    validations:
+      required: true
+
+  - type: textarea
+    id: receipt
+    attributes:
+      label: JSON Receipt (or Link)
+      description: Paste the generated JSON from benchmarks/results/ (confirm no personal paths or tokens).
+      render: json
+
+  - type: checkboxes
+    id: hygiene
+    attributes:
+      label: Protocol & Hygiene Checklist
+      options:
+        - label: Host had no competing local model servers running (`pgrep` clean)
+          required: true
+        - label: Receipt uses only synthetic text and public CC0/CC-BY fixtures (zero real PHI)
+          required: true
+        - label: Checked for zero leaked tokens (`hf_...`) or personal home paths
+          required: true
