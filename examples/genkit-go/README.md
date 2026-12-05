@@ -38,6 +38,38 @@ cd examples/genkit-go
 npx genkit-cli start -- go run .
 ```
 
+---
+
+## Sample Prompts Gallery
+
+Once `make start-26b` (or `make start-e4b`) is running, try any of these four prompts from the repo root using `make genkit-demo PROMPT="..."`:
+
+### 1. FHIR → Renal Safety Cross-Check *(default)*
+Exercises `get_synthetic_fhir_bundle` → `calculate_ckd_epi_egfr` → `search_clinical_guidelines` (`KDIGO-CKD-2024-METFORMIN`), verifying that MedGemma 2 recomputes eGFR (`36.5`) from creatinine (`1.48 mg/dL`) and flags Metformin `2000 mg/day` against the `30–44` threshold.
+```bash
+make genkit-demo
+```
+
+### 2. FHIR → Anticoagulation Audit *(date math + cross-resource reasoning)*
+Exercises deriving age (`76`) from `birthDate: 1950-04-12` and comorbidities from FHIR conditions → `calculate_cha2ds2_vasc` (`score = 5`) → `AHA-ACC-AFIB-2023-ANTICOAG` → reconciling against active `Apixaban 5 mg PO BID`.
+```bash
+make genkit-demo PROMPT="Read the synthetic FHIR bundle, compute the patient's CHA2DS2-VASc stroke risk score using the calculator tool, look up the local atrial fibrillation anticoagulation guideline (cite [Source: <source_id>]), and assess whether current Apixaban therapy aligns with the risk tier for clinician review."
+```
+
+### 3. Acute ED Triage Vignette *(free-text extraction → deterministic score + disposition)*
+Exercises unstructured clinical vignette extraction (without FHIR) → `calculate_curb65` (`score = 3`, severe) → `IDSA-ATS-CAP-2019-CURB65` inpatient/ICU triage guidance.
+```bash
+make genkit-demo PROMPT="Synthetic ED vignette: A 72-year-old male presents with community-acquired pneumonia, alert and oriented (no confusion), BUN 24 mg/dL, respiratory rate 32/min, BP 110/68 mmHg. Compute his CURB-65 score, look up the CAP severity guideline (cite [Source: <source_id>]), and summarize disposition considerations for clinician review."
+```
+
+### 4. Out-of-Corpus Abstention & Anti-Hallucination Check *(clinical safety stress test)*
+Exercises honest abstention when `search_clinical_guidelines` returns `[]` — verifying MedGemma 2 states the guideline is absent rather than fabricating a `[Source: ...]` ID.
+```bash
+make genkit-demo PROMPT="Search our local clinical guidelines for pediatric asthma step-up therapy and cite [Source: <source_id>]. If no matching institutional guideline is returned, state clearly that it is absent from the local corpus rather than fabricating a citation."
+```
+
+---
+
 ## Run Unit Tests
 
 ```bash
