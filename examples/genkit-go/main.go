@@ -13,6 +13,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"time"
 
 	"github.com/firebase/genkit/go/ai"
@@ -42,6 +43,15 @@ type TriageResponse struct {
 func envOr(key, fallback string) string {
 	if v := os.Getenv(key); v != "" {
 		return v
+	}
+	return fallback
+}
+
+func envIntOr(key string, fallback int64) int64 {
+	if v := os.Getenv(key); v != "" {
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil && n > 0 {
+			return n
+		}
 	}
 	return fallback
 }
@@ -141,9 +151,11 @@ func main() {
 					"(cite [Source: <source_id>]), and flag any renal dosing safety items for clinician review."
 			}
 
-			// Enforce max_tokens >= 1024 so Gemma 4 <|channel>thought reasoning completes cleanly.
+			// Default to 2048 tokens (override via MEDGEMMA_MAX_TOKENS) so multi-tool
+			// Gemma 4 <|channel>thought reasoning completes with headroom for the answer.
+			maxTokens := envIntOr("MEDGEMMA_MAX_TOKENS", 2048)
 			cfg := &openai.ChatCompletionNewParams{
-				MaxCompletionTokens: openai.Int(1024),
+				MaxCompletionTokens: openai.Int(maxTokens),
 				Temperature:         openai.Float(0.0),
 			}
 
