@@ -31,11 +31,10 @@ cd ../..
 make stop
 ```
 
-Or launch the **Genkit Developer UI** for visual trace inspection of every reasoning turn and tool call:
+Or launch the **Genkit Developer UI** for visual trace inspection of every reasoning turn and tool call (automatically wired to whichever server `make start-26b` or `make start-e4b` launched):
 
 ```bash
-cd examples/genkit-go
-npx genkit-cli start -- go run .
+make genkit-ui
 ```
 
 ---

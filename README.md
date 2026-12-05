@@ -81,6 +81,7 @@ make status             # Verify active PID, /v1/models health, and memory_press
 make smoke              # Clinical text + CHA2DS2-VASc tool-calling round-trip
 make workflows          # All 3 SOC-2018 29-1000 HITL clinical workflows (CURB-65, KDIGO RAG, FHIR)
 make genkit-demo        # Genkit Go local clinical agent (multi-tool FHIR + eGFR + KDIGO)
+make genkit-ui          # Launch Genkit Developer UI wired to the active local MedGemma server
 make stop               # Cleanly stop only the repo-managed server PID
 ```
 Run `make help` to see all targets (`pull-e4b`, `pull-26b`, `bench-e4b`, `bench-26b`, `test`, `lint`).
