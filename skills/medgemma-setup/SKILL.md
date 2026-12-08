@@ -40,7 +40,8 @@ Calibrated from live Apple M5 benchmarks (`medgemma-9u4.1` & `medgemma-9u4.2`):
 
 | Host RAM | Recommended Model & Runtime | Peak RAM | Notes |
 | :--- | :--- | :---: | :--- |
-| **8–16 GB** | **E4B via `litert-lm` (`>= 0.20.1`)** | `3.2 GB` | Fastest low-RAM text + 4/4 imaging; 26B requires `turbo-fieldfare` (`.gturbo`, `~2.1 GiB`, macOS 26+ Metal 4). |
+| **8–16 GB (macOS 26+ 26B)** | **26B MoE via `turbo-fieldfare` (`.gturbo`, `--model medgemma2`)** | **`2.15 GiB`** | Live verified `20.0–21.9 tok/s` decode (`1.62 GiB` RSS); faster and lower RAM than E4B. |
+| **8–16 GB (edge/imaging/macOS < 26)** | **E4B via `litert-lm` (`>= 0.20.1`)** | `3.2 GB` | Fastest cold-start 4/4 medical imaging (`11.7–14.8s`); cross-platform. |
 | **16–24 GB (tools/vision)** | **E4B via `llama-server` (`Q8_0` + `mmproj`, `--jinja`)** | `6.7 GB` | Single OpenAI-compatible server for text, 4/4 medical imaging, and structured tool calling. |
 | **32 GB+ (text speed)** | **26B MoE via `mlx-lm` (`4-bit affine g64`)** | `14.4 GB` | `45.3 tok/s` decode (`2.8x` faster than E4B 8-bit); text-only. |
 | **32 GB+ (tools/vision)** | **26B MoE via `llama-server` (`Q4_K_M`, `--jinja`)** | `17.2 GB` | `31.5 tok/s` decode, verified structured tool calling, optional `mmproj` vision. |

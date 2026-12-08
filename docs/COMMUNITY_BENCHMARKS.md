@@ -60,6 +60,7 @@ Submitted results reflect real-world workstations and are not controlled lab com
 | :--- | :--- | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
 | Maintainer | Apple M5 | 32 GiB | macOS 26.7.3 | 26B MoE · `mlx-lm` 4-bit (`g64`) | `14.44 GB` | `322.5` | `45.3` | [`feasibility_26b.md`](../benchmarks/results/feasibility_26b.md) |
 | Maintainer | Apple M5 | 32 GiB | macOS 26.7.3 | 26B MoE · `llama-server` `Q4_K_M` (`--jinja`) | `17.17 GB` | `287.2` | `31.5` | Tools PASS (`10.7s`) · [`feasibility_26b.md`](../benchmarks/results/feasibility_26b.md) |
+| Maintainer | Apple M5 | 32 GiB | macOS 26.7.3 | 26B MoE · `turbo-fieldfare` (`.gturbo`, `--model medgemma2`, prefetch off) | **`2.15 GiB`** (`1.62 GiB` RSS) | — | **`20.0–21.9`** | Clean `endOfTurn` (`41f14e7`) · [`feasibility_26b.md`](../benchmarks/results/feasibility_26b.md) |
 | Maintainer | Apple M5 | 32 GiB | macOS 26.7.3 | E4B · `litert-lm` v0.20.1 (`.litertlm`) | `3.21 GB` | — | `13.3–15.7` | 4/4 Imaging (`11.7–14.8s`) · [`bench_e4b.md`](../benchmarks/results/bench_e4b.md) |
 | Maintainer | Apple M5 | 32 GiB | macOS 26.7.3 | E4B · `llama-server` `Q8_0` + `mmproj` | `6.71 GB` | `220.6–335.5` | `12.8–16.6` | 4/4 Imaging · [`bench_e4b.md`](../benchmarks/results/bench_e4b.md) |
 | Maintainer | Apple M5 | 32 GiB | macOS 26.7.3 | E4B · `mlx-lm` 8-bit | `8.16 GB` | `115.6–132.0` | `15.3–17.1` | Text only · [`bench_e4b.md`](../benchmarks/results/bench_e4b.md) |

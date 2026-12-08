@@ -39,7 +39,7 @@ Measured live on an **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero co
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **`mlx-lm`** | MLX 4-bit affine (`g64`, 8-bit router) | **`14.44 GB`** | **`322.45`** | **`45.27`** | CLI / `mlx_lm.server` | **GO** *(32 GB+ speed leader)* |
 | **`llama-server`** | GGUF `Q4_K_M` (`--jinja`) | `17.17 GB` RSS | `287.15` | `31.47` | **PASS** (`10.72s`, 7/7 args) | **GO** *(OpenAI + tools + `mmproj`)* |
-| **`turbo-fieldfare-dgem`** | `.gturbo` SSD-streaming (`g64`, 8-bit router) | `~2.1 GiB` | — | — | `TurboFieldfareServer` | **CONDITIONAL GO** *(8–16 GB Macs; 1,695/1,695 text/MoE key parity)* |
+| **`turbo-fieldfare`** | `.gturbo` SSD-streaming (`--model medgemma2`, prefetch off) | **`2.15 GiB`** (`1.62 GiB` RSS) | `103 tok` vignette | **`20.00–21.91`** | `TurboFieldfareCLI` / `Server` | **GO** *(8–16 GB & low-RAM 26B)* |
 
 ### B. MedGemma 2 E4B Text + 4 Medical Imaging Modalities (`medgemma-9u4.2`)
 
@@ -49,7 +49,7 @@ Measured live on an **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero co
 | **`llama-server`** | `GGUF Q8_0 + mmproj` | **2/2 PASS** (`42.2–61.2s` w/ CoT) | **4/4 PASS** (`29.2–48.5s` w/ CoT) | **`220.6–335.5`** | `12.78–16.57` | `6.62–6.71 GB` RSS |
 | **`mlx-lm`** | `MLX 8-bit` | **2/2 PASS** (`50.4–51.3s` w/ CoT) | `SKIP` *(text-only; needs `mlx-vlm`)* | `115.6–132.0` | **`15.32–17.14`** | `8.12–8.16 GB` |
 
-**Key Insight:** On a 32 GB Mac, **26B MoE 4-bit (`45.3 tok/s`) is 2.8× faster than dense E4B 8-bit (`15–17 tok/s`)** because MoE activates only 4B 4-bit weights per token. Use **E4B via `litert-lm` (`3.2 GB`)** for 8–16 GB edge/mobile footprints and **26B via `llama-server` / `mlx-lm`** on 32 GB+ workstations.
+**Key Insight (Four Local Options):** On a 32 GB Mac, **26B MoE 4-bit via `mlx-lm` (`45.3 tok/s`)** is 2.8× faster than dense E4B 8-bit (`15–17 tok/s`), while **26B MoE via `turbo-fieldfare` (`.gturbo`, `20.0–21.9 tok/s` in `2.15 GiB` peak footprint)** is now both faster *and* lower-RAM than dense E4B on macOS 26+ Metal 4 Macs. Pick **`turbo-fieldfare`** for ultra-low-RAM 26B, **`mlx-lm`** for max 26B text speed, **`llama-server` (`--jinja`)** for multi-tool agents / Genkit Go / OpenAI multimodal vision, and **`litert-lm` (`3.2 GB`)** for cross-platform edge, mobile, or macOS < 26.
 
 ---
 

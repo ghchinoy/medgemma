@@ -96,7 +96,7 @@ Measured live on **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero compe
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **26B MoE · `mlx-lm`** | MLX 4-bit (`g64`, 8-bit router) | **`14.44 GB`** | **`322.5`** | **`45.3`** | Text only | **GO** *(32 GB+ speed leader)* |
 | **26B MoE · `llama-server`** | GGUF `Q4_K_M` (`--jinja`) | `17.17 GB` | `287.2` | `31.5` | **Tools PASS** (`10.7s`) + `mmproj` | **GO** *(32 GB+ OpenAI server)* |
-| **26B MoE · `turbo-fieldfare`** | `.gturbo` SSD-streaming | **`~2.1 GiB`** | — | — | 1,695/1,695 text/MoE key match | **COND. GO** *(8–16 GB Macs)* |
+| **26B MoE · `turbo-fieldfare`** | `.gturbo` SSD-streaming (`--model medgemma2`) | **`2.15 GiB`** (`1.62 GiB` RSS) | — | **`20.0–21.9`** | `TurboFieldfareCLI` / `Server` | **GO** *(8–16 GB & low-RAM 26B)* |
 | **E4B · `litert-lm` v0.20.1** | 4/8-bit `.litertlm` | **`3.18–3.21 GB`** | — | `13.3–15.7` | **4/4 Imaging** (`11.7–14.8s`) + Tools | **GO** *(8–16 GB & edge default)* |
 | **E4B · `llama-server`** | GGUF `Q8_0` + `mmproj` | `6.62–6.71 GB` | `220.6–335.5` | `12.8–16.6` | **4/4 Imaging** + Tools | **GO** *(high-fidelity multimodal)* |
 | **E4B · `mlx-lm`** | MLX 8-bit | `8.12–8.16 GB` | `115.6–132.0` | `15.3–17.1` | Text only | **GO** *(text-only E4B)* |
@@ -107,6 +107,19 @@ Measured live on **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero compe
 ---
 
 ## Choose Your Path
+
+### Four Ways to Run MedGemma 2 Locally
+
+| Goal / Hardware | Best Runtime | Peak RAM | Decode | Why Pick It |
+| :--- | :--- | :---: | :---: | :--- |
+| **1. Ultra-Low-RAM 26B MoE** *(8–16 GB Macs, or multitasking on 32 GB)* | **`turbo-fieldfare`** (`.gturbo`, macOS 26+ Metal 4) | **`2.15 GiB`** | **`20.0–21.9 tok/s`** | Full 26B clinical reasoning — faster *and* lower RAM than dense E4B. |
+| **2. Max-Speed 26B MoE** *(32 GB+ Macs, text-only)* | **`mlx-lm`** (4-bit affine `g64`) | `14.44 GB` | **`45.3 tok/s`** | Highest raw prefill (`322.5 tok/s`) and decode throughput. |
+| **3. Multi-Tool Agents, Genkit Go & OpenAI Vision** *(16–32 GB+ Macs)* | **`llama-server`** (`Q4_K_M` 26B or `Q8_0` E4B + `mmproj`, `--jinja`) | `6.7–17.2 GB` | `12.8–31.5 tok/s` | Powers `make workflows`, `make genkit-demo`, `make genkit-ui`, and multimodal OpenAI API. |
+| **4. Cross-Platform Edge / Cold-Start Imaging** *(or macOS < 26)* | **`litert-lm`** (`>= 0.20.1`, `.litertlm`) | `3.18–3.21 GB` | `13.3–15.7 tok/s` | Fastest cold-start 4-modality imaging (`11.7–14.8s`); runs on macOS < 26, Linux, Windows, mobile. |
+
+*(Front any of the four behind [`LocalMgr`](https://github.com/ghchinoy/localmgr) on `:4891` for unified local orchestration, or deploy to [Vertex AI Model Garden](https://console.cloud.google.com/agent-platform/publishers/google/model-garden/medgemma2) for HIPAA-eligible VPC & uncompressed `bfloat16`.)*
+
+### Repository Map
 
 | Starting Point | Best For | Where to Go |
 | :--- | :--- | :--- |

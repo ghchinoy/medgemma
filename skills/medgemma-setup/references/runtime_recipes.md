@@ -63,7 +63,35 @@ HF_HUB_DISABLE_XET=1 mlx_lm.generate \
 
 ---
 
-## 4. `LocalMgr` (`http://127.0.0.1:4891/v1`) & `turbo-fieldfare-dgem` (`.gturbo`)
+## 4. `turbo-fieldfare` (`.gturbo` SSD-Streaming — 26B MoE in ~2.15 GiB RAM, macOS 26+ Metal 4)
 
-- **LocalMgr (`~/projects/localmgr`):** Fronts `llama-server`, `mlx_lm.server`, `litert-lm`, and experimental `TurboFieldfareServer` behind `http://127.0.0.1:4891/v1` with kernel memory-pressure hooks. Point `MEDGEMMA_BASE_URL=http://127.0.0.1:4891/v1` to switch transparently.
-- **TurboFieldfare (`~/projects/turbo-fieldfare-dgem`, macOS 26+ Metal 4):** `nativ-community/medgemma-2-26B-A4B-it-4bit` has **1,695 / 1,695** text/MoE tensor-key parity with `mlx-community/gemma-4-26b-a4b-it-4bit` (index SHA-256 `2e483aeaacb5f0062a6da90aec0cdfff5eb3cb7631dc78c0d2f2d35b1b422c53`). Registering this repo + SHA-256 in `SourceFingerprint.swift` enables `.gturbo` SSD-streaming (~2.1 GiB RAM) on 8–16 GB Macs.
+Verified live on Apple M5 (`32 GiB`, macOS 26.7.3, Swift 6.3.3, `feat/medgemma2-4bit-preset` @ `41f14e7`, `drumih/turbo-fieldfare#205`): **`20.00–21.91 tok/s` decode** in **`2.14–2.15 GiB` peak footprint** (`1.45–1.62 GiB` max RSS) — faster and lower RAM than dense E4B.
+
+```bash
+# Build release binaries from a turbo-fieldfare checkout with the medgemma2 preset
+swift build -c release --product TurboFieldfareRepack --product TurboFieldfareCLI --product TurboFieldfareServer
+
+# Stream & repack nativ-community/medgemma-2-26B-A4B-it-4bit (rev 399439b1, 37 files, 14.29 GB)
+HF_HUB_DISABLE_XET=1 .build/release/TurboFieldfareRepack \
+  --model medgemma2 \
+  --output ./scratch/medgemma2-26b-a4b.gturbo
+
+# Verify installed .gturbo pack integrity
+.build/release/TurboFieldfareRepack --verify-install \
+  --input-gturbo ./scratch/medgemma2-26b-a4b.gturbo
+
+# Run a clinical vignette via CLI (prefetch off, 16 cache slots -> ~20.0 tok/s, 2.15 GiB)
+.build/release/TurboFieldfareCLI \
+  --model ./scratch/medgemma2-26b-a4b.gturbo \
+  --chat-prompt "In 3 concise bullets, summarize metformin eGFR dosing thresholds in CKD." \
+  --max-new 512 --temperature 0.0 --early-expert-read off --expert-cache-slots 16
+
+# Or expose the loopback OpenAI-compatible server
+.build/release/TurboFieldfareServer --model ./scratch/medgemma2-26b-a4b.gturbo
+```
+
+---
+
+## 5. `LocalMgr` (`http://127.0.0.1:4891/v1`)
+
+- **[`LocalMgr`](https://github.com/ghchinoy/localmgr):** Fronts `llama-server`, `mlx_lm.server`, `litert-lm`, and experimental `TurboFieldfareServer` behind `http://127.0.0.1:4891/v1` with kernel memory-pressure hooks. Point `MEDGEMMA_BASE_URL=http://127.0.0.1:4891/v1` to switch runtimes transparently.

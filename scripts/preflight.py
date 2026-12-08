@@ -295,28 +295,27 @@ def recommend_runtime(
         if ram < 24:
             if has_metal4:
                 advisories.append(
-                    "Register nativ-community/medgemma-2-26B-A4B-it-4bit + index SHA-256 in "
-                    "turbo-fieldfare-dgem/SourceFingerprint.swift to enable .gturbo repacking."
+                    "Repack once with `TurboFieldfareRepack --model medgemma2 "
+                    "--output ./scratch/medgemma2-26b-a4b.gturbo` (37 files, 14.29 GB on SSD)."
                 )
                 return RuntimeRecommendation(
                     resolved_model="26b",
                     modality=modality,
                     need_tools=need_tools,
-                    memory_safety="WARN",
-                    primary_runtime="turbo-fieldfare-dgem (.gturbo SSD-streaming)",
+                    memory_safety="GO",
+                    primary_runtime="turbo-fieldfare (.gturbo SSD-streaming, --model medgemma2)",
                     primary_model_id="nativ-community/medgemma-2-26B-A4B-it-4bit",
                     primary_launch_cmd=(
-                        "TurboFieldfareServer --model ./medgemma-2-26b-a4b.gturbo "
-                        "(after registering repo SHA-256 in fork)"
+                        "TurboFieldfareServer --model ./scratch/medgemma2-26b-a4b.gturbo"
                     ),
-                    expected_ram_gb="~2.1 GiB",
-                    expected_perf="SSD-streamed (~6-39 tok/s by M-series tier)",
-                    fallback_runtime="litert-lm (drop to MedGemma 2 E4B)",
+                    expected_ram_gb="2.15 GiB footprint (1.62 GiB RSS)",
+                    expected_perf="20.0–21.9 tok/s decode on M5 (prefetch off, 16 cache slots)",
+                    fallback_runtime="litert-lm (MedGemma 2 E4B, ~3.2 GB)",
                     fallback_launch_cmd="litert-lm serve --host 127.0.0.1 --port 9379",
                     rationale=(
-                        f"On {ram:.0f} GiB Macs, in-RAM 4-bit 26B (14.4-17.2 GB) will swap. "
-                        "SSD-streaming via turbo-fieldfare-dgem (~2.1 GiB) is the only safe 26B "
-                        "path; otherwise drop to MedGemma 2 E4B via litert-lm (~3.2 GB)."
+                        f"On {ram:.0f} GiB macOS 26+ Macs, in-RAM 4-bit 26B (14.4-17.2 GB) "
+                        "would swap. SSD-streaming via turbo-fieldfare runs full 26B MoE in "
+                        "2.15 GiB at 20.0-21.9 tok/s—faster and lower RAM than dense E4B."
                     ),
                     advisories=advisories,
                 )
