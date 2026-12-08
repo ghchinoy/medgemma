@@ -124,6 +124,12 @@ Measured live on an *Apple M5 (32 GiB unified RAM, macOS 26.7.3)* with zero comp
   )
 ]
 
+== E4B vs. 26B Deep-Dive Comparisons (`medgemma-a51`)
+
+- *9-Case Clinical & Tool-Calling Parity:* `26B-llama-Q4` (8/9, 28.7s mean) and `E4B-llama-Q8` (8/9, 35.1s) both nailed 4/4 deterministic calculators (`E4B-litert`: 7/9, 37.8s), but *only 26B MoE passed out-of-corpus refusal (100% vs 0% on E4B)*.
+- *Long-Context EHR TTFT (100 to 4K tok):* `mlx-lm` 26B led (`0.45s` to `5.77s`, up to `1,040 tok/s` prefill), ahead of `llama-e4b` (`0.52s` to `6.23s`) and `llama-26b` (`0.63s` to `9.33s`); `turbo-fieldfare` passed all 3 tiers; `litert-e4b` warned at `4K`.
+- *26B + `mmproj` vs. E4B Vision:* `26B Q4_K_M + mmproj` passed 4/4 modalities in *16.6--23.9s* (`31 tok/s`) -- approx. 2x faster than E4B `Q8_0 + mmproj` (29.2--48.5s).
+
 #v(0.3em)
 #callout(
   "Key Hardware Selection Insight — Four Local Options",

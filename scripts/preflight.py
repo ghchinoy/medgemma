@@ -264,7 +264,7 @@ def recommend_runtime(
     ram = profile.unified_ram_gib
     has_metal4 = (profile.macos_major or 0) >= 26
     advisories: list[str] = [
-        "Set max_tokens >= 1024 for MedGemma 2 so <|channel>thought reasoning completes cleanly.",
+        "Set max_tokens >= 2048 for multi-tool MedGemma 2 flows so <|channel>thought completes.",
         "Prefix >5 GB Hugging Face downloads on macOS with HF_HUB_DISABLE_XET=1.",
     ]
 
@@ -398,7 +398,10 @@ def recommend_runtime(
                     + (mmproj_note if modality == "multimodal" else "")
                 ),
                 expected_ram_gb="17.17 GB RSS",
-                expected_perf="287.2 prefill / 31.5 decode tok/s; 10.7s tool call (M5)",
+                expected_perf=(
+                    "287-702 prefill / 31 tok/s decode; 8/9 eval (100% refusal); "
+                    "16.6-23.9s 4/4 vision w/ mmproj (M5)"
+                ),
                 fallback_runtime="mlx-lm (4-bit affine g64, text-only)",
                 fallback_launch_cmd=(
                     "mlx_lm.generate --model nativ-community/medgemma-2-26B-A4B-it-4bit"
@@ -423,7 +426,9 @@ def recommend_runtime(
                 "--max-tokens 1024"
             ),
             expected_ram_gb="14.44 GB Metal",
-            expected_perf="322.5 prefill / 45.3 decode tok/s (M5; 2.8x faster than E4B 8-bit)",
+            expected_perf=(
+                "45.3 tok/s decode; 0.45s->5.77s TTFT (100->4K tok, up to 1040 tok/s prefill)"
+            ),
             fallback_runtime="llama-server (GGUF Q4_K_M, --jinja)",
             fallback_launch_cmd=(
                 "llama-server -m <path/medgemma-2-26B-A4B-it-Q4_K_M.gguf> -ngl 99 -c 8192 --jinja"
@@ -436,7 +441,17 @@ def recommend_runtime(
         )
 
     # ---- E4B Branch ----
+    if need_tools:
+        advisories.append(
+            "Safety note (a51.1): E4B matched 26B on calculator args (4/4) but scored 0% on "
+            "out-of-corpus guideline abstention (vs 100% on 26B); enforce programmatic citation "
+            "gates or use 26B for high-stakes refusal."
+        )
     if ram < 16 or (ram < 24 and not need_tools):
+        advisories.append(
+            "Long-context note (a51.2): litert-e4b warned at 4K tokens; for 4K+ EHR notes "
+            "prefer llama-server Q8_0 (6.23s TTFT) or 26B mlx-lm (5.77s TTFT)."
+        )
         return RuntimeRecommendation(
             resolved_model="e4b",
             modality=modality,

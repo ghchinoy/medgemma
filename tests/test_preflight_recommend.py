@@ -40,6 +40,7 @@ def test_16gb_e4b_with_tools_uses_llama_server() -> None:
     rec = recommend_runtime(profile, model="e4b", modality="multimodal", need_tools=True)
     assert rec.memory_safety == "GO"
     assert "llama-server" in rec.primary_runtime
+    assert any("abstention" in a for a in rec.advisories)
 
 
 def test_32gb_auto_text_selects_mlx_26b() -> None:

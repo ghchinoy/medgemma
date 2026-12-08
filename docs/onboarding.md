@@ -49,6 +49,11 @@ Measured live on an **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero co
 | **`llama-server`** | `GGUF Q8_0 + mmproj` | **2/2 PASS** (`42.2–61.2s` w/ CoT) | **4/4 PASS** (`29.2–48.5s` w/ CoT) | **`220.6–335.5`** | `12.78–16.57` | `6.62–6.71 GB` RSS |
 | **`mlx-lm`** | `MLX 8-bit` | **2/2 PASS** (`50.4–51.3s` w/ CoT) | `SKIP` *(text-only; needs `mlx-vlm`)* | `115.6–132.0` | **`15.32–17.14`** | `8.12–8.16 GB` |
 
+### C. E4B vs. 26B Deep-Dive Comparisons (`medgemma-a51`)
+- **9-Case Clinical & Tool-Calling Parity (`eval_clinical_parity.md`):** `26B-llama-Q4` (`8/9`, `28.7s` mean) and `E4B-llama-Q8` (`8/9`, `35.1s`) both achieved `4/4` deterministic calculator extraction, while `E4B-litert` scored `7/9` (`37.8s`). **Only 26B MoE passed the out-of-corpus refusal safety check (`100%` vs `0%` on both E4B runtimes)** — enforce programmatic citation gates or use 26B when refusal accuracy is critical.
+- **Long-Context EHR TTFT (`100 → 2K → 4K` tok, `bench_long_context.md`):** `mlx-lm` 26B led (`0.45s → 2.94s → 5.77s`, prefill up to `1,040 tok/s`), ahead of `llama-e4b` (`0.52s → 6.23s`) and `llama-26b` (`0.63s → 9.33s`); `turbo-fieldfare` passed all 3 tiers (`82% → 61%` MP free), while `litert-e4b` warned at `4K` tokens.
+- **26B + `mmproj` vs. E4B Medical Imaging (`bench_26b_vision.md`):** `26B Q4_K_M + mmproj` passed `4/4` modalities in **`16.6–23.9s`** (`31 tok/s` decode) — **~2× faster than E4B `Q8_0 + mmproj`** (`29.2–48.5s`), while `litert-lm` E4B remains fastest for cold single-image CLI (`11.7–14.8s` in `3.2 GB` RAM).
+
 **Key Insight (Four Local Options):** On a 32 GB Mac, **26B MoE 4-bit via `mlx-lm` (`45.3 tok/s`)** is 2.8× faster than dense E4B 8-bit (`15–17 tok/s`), while **26B MoE via `turbo-fieldfare` (`.gturbo`, `20.0–21.9 tok/s` in `2.15 GiB` peak footprint)** is now both faster *and* lower-RAM than dense E4B on macOS 26+ Metal 4 Macs. Pick **`turbo-fieldfare`** for ultra-low-RAM 26B, **`mlx-lm`** for max 26B text speed, **`llama-server` (`--jinja`)** for multi-tool agents / Genkit Go / OpenAI multimodal vision, and **`litert-lm` (`3.2 GB`)** for cross-platform edge, mobile, or macOS < 26.
 
 ---
