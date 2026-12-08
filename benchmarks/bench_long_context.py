@@ -629,7 +629,25 @@ def bench_llama_server(
         ]
 
     os.environ["HF_HUB_DISABLE_XET"] = "1"
-    model_path = Path(hf_hub_download(hf_repo, gguf_file))
+    model_path: Path | None = None
+    try:
+        model_path = Path(hf_hub_download(hf_repo, gguf_file, local_files_only=True))
+    except Exception:
+        cache_root = (
+            Path(os.environ.get("HF_HOME", Path.home() / ".cache" / "huggingface"))
+            / "hub"
+            / f"models--{hf_repo.replace('/', '--')}"
+            / "snapshots"
+        )
+        candidates = sorted(
+            cache_root.glob(f"*/{gguf_file}"),
+            key=lambda p: p.stat().st_mtime,
+            reverse=True,
+        )
+        if candidates:
+            model_path = candidates[0]
+        else:
+            model_path = Path(hf_hub_download(hf_repo, gguf_file))
 
     env = _base_env()
     srv = subprocess.Popen(
