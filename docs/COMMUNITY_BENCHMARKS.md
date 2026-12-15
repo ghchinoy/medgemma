@@ -13,9 +13,9 @@ Help calibrate [`scripts/preflight.py --recommend`](../scripts/preflight.py) acr
 | **Apple M5 · 32 GiB** *(macOS 26.7.3)* | Measured (`bench_e4b.md`) | Measured (`feasibility_26b.md`) | **Verified Baseline** |
 | **Apple M1 / M2 · 8–16 GiB** | Wanted (`litert-lm`, `Q4_K_M`) | Wanted (`turbo-fieldfare` `.gturbo`) | **Needed** |
 | **Apple M3 / M4 · 16–24 GiB** | Wanted (`litert-lm`, `Q8_0`, `mlx-lm`) | Wanted (`mlx-lm` 4-bit tight RAM) | **Needed** |
-| **Apple M3 / M4 / M5 Pro · 36–48 GiB** | Wanted | Wanted (`Q4_K_M`, `Q6_K`, `mlx` 4/6-bit) | **Needed** |
+| **Apple M3 / M4 / M5 Pro · 36–48 GiB** | Measured (`M4 Pro 48 GiB`, [`bench_e4b.md`](../benchmarks/results/m4-pro-48gb/bench_e4b.md)) | Measured (`M4 Pro 48 GiB`: `mlx` 4-bit, `Q4_K_M`, `Q6_K`, [`feasibility_26b.md`](../benchmarks/results/m4-pro-48gb/feasibility_26b.md)); M3/M5 Pro & `mlx` 6-bit welcome | **Measured (M4 Pro)** |
 | **Apple M2 / M3 / M4 Max / Ultra · 64–128+ GiB** | Wanted (`bfloat16` E4B) | Wanted (`8-bit` / `Q8_0` / `bfloat16` 26B) | **Needed** |
-| **Orchestrators & Vision Backends** | Wanted (`LocalMgr :4891`, `mlx-vlm`) | Wanted (`LocalMgr :4891`, 26B `mmproj`) | **Needed** |
+| **Orchestrators & Vision Backends** | Measured (`LocalMgr :4891` E4B); Wanted (`mlx-vlm`) | Measured (`LocalMgr :4891` 26B MLX/GGUF + 26B `mmproj` 4/4 imaging) | **Partial** |
 
 ---
 
@@ -33,15 +33,17 @@ uv run python scripts/preflight.py --offline
 Proceed only when `pgrep` prints nothing and `memory_pressure` shows healthy free headroom (`>= 40%` recommended).
 
 ### Step 2 — Run the Frozen Suite(s) for Your RAM Tier
-Always prefix >5 GB downloads on macOS with `HF_HUB_DISABLE_XET=1`, and run **one suite at a time**:
+Always prefix >5 GB downloads on macOS with `HF_HUB_DISABLE_XET=1`, pass `--output-dir benchmarks/results/<chip>-<ram>gb` so you do not overwrite the baseline Markdown/CSV receipts, and run **one suite at a time**:
 
 - **All Macs (8–128 GB) — MedGemma 2 E4B Text + 4 Medical Imaging Modalities:**
   ```bash
-  HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost uv run python benchmarks/bench_e4b.py
+  HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost \
+    uv run python benchmarks/bench_e4b.py --output-dir benchmarks/results/<chip>-<ram>gb
   ```
 - **24 GB+ Macs — MedGemma 2 26B-A4B MoE Feasibility (`mlx-lm` 4-bit + `llama-server` `Q4_K_M`):**
   ```bash
-  HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost uv run python benchmarks/feasibility_26b.py
+  HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost \
+    uv run python benchmarks/feasibility_26b.py --output-dir benchmarks/results/<chip>-<ram>gb
   ```
 
 ### Step 3 — Audit & Submit Your Receipt
@@ -63,3 +65,10 @@ Submitted results reflect real-world workstations and are not controlled lab com
 | Maintainer | Apple M5 | 32 GiB | macOS 26.7.3 | E4B · `litert-lm` v0.20.1 (`.litertlm`) | `3.21 GB` | — | `13.3–15.7` | 4/4 Imaging (`11.7–14.8s`) · [`bench_e4b.md`](../benchmarks/results/bench_e4b.md) |
 | Maintainer | Apple M5 | 32 GiB | macOS 26.7.3 | E4B · `llama-server` `Q8_0` + `mmproj` | `6.71 GB` | `220.6–335.5` | `12.8–16.6` | 4/4 Imaging · [`bench_e4b.md`](../benchmarks/results/bench_e4b.md) |
 | Maintainer | Apple M5 | 32 GiB | macOS 26.7.3 | E4B · `mlx-lm` 8-bit | `8.16 GB` | `115.6–132.0` | `15.3–17.1` | Text only · [`bench_e4b.md`](../benchmarks/results/bench_e4b.md) |
+| Maintainer | Apple M4 Pro (20-core GPU) | 48 GiB | macOS 27.2.1 | 26B MoE · `mlx-lm` v0.32.2 4-bit (`g64`) | `14.44 GB` | `459.3` *(warm)* | `79.6` | `1.76×` M5 decode · [`feasibility_26b.md`](../benchmarks/results/m4-pro-48gb/feasibility_26b.md) |
+| Maintainer | Apple M4 Pro (20-core GPU) | 48 GiB | macOS 27.2.1 | 26B MoE · `llama-server` b9860 `Q4_K_M` (`--jinja`) | `15.20 GB` | `181.2` | `51.4` | Tools PASS (`6.13s`) · 4/4 Imaging w/ `mmproj` (`49.1–52.2 tok/s`) · [`feasibility_26b.md`](../benchmarks/results/m4-pro-48gb/feasibility_26b.md) |
+| Maintainer | Apple M4 Pro (20-core GPU) | 48 GiB | macOS 27.2.1 | 26B MoE · `llama-server` b9860 `Q6_K` (`--jinja`) | `~22.6 GB` | `203.4` | `46.9` | Tools PASS (`9.21s`), `mp 67%→20%` · [`feasibility_26b.md`](../benchmarks/results/m4-pro-48gb/feasibility_26b.md) |
+| Maintainer | Apple M4 Pro (20-core GPU) | 48 GiB | macOS 27.2.1 | 26B MoE · `LocalMgr :4891` (`llama.cpp` `Q4_K_M` / `MLX` 4-bit) | — | `265.3` | `51.5` / `66.0` | Cold auto-wake + Tools PASS (`5.83s`) · [`feasibility_26b.md`](../benchmarks/results/m4-pro-48gb/feasibility_26b.md) |
+| Maintainer | Apple M4 Pro (20-core GPU) | 48 GiB | macOS 27.2.1 | E4B · `litert-lm` v0.20.1 (`.litertlm`) | `3.45 GB` | — | `16.6–25.9` | 4/4 Imaging (`8.05–8.59s`) · [`bench_e4b.md`](../benchmarks/results/m4-pro-48gb/bench_e4b.md) |
+| Maintainer | Apple M4 Pro (20-core GPU) | 48 GiB | macOS 27.2.1 | E4B · `llama-server` b9860 `Q8_0` + `mmproj` | `8.61 GB` | `348.6–411.0` | `40.5–41.2` | 4/4 Imaging (`12.1–15.6s`) · `LocalMgr :4891` `38.7–39.5 tok/s` · [`bench_e4b.md`](../benchmarks/results/m4-pro-48gb/bench_e4b.md) |
+| Maintainer | Apple M4 Pro (20-core GPU) | 48 GiB | macOS 27.2.1 | E4B · `mlx-lm` v0.32.2 8-bit | `8.24 GB` | `730.6` *(warm)* | `42.4–42.8` | Text only · [`bench_e4b.md`](../benchmarks/results/m4-pro-48gb/bench_e4b.md) |

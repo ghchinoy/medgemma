@@ -1,0 +1,83 @@
+{
+  "timestamp_utc": "2026-12-15T15:46:17.586994+00:00",
+  "host": {
+    "cpu": "Apple M4 Pro",
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "unified_ram_gib": 48.0
+  },
+  "gateway": "LocalMgr (:4891)",
+  "model_id": "medgemma-2-26B-A4B-it-Q4_K_M",
+  "stats_before": {
+    "active_runner": {
+      "status": "Stopped"
+    },
+    "total_gateway_requests": 2,
+    "status": "ok",
+    "gateway_port": 8080
+  },
+  "stats_after": {
+    "status": "ok",
+    "total_gateway_requests": 6,
+    "gateway_port": 8080,
+    "active_runner": {
+      "format": "GGUF",
+      "total_tokens_processed": 2235,
+      "status": "Running",
+      "requests_served": 3,
+      "engine": "llama.cpp",
+      "uptime_seconds": 48,
+      "last_ttft_ms": 5719.46,
+      "model": "medgemma-2-26B-A4B-it-Q4_K_M",
+      "last_tps": 45.11,
+      "port": 8080
+    }
+  },
+  "rows": [
+    {
+      "runtime": "LocalMgr",
+      "format": "Proxy (:4891 -> medgemma-2-26B-A4B-it-Q4_K_M)",
+      "phase": "cold_auto_wake",
+      "case_id": "text_ckd_metformin_26b",
+      "status": "PASS",
+      "latency_s": 21.51,
+      "prefill_tok_s": 265.34,
+      "decode_tok_s": 51.48,
+      "prompt_tokens": 114,
+      "completion_tokens": 953,
+      "mp_before": 65,
+      "mp_after": 29,
+      "output_chars": 708,
+      "output_preview": "Key renal dosing considerations for metformin based on eGFR thresholds:\n\n*   **eGFR \u2265 60 mL/min/1.73 m\u00b2:** No dose adjustment is required.\n*   **eGFR 45\u201359 mL/min/1.73 m\u00b2:** Continue use with close monitoring; consider reducing the maximum daily dose.\n*   **eGFR 30\u201344 mL/min/1.73 m\u00b2:** Do not initiate metformin; if already taking it, consider dose reduction (e.g., max 500 mg/day) or discontinuation.\n*   **eGFR < 30 mL/min/1.73 m\u00b2:** Metformin is ",
+      "reasoning_chars": 2332
+    },
+    {
+      "runtime": "LocalMgr",
+      "format": "Proxy (:4891 -> medgemma-2-26B-A4B-it-Q4_K_M)",
+      "phase": "warm",
+      "case_id": "text_ckd_metformin_26b",
+      "status": "WARN",
+      "latency_s": 20.718,
+      "prefill_tok_s": 195.82,
+      "decode_tok_s": 50.45,
+      "prompt_tokens": 114,
+      "completion_tokens": 1024,
+      "mp_before": 29,
+      "mp_after": 28,
+      "output_chars": 0,
+      "output_preview": "",
+      "reasoning_chars": 3047
+    }
+  ],
+  "tool_call_probe": {
+    "tool_call_supported": true,
+    "tool_call_latency_s": 5.833,
+    "tool_call_raw": {
+      "id": "f1AGfHsGajpqrdTtTiHmvJpGNHpFtlDB",
+      "type": "function",
+      "name": "calculate_cha2ds2_vasc",
+      "arguments": "{\"age\":76,\"chf\":false,\"diabetes\":true,\"hypertension\":true,\"sex\":\"female\",\"stroke_tia_te\":false,\"vascular_disease\":false}"
+    },
+    "mp_before": 28,
+    "mp_after": 28
+  }
+}

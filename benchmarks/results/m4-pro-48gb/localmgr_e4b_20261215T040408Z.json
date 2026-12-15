@@ -1,0 +1,88 @@
+{
+  "timestamp_utc": "2026-12-15T04:04:08.728548+00:00",
+  "host": {
+    "cpu": "Apple M4 Pro",
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "unified_ram_gib": 48.0
+  },
+  "gateway": "LocalMgr (:4891)",
+  "model_id": "medgemma-2-E4B-it-Q8_0",
+  "stats_before": {
+    "total_gateway_requests": 2,
+    "active_runner": {
+      "status": "Stopped"
+    },
+    "gateway_port": 8080,
+    "status": "ok"
+  },
+  "stats_after": {
+    "status": "ok",
+    "active_runner": {
+      "model": "medgemma-2-E4B-it-Q8_0",
+      "requests_served": 3,
+      "total_tokens_processed": 2260,
+      "last_tps": 38.26,
+      "engine": "llama.cpp",
+      "status": "Running",
+      "port": 8080,
+      "last_ttft_ms": 23470.26,
+      "format": "GGUF",
+      "uptime_seconds": 64
+    },
+    "total_gateway_requests": 6,
+    "gateway_port": 8080
+  },
+  "rows": [
+    {
+      "runtime": "LocalMgr",
+      "format": "Proxy (:4891 -> llama-server medgemma-2-E4B-it-Q8_0)",
+      "phase": "cold_auto_wake",
+      "case_id": "text_ckd_metformin",
+      "modality": "text",
+      "status": "PASS",
+      "latency_s": 23.118,
+      "prefill_tok_s": 411.41,
+      "decode_tok_s": 39.51,
+      "prompt_tokens": 114,
+      "completion_tokens": 681,
+      "mp_before": 73,
+      "mp_after": 57,
+      "output_chars": 587,
+      "output_preview": "*   **eGFR \u2265 60 mL/min/1.73m\u00b2:** No dose adjustment is required for metformin.\n*   **eGFR 45\u201359 mL/min/1.73m\u00b2:** Dose reduction is recommended (e.g., 50% reduction or a maximum daily dose of 1000 mg).\n*   **eGFR < 30 mL/min/1.73m\u00b2:** Metformin is contraindicated due to a significantly increased risk of lactic acidosis.\n\n***\n\n*Clinician Verification Reminder: This summary is for informational purposes only and does not constitute a diagnosis or tr"
+    },
+    {
+      "runtime": "LocalMgr",
+      "format": "Proxy (:4891 -> llama-server medgemma-2-E4B-it-Q8_0)",
+      "phase": "warm",
+      "case_id": "text_ckd_metformin",
+      "modality": "text",
+      "status": "PASS",
+      "latency_s": 17.869,
+      "prefill_tok_s": 273.66,
+      "decode_tok_s": 38.88,
+      "prompt_tokens": 114,
+      "completion_tokens": 681,
+      "mp_before": 57,
+      "mp_after": 52,
+      "output_chars": 587,
+      "output_preview": "*   **eGFR \u2265 60 mL/min/1.73m\u00b2:** No dose adjustment is required for metformin.\n*   **eGFR 45\u201359 mL/min/1.73m\u00b2:** Dose reduction is recommended (e.g., 50% reduction or a maximum daily dose of 1000 mg).\n*   **eGFR < 30 mL/min/1.73m\u00b2:** Metformin is contraindicated due to a significantly increased risk of lactic acidosis.\n\n***\n\n*Clinician Verification Reminder: This summary is for informational purposes only and does not constitute a diagnosis or tr"
+    },
+    {
+      "runtime": "LocalMgr",
+      "format": "Proxy (:4891 -> llama-server medgemma-2-E4B-it-Q8_0)",
+      "phase": "warm",
+      "case_id": "text_chest_pain_triage",
+      "modality": "text",
+      "status": "PASS",
+      "latency_s": 23.604,
+      "prefill_tok_s": 377.91,
+      "decode_tok_s": 38.71,
+      "prompt_tokens": 151,
+      "completion_tokens": 898,
+      "mp_before": 52,
+      "mp_after": 52,
+      "output_chars": 916,
+      "output_preview": "**Top 3 Life-Threatening Differential Diagnoses:**\n1. **Acute Myocardial Infarction (AMI):** High clinical suspicion given the substernal pressure, radiation to the jaw, and diaphoresis.\n2. **Aortic Dissection:** Must be ruled out due to the potential for rapid deterioration and the nature of the chest pain.\n3. **Pulmonary Embolism (PE):** A critical consideration in any patient with dyspnea and chest pressure.\n\n**First 3 Initial Diagnostic Tests"
+    }
+  ]
+}

@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from huggingface_hub import hf_hub_download
+from huggingface_hub import hf_hub_download, snapshot_download
 from rich.console import Console
 from rich.table import Table
 
@@ -643,6 +643,7 @@ def main() -> int:
     rows.extend(bench_llama_server(cases, img_paths, gguf_model, gguf_mmproj))
 
     console.print("[cyan]3/4 Benchmarking mlx-lm 8-bit (text)...[/cyan]")
+    snapshot_download(MLX_E4B_REPO)
     rows.extend(bench_mlx_lm(cases))
 
     console.print("[cyan]4/4 Probing LocalMgr gateway (:4891)...[/cyan]")
