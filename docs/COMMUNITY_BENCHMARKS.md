@@ -19,31 +19,61 @@ Help calibrate [`scripts/preflight.py --recommend`](../scripts/preflight.py) acr
 
 ---
 
+## Priority Call-to-Action: What to Benchmark Next
+
+With both **Apple M5 (32 GiB)** and **Apple M4 Pro (48 GiB)** now measured, the three highest-leverage blind spots for calibrating [`scripts/preflight.py --recommend`](../scripts/preflight.py) are:
+
+1. **Priority 1 — Low-RAM Floor (`M1 / M2 · 8–16 GiB`) + `turbo-fieldfare` `.gturbo`:** Zero measured data yet below 32 GiB — especially real `tok/s` and `memory_pressure` for `litert-lm` E4B on 8–16 GiB laptops and live `.gturbo` SSD-streaming of 26B MoE.
+2. **Priority 2 — The `24 GiB` Squeeze Boundary (`M3 / M4 · 16–24 GiB`):** Verify whether 26B `mlx-lm` 4-bit (`14.44 GB`) stays swap-free under realistic desktop headroom or whether `--recommend` should default 24 GiB Macs to E4B.
+3. **Priority 3 — High-Memory Precision Ceiling (`64–128+ GiB` Max/Ultra) & `mlx-vlm`:** Measure `26B Q8_0` (`~25.0 GiB`) / `bfloat16` E4B (`~18 GB`) to evaluate local near-lossless clinical fidelity vs. Vertex AI, and fill the remaining unmeasured vision backend (`mlx-vlm`).
+
+### Disk Space Budgets & Staging for Tight SSDs
+
+| Artifact / Suite | Approximate Disk Footprint | Staging Flag |
+| :--- | :---: | :--- |
+| **E4B · `litert-lm`** (download + import) | `~4.7 GB` *(~9.4 GB until HF blob pruned)* | `--skip-litert` |
+| **E4B · `llama-server` (`Q8_0` + `mmproj`)** | `~8.6 GB` | `--skip-llama` |
+| **E4B · `mlx-lm` (8-bit)** | `~8.9 GB` | `--skip-mlx` |
+| **26B · `mlx-lm` (4-bit)** | `~14.4 GB` | `--skip-mlx` |
+| **26B · `llama-server` (`Q4_K_M` / `Q6_K` / `Q8_0`)** | `15.3` / `21.6` / `25.0 GiB` (+`0.75 GiB` `mmproj`) | `--skip-llama` · `--gguf-file` · `--mmproj-file` |
+
+---
+
 ## Reproducible 3-Step Manual Protocol
 
 ### Step 1 — Prepare the Machine
 Connect to power, disable Low Power Mode, close heavy browser/IDE workloads, and verify no other local model servers are resident:
 
 ```bash
-pgrep -fl "TurboFieldfare|llama-server|mlx_lm|litert-lm|diffgemma"
+pgrep -fl "TurboFieldfare|llama-server|mlx_lm|serve_local_mlx|litert-lm|diffgemma|LocalMgr"
 memory_pressure -Q
+df -h .
 uv run python scripts/preflight.py --offline
 ```
 
 Proceed only when `pgrep` prints nothing and `memory_pressure` shows healthy free headroom (`>= 40%` recommended).
 
 ### Step 2 — Run the Frozen Suite(s) for Your RAM Tier
-Always prefix >5 GB downloads on macOS with `HF_HUB_DISABLE_XET=1`, pass `--output-dir benchmarks/results/<chip>-<ram>gb` so you do not overwrite the baseline Markdown/CSV receipts, and run **one suite at a time**:
+Always prefix >5 GB downloads on macOS with `HF_HUB_DISABLE_XET=1`, pass `--output-dir benchmarks/results/<chip>-<ram>gb` so you do not overwrite the baseline Markdown/CSV receipts, and run **one suite at a time** (default `--max-tokens 2048` ensures 26B `<|channel>thought` completes cleanly):
 
 - **All Macs (8–128 GB) — MedGemma 2 E4B Text + 4 Medical Imaging Modalities:**
   ```bash
   HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost \
     uv run python benchmarks/bench_e4b.py --output-dir benchmarks/results/<chip>-<ram>gb
+  # Tight SSD? Stage one runtime at a time with --skip-litert / --skip-llama / --skip-mlx
   ```
 - **24 GB+ Macs — MedGemma 2 26B-A4B MoE Feasibility (`mlx-lm` 4-bit + `llama-server` `Q4_K_M`):**
   ```bash
   HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost \
     uv run python benchmarks/feasibility_26b.py --output-dir benchmarks/results/<chip>-<ram>gb
+  ```
+- **36–128+ GB Macs — Optional Higher-Precision (`Q6_K` / `Q8_0`) & 26B Multimodal Vision (`mmproj`):**
+  ```bash
+  HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost \
+    uv run python benchmarks/feasibility_26b.py --skip-mlx \
+    --gguf-file medgemma-2-26B-A4B-it-Q6_K.gguf \
+    --mmproj-file mmproj-medgemma-2-26B-A4B-it-Q8_0.gguf \
+    --output-dir benchmarks/results/<chip>-<ram>gb
   ```
 
 ### Step 3 — Audit & Submit Your Receipt

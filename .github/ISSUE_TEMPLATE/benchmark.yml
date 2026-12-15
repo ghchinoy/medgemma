@@ -23,7 +23,10 @@ body:
       options:
         - E4B Text + Medical Imaging (benchmarks/bench_e4b.py)
         - 26B MoE Feasibility (benchmarks/feasibility_26b.py)
+        - 26B High-Precision Quantization (Q6_K / Q8_0 via --gguf-file)
+        - 26B Multimodal Vision (mmproj via --mmproj-file)
         - Both E4B and 26B MoE
+        - Orchestrator / Vision Backend (LocalMgr :4891 / mlx-vlm)
         - Other / Custom (describe below)
     validations:
       required: true
@@ -40,7 +43,7 @@ body:
     id: summary_table
     attributes:
       label: Observed Metrics Summary
-      description: Paste the Markdown summary table or key numbers (Peak RAM, memory_pressure before/after, Prefill/Decode tok/s, Tool-Calling/Imaging PASS status).
+      description: Paste the Markdown summary table or key numbers (Peak RAM — RSS and macOS phys_footprint, memory_pressure before/after, Prefill/Decode tok/s, Tool-Calling/Imaging PASS status).
       placeholder: |
         | Runtime | Peak RAM | Prefill (tok/s) | Decode (tok/s) | Status |
         | :--- | :---: | :---: | :---: | :---: |
