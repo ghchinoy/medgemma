@@ -40,14 +40,16 @@ uv run python scripts/preflight.py --recommend --modality multimodal --need-tool
 - **32 GiB+ Macs:** Run **both** `benchmarks/bench_e4b.py` and `benchmarks/feasibility_26b.py` sequentially.
 
 ### Step 3 — Execute Frozen Benchmark Harness(es)
-Always set `HF_HUB_DISABLE_XET=1` (prevents macOS `hf-xet` URL expiry on >5 GB downloads) and `NO_PROXY=127.0.0.1,localhost`:
+Always set `HF_HUB_DISABLE_XET=1` (prevents macOS `hf-xet` URL expiry on >5 GB downloads), `NO_PROXY=127.0.0.1,localhost`, and `--output-dir benchmarks/results/<chip>-<ram>gb` so baseline receipts are not overwritten:
 
 ```bash
 # E4B text + 4 medical imaging modalities (radiology, dermatology, pathology, ophthalmology)
-HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost uv run python benchmarks/bench_e4b.py
+HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost \
+  uv run python benchmarks/bench_e4b.py --output-dir benchmarks/results/<chip>-<ram>gb
 
 # 26B-A4B MoE feasibility (24 GB+ Macs)
-HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost uv run python benchmarks/feasibility_26b.py
+HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost \
+  uv run python benchmarks/feasibility_26b.py --output-dir benchmarks/results/<chip>-<ram>gb
 ```
 
 ### Step 4 — Audit Receipts Before Sharing

@@ -1,0 +1,71 @@
+{
+  "timestamp_utc": "2026-12-15T15:29:22.200408+00:00",
+  "host": {
+    "cpu": "Apple M4 Pro",
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "unified_ram_gib": 48.0
+  },
+  "gateway": "LocalMgr (:4891)",
+  "model_id": "medgemma-2-26B-A4B-it-4bit",
+  "stats_before": {
+    "total_gateway_requests": 2,
+    "status": "ok",
+    "gateway_port": 8080,
+    "active_runner": {
+      "status": "Stopped"
+    }
+  },
+  "stats_after": {
+    "active_runner": {
+      "engine": "MLX Engine",
+      "last_tps": 66.79,
+      "total_tokens_processed": 1456,
+      "port": 8080,
+      "model": "medgemma-2-26B-A4B-it-4bit",
+      "last_ttft_ms": 10900.59,
+      "requests_served": 2,
+      "format": "MLX Safetensors",
+      "status": "Running",
+      "uptime_seconds": 30
+    },
+    "status": "ok",
+    "total_gateway_requests": 5,
+    "gateway_port": 8080
+  },
+  "rows": [
+    {
+      "runtime": "LocalMgr",
+      "format": "Proxy (:4891 -> medgemma-2-26B-A4B-it-4bit)",
+      "phase": "cold_auto_wake",
+      "case_id": "text_ckd_metformin_26b",
+      "status": "PASS",
+      "latency_s": 19.243,
+      "prefill_tok_s": null,
+      "decode_tok_s": 37.83,
+      "prompt_tokens": 114,
+      "completion_tokens": 728,
+      "mp_before": 79,
+      "mp_after": 34,
+      "output_chars": 671,
+      "output_preview": "Key renal dosing considerations for metformin based on eGFR thresholds:\n\n*   **eGFR > 45 mL/min/1.73m\u00b2:** No dose adjustment is required; continue monitoring renal function every 3\u20136 months.\n*   **eGFR 30\u201344 mL/min/1.73m\u00b2:** Do not initiate therapy in this range. If already taking metformin, consider a dose reduction (e.g., max 1000 mg/day) and monitor closely.\n*   **eGFR < 30 mL/min/1.73m\u00b2:** Absolute contraindication; discontinue metformin imme",
+      "reasoning_chars": 1729
+    },
+    {
+      "runtime": "LocalMgr",
+      "format": "Proxy (:4891 -> medgemma-2-26B-A4B-it-4bit)",
+      "phase": "warm",
+      "case_id": "text_ckd_metformin_26b",
+      "status": "PASS",
+      "latency_s": 11.026,
+      "prefill_tok_s": null,
+      "decode_tok_s": 66.03,
+      "prompt_tokens": 114,
+      "completion_tokens": 728,
+      "mp_before": 34,
+      "mp_after": 35,
+      "output_chars": 671,
+      "output_preview": "Key renal dosing considerations for metformin based on eGFR thresholds:\n\n*   **eGFR > 45 mL/min/1.73m\u00b2:** No dose adjustment is required; continue monitoring renal function every 3\u20136 months.\n*   **eGFR 30\u201344 mL/min/1.73m\u00b2:** Do not initiate therapy in this range. If already taking metformin, consider a dose reduction (e.g., max 1000 mg/day) and monitor closely.\n*   **eGFR < 30 mL/min/1.73m\u00b2:** Absolute contraindication; discontinue metformin imme",
+      "reasoning_chars": 1729
+    }
+  ]
+}

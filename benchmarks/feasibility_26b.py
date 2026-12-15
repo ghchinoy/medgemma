@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from huggingface_hub import hf_hub_download
+from huggingface_hub import hf_hub_download, snapshot_download
 from rich.console import Console
 from rich.table import Table
 
@@ -479,6 +479,7 @@ def main() -> int:
 
     if not args.skip_mlx:
         console.print("[cyan]2/3 Running live mlx-lm 4-bit benchmark...[/cyan]")
+        snapshot_download(MLX_REPO)
         report["runtimes"]["mlx_lm"] = benchmark_mlx(max_tokens=args.max_tokens)
 
     if not args.skip_llama:
