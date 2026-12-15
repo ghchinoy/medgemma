@@ -264,7 +264,8 @@ def recommend_runtime(
     ram = profile.unified_ram_gib
     has_metal4 = (profile.macos_major or 0) >= 26
     advisories: list[str] = [
-        "Set max_tokens >= 1024 for MedGemma 2 so <|channel>thought reasoning completes cleanly.",
+        "Set max_tokens >= 1024 (2048 recommended for 26B MoE) so <|channel>thought reasoning "
+        "completes cleanly.",
         "Prefix >5 GB Hugging Face downloads on macOS with HF_HUB_DISABLE_XET=1.",
     ]
 
