@@ -1,0 +1,17 @@
+runtime,format,case_id,modality,status,latency_s,prefill_tok_s,decode_tok_s,peak_mem_gb,mp_before,mp_after,output_chars
+litert-lm,4/8-bit .litertlm,text_ckd_metformin,text,PASS,11.723,,16.55,3.45,74,74,791
+litert-lm,4/8-bit .litertlm,text_chest_pain_triage,text,PASS,28.912,,25.87,3.42,74,74,886
+litert-lm,4/8-bit .litertlm,img_radiology_cxr,radiology,PASS,8.526,,,,74,75,514
+litert-lm,4/8-bit .litertlm,img_dermatology_nevus,dermatology,PASS,8.062,,,,75,73,565
+litert-lm,4/8-bit .litertlm,img_pathology_histology,pathology,PASS,8.586,,,,73,74,645
+litert-lm,4/8-bit .litertlm,img_ophthalmology_fundus,ophthalmology,PASS,8.051,,,,74,74,485
+llama-server,GGUF Q8_0 + mmproj,text_ckd_metformin,text,PASS,17.098,410.95,40.51,8.28,51,52,587
+llama-server,GGUF Q8_0 + mmproj,text_chest_pain_triage,text,PASS,22.129,392.75,40.97,8.29,52,52,916
+llama-server,GGUF Q8_0 + mmproj,img_radiology_cxr,radiology,PASS,15.559,375.35,41.16,8.45,52,52,641
+llama-server,GGUF Q8_0 + mmproj,img_dermatology_nevus,dermatology,PASS,13.788,348.58,40.73,8.49,52,52,434
+llama-server,GGUF Q8_0 + mmproj,img_pathology_histology,pathology,PASS,15.198,382.51,41.02,8.55,52,52,599
+llama-server,GGUF Q8_0 + mmproj,img_ophthalmology_fundus,ophthalmology,PASS,12.118,401.54,41.0,8.61,52,53,659
+mlx-lm,MLX 8-bit,text_ckd_metformin,text,PASS,24.526,50.86,42.76,8.2,67,52,2446
+mlx-lm,MLX 8-bit,text_chest_pain_triage,text,PASS,24.142,730.63,42.41,8.24,53,59,3489
+mlx-lm,MLX 8-bit,imaging_all,imaging,SKIP,,,,,,,0
+LocalMgr,Proxy (:4891),gateway_probe,all,SKIP,,,,,,,0

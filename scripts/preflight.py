@@ -162,7 +162,7 @@ def probe_host_profile() -> tuple[HostProfile, list[CheckResult]]:
         results.append(CheckResult("host", "memory_pressure", "WARN", mp_out or "unavailable"))
 
     rc_ps, ps_out = _run_cmd(
-        ["pgrep", "-fl", "TurboFieldfare|llama-server|mlx_lm|litert-lm|diffgemma"]
+        ["pgrep", "-fl", "TurboFieldfare|llama-server|mlx_lm|serve_local_mlx|litert-lm|diffgemma"]
     )
     if rc_ps == 0 and ps_out:
         procs = "; ".join(ps_out.splitlines()[:4])
@@ -264,7 +264,8 @@ def recommend_runtime(
     ram = profile.unified_ram_gib
     has_metal4 = (profile.macos_major or 0) >= 26
     advisories: list[str] = [
-        "Set max_tokens >= 2048 for multi-tool MedGemma 2 flows so <|channel>thought completes.",
+        "Set max_tokens >= 1024 (2048 recommended for 26B MoE and multi-tool flows) so "
+        "<|channel>thought reasoning completes cleanly.",
         "Prefix >5 GB Hugging Face downloads on macOS with HF_HUB_DISABLE_XET=1.",
     ]
 
@@ -376,11 +377,16 @@ def recommend_runtime(
                 advisories=advisories,
             )
 
-        # 32 GB+ and 64 GB+ Macs running 26B MoE
+        # 32 GB+, 36-48 GB, and 64 GB+ Macs running 26B MoE
         if ram >= 64:
             advisories.append(
                 "64+ GiB RAM detected: 8-bit 26B MoE (nativ-community/medgemma-2-26B-A4B-it-8bit "
                 "or GGUF Q8_0, ~25 GB) also fits comfortably for zero 4-bit quantization loss."
+            )
+        elif ram >= 36:
+            advisories.append(
+                "36-48 GiB RAM detected: 26B GGUF Q6_K (~22.6 GB unified RAM) also fits cleanly "
+                "for higher precision (46.9 tok/s decode, 7/7 tool-call accuracy on 48 GiB M4 Pro)."
             )
 
         if need_tools or modality == "multimodal":

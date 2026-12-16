@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from huggingface_hub import hf_hub_download
+from huggingface_hub import hf_hub_download, snapshot_download
 from rich.console import Console
 from rich.table import Table
 
@@ -37,6 +37,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from benchmarks._host_metrics import (  # noqa: E402
+    effective_peak_mem_gb,
+    format_runtime_versions,
+    poll_process_memory_gb,
+    probe_runtime_versions,
+)
 from workflows.client import CLINICAL_SYSTEM_GUARDRAIL  # noqa: E402
 
 GGUF_REPO = "ggml-org/medgemma-2-E4B-it-GGUF"
@@ -69,13 +75,6 @@ def read_host_info() -> dict[str, Any]:
         "os": platform.platform(),
         "unified_ram_gib": round(int(mem) / (1024**3), 1) if mem.isdigit() else None,
     }
-
-
-def poll_rss_gb(pid: int) -> float | None:
-    rc, out, _ = _run_cmd(["ps", "-o", "rss=", "-p", str(pid)], timeout=5)
-    if rc == 0 and out.strip().isdigit():
-        return round(int(out.strip()) / (1024 * 1024), 2)
-    return None
 
 
 def ensure_imaging_cache(cases: dict[str, Any], cache_dir: Path) -> dict[str, Path]:
@@ -112,7 +111,10 @@ def _openai_post(url: str, payload: dict[str, Any], timeout: float = 120.0) -> t
 
 
 def bench_litert(
-    cases: dict[str, Any], img_paths: dict[str, Path], port: int = 9389
+    cases: dict[str, Any],
+    img_paths: dict[str, Path],
+    port: int = 9389,
+    max_tokens: int = 1024,
 ) -> list[dict[str, Any]]:
     """Benchmark LiteRT-LM: `litert-lm serve` for text, `litert-lm run --attachment` for vision."""
     rows: list[dict[str, Any]] = []
@@ -150,10 +152,10 @@ def bench_litert(
                             {"role": "user", "content": tc["prompt"]},
                         ],
                         "temperature": 0.0,
-                        "max_tokens": 512,
+                        "max_tokens": min(max_tokens, 1024),
                     },
                 )
-                rss_gb = poll_rss_gb(srv.pid)
+                mem = poll_process_memory_gb(srv.pid)
                 mp_after = read_memory_pressure()
                 content = (body["choices"][0]["message"].get("content") or "").strip()
                 usage = body.get("usage") or {}
@@ -171,7 +173,11 @@ def bench_litert(
                         "latency_s": latency_s,
                         "prefill_tok_s": None,
                         "decode_tok_s": decode_tps,
-                        "peak_mem_gb": rss_gb,
+                        "peak_mem_gb": effective_peak_mem_gb(
+                            mem["rss_gb"], mem["peak_footprint_gb"]
+                        ),
+                        "peak_rss_gb": mem["rss_gb"],
+                        "peak_footprint_gb": mem["peak_footprint_gb"],
                         "mp_before": mp_before,
                         "mp_after": mp_after,
                         "output_chars": len(content),
@@ -234,6 +240,7 @@ def bench_llama_server(
     model_path: Path,
     mmproj_path: Path,
     port: int = 8092,
+    max_tokens: int = 2048,
 ) -> list[dict[str, Any]]:
     """Benchmark llama-server (GGUF Q8_0 + mmproj Q8_0) across text & imaging."""
     rows: list[dict[str, Any]] = []
@@ -303,10 +310,10 @@ def bench_llama_server(
                         {"role": "user", "content": tc["prompt"]},
                     ],
                     "temperature": 0.0,
-                    "max_tokens": 1024,
+                    "max_tokens": max_tokens,
                 },
             )
-            rss_gb = poll_rss_gb(srv.pid)
+            mem = poll_process_memory_gb(srv.pid)
             mp_after = read_memory_pressure()
             timings = body.get("timings", {})
             msg = body["choices"][0]["message"]
@@ -325,7 +332,9 @@ def bench_llama_server(
                     "decode_tok_s": round(float(timings["predicted_per_second"]), 2)
                     if "predicted_per_second" in timings
                     else None,
-                    "peak_mem_gb": rss_gb,
+                    "peak_mem_gb": effective_peak_mem_gb(mem["rss_gb"], mem["peak_footprint_gb"]),
+                    "peak_rss_gb": mem["rss_gb"],
+                    "peak_footprint_gb": mem["peak_footprint_gb"],
                     "mp_before": mp_before,
                     "mp_after": mp_after,
                     "output_chars": len(content),
@@ -352,10 +361,10 @@ def bench_llama_server(
                         },
                     ],
                     "temperature": 0.0,
-                    "max_tokens": 1024,
+                    "max_tokens": max_tokens,
                 },
             )
-            rss_gb = poll_rss_gb(srv.pid)
+            mem = poll_process_memory_gb(srv.pid)
             mp_after = read_memory_pressure()
             timings = body.get("timings", {})
             msg = body["choices"][0]["message"]
@@ -374,7 +383,9 @@ def bench_llama_server(
                     "decode_tok_s": round(float(timings["predicted_per_second"]), 2)
                     if "predicted_per_second" in timings
                     else None,
-                    "peak_mem_gb": rss_gb,
+                    "peak_mem_gb": effective_peak_mem_gb(mem["rss_gb"], mem["peak_footprint_gb"]),
+                    "peak_rss_gb": mem["rss_gb"],
+                    "peak_footprint_gb": mem["peak_footprint_gb"],
                     "mp_before": mp_before,
                     "mp_after": mp_after,
                     "output_chars": len(content),
@@ -391,7 +402,7 @@ def bench_llama_server(
     return rows
 
 
-def bench_mlx_lm(cases: dict[str, Any]) -> list[dict[str, Any]]:
+def bench_mlx_lm(cases: dict[str, Any], max_tokens: int = 2048) -> list[dict[str, Any]]:
     """Benchmark mlx-lm (8-bit MLX) on text cases; record text-only scope for imaging."""
     rows: list[dict[str, Any]] = []
     for tc in cases["text_cases"]:
@@ -407,7 +418,7 @@ def bench_mlx_lm(cases: dict[str, Any]) -> list[dict[str, Any]]:
                 "--prompt",
                 tc["prompt"],
                 "--max-tokens",
-                "1024",
+                str(max_tokens),
                 "--temp",
                 "0.0",
             ],
@@ -459,7 +470,7 @@ def bench_mlx_lm(cases: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
-def bench_localmgr(cases: dict[str, Any]) -> list[dict[str, Any]]:
+def bench_localmgr(cases: dict[str, Any], max_tokens: int = 2048) -> list[dict[str, Any]]:
     """Probe LocalMgr gateway (:4891); benchmark if an E4B model is active, else record status."""
     try:
         with urllib.request.urlopen(f"{LOCALMGR_BASE}/models", timeout=2.0) as resp:
@@ -518,7 +529,7 @@ def bench_localmgr(cases: dict[str, Any]) -> list[dict[str, Any]]:
                 {"role": "user", "content": tc["prompt"]},
             ],
             "temperature": 0.0,
-            "max_tokens": 512,
+            "max_tokens": max_tokens,
         },
     )
     mp_after = read_memory_pressure()
@@ -560,6 +571,7 @@ def write_outputs(report: dict[str, Any], out_dir: Path, ts: datetime) -> tuple[
         "prefill_tok_s",
         "decode_tok_s",
         "peak_mem_gb",
+        "peak_footprint_gb",
         "mp_before",
         "mp_after",
         "output_chars",
@@ -571,6 +583,7 @@ def write_outputs(report: dict[str, Any], out_dir: Path, ts: datetime) -> tuple[
             writer.writerow({k: r.get(k) for k in csv_fields})
 
     host = report["host"]
+    runtime_versions = report.get("runtime_versions") or {}
     title = (
         "# MedGemma 2 E4B — Local Apple Silicon Text & Medical Imaging Benchmark "
         "(`medgemma-9u4.2`)"
@@ -579,6 +592,7 @@ def write_outputs(report: dict[str, Any], out_dir: Path, ts: datetime) -> tuple[
         f"- **Host:** `{host['cpu']}` · `{host['unified_ram_gib']} GiB` "
         f"unified RAM · `{host['os']}`"
     )
+    versions_line = f"- **Runtimes:** {format_runtime_versions(runtime_versions)}"
     safety_line = (
         "- **Safety & Provenance:** Synthetic clinical text prompts + publicly licensed "
         "(CC0 / CC BY-SA 4.0) de-identified imaging fixtures. Zero real PHI. "
@@ -593,6 +607,7 @@ def write_outputs(report: dict[str, Any], out_dir: Path, ts: datetime) -> tuple[
         "",
         f"- **Timestamp (UTC):** `{report['timestamp_utc']}`",
         host_line,
+        versions_line,
         safety_line,
         "",
         "## Benchmark Results",
@@ -613,7 +628,7 @@ def write_outputs(report: dict[str, Any], out_dir: Path, ts: datetime) -> tuple[
     return json_path, csv_path, md_path
 
 
-def main() -> int:
+def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="MedGemma 2 E4B local multimodal benchmark.")
     parser.add_argument(
         "--cases",
@@ -627,31 +642,59 @@ def main() -> int:
         default=Path("benchmarks/results"),
         help="Directory for JSON/CSV/Markdown results.",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--max-tokens",
+        type=int,
+        default=2048,
+        help="Max generation tokens for llama-server / mlx-lm / LocalMgr (default: 2048).",
+    )
+    parser.add_argument("--skip-litert", action="store_true", help="Skip LiteRT-LM benchmark.")
+    parser.add_argument("--skip-llama", action="store_true", help="Skip llama-server benchmark.")
+    parser.add_argument("--skip-mlx", action="store_true", help="Skip mlx-lm benchmark.")
+    parser.add_argument("--skip-localmgr", action="store_true", help="Skip LocalMgr gateway probe.")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_arg_parser().parse_args(argv)
 
     console = Console()
     cases = json.loads(args.cases.read_text(encoding="utf-8"))
-    img_paths = ensure_imaging_cache(cases, Path("benchmarks/cases/.cache"))
+    img_paths: dict[str, Path] = {}
+    if not args.skip_litert or not args.skip_llama:
+        img_paths = ensure_imaging_cache(cases, Path("benchmarks/cases/.cache"))
 
     rows: list[dict[str, Any]] = []
-    console.print("[cyan]1/4 Benchmarking LiteRT-LM (text + 4 imaging modalities)...[/cyan]")
-    rows.extend(bench_litert(cases, img_paths))
+    if not args.skip_litert:
+        console.print("[cyan]1/4 Benchmarking LiteRT-LM (text + 4 imaging modalities)...[/cyan]")
+        rows.extend(bench_litert(cases, img_paths, max_tokens=args.max_tokens))
 
-    console.print("[cyan]2/4 Benchmarking llama-server Q8_0 + mmproj (text + 4 imaging)...[/cyan]")
-    gguf_model = Path(hf_hub_download(GGUF_REPO, GGUF_MODEL_FILE))
-    gguf_mmproj = Path(hf_hub_download(GGUF_REPO, GGUF_MMPROJ_FILE))
-    rows.extend(bench_llama_server(cases, img_paths, gguf_model, gguf_mmproj))
+    if not args.skip_llama:
+        console.print(
+            "[cyan]2/4 Benchmarking llama-server Q8_0 + mmproj (text + 4 imaging)...[/cyan]"
+        )
+        gguf_model = Path(hf_hub_download(GGUF_REPO, GGUF_MODEL_FILE))
+        gguf_mmproj = Path(hf_hub_download(GGUF_REPO, GGUF_MMPROJ_FILE))
+        rows.extend(
+            bench_llama_server(
+                cases, img_paths, gguf_model, gguf_mmproj, max_tokens=args.max_tokens
+            )
+        )
 
-    console.print("[cyan]3/4 Benchmarking mlx-lm 8-bit (text)...[/cyan]")
-    rows.extend(bench_mlx_lm(cases))
+    if not args.skip_mlx:
+        console.print("[cyan]3/4 Benchmarking mlx-lm 8-bit (text)...[/cyan]")
+        snapshot_download(MLX_E4B_REPO)
+        rows.extend(bench_mlx_lm(cases, max_tokens=args.max_tokens))
 
-    console.print("[cyan]4/4 Probing LocalMgr gateway (:4891)...[/cyan]")
-    rows.extend(bench_localmgr(cases))
+    if not args.skip_localmgr:
+        console.print("[cyan]4/4 Probing LocalMgr gateway (:4891)...[/cyan]")
+        rows.extend(bench_localmgr(cases, max_tokens=args.max_tokens))
 
     ts = datetime.now(timezone.utc)
     report = {
         "timestamp_utc": ts.isoformat(),
         "host": read_host_info(),
+        "runtime_versions": probe_runtime_versions(),
         "rows": rows,
     }
     json_path, csv_path, md_path = write_outputs(report, args.output_dir, ts)

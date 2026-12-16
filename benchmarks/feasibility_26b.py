@@ -15,8 +15,10 @@ Saves reproducible JSON and Markdown receipts under benchmarks/results/.
 from __future__ import annotations
 
 import argparse
+import base64
 import hashlib
 import json
+import mimetypes
 import os
 import platform
 import re
@@ -29,7 +31,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from huggingface_hub import hf_hub_download
+from huggingface_hub import hf_hub_download, snapshot_download
 from rich.console import Console
 from rich.table import Table
 
@@ -38,6 +40,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from benchmarks._host_metrics import (  # noqa: E402
+    effective_peak_mem_gb,
+    format_runtime_versions,
+    poll_process_memory_gb,
+    probe_runtime_versions,
+)
 from workflows.client import CLINICAL_SYSTEM_GUARDRAIL, MedGemmaClient  # noqa: E402
 
 MLX_REPO = "nativ-community/medgemma-2-26B-A4B-it-4bit"
@@ -221,17 +229,47 @@ def benchmark_mlx(max_tokens: int = 256) -> dict[str, Any]:
     }
 
 
-def _poll_rss_gb(pid: int) -> float | None:
-    rc, out, _ = _run_cmd(["ps", "-o", "rss=", "-p", str(pid)], timeout=5)
-    if rc == 0 and out.strip().isdigit():
-        return round(int(out.strip()) / (1024 * 1024), 2)
-    return None
+def _quant_label_from_filename(gguf_file: str) -> str:
+    """Extract a concise GGUF quant tag (e.g., Q4_K_M, Q6_K, Q8_0) from a filename."""
+    match = re.search(r"-([A-Za-z0-9_]+)\.gguf$", gguf_file)
+    return match.group(1) if match else gguf_file
+
+
+def _encode_data_url(image_path: Path) -> str:
+    mime, _ = mimetypes.guess_type(str(image_path))
+    mime = mime or "image/png"
+    b64 = base64.b64encode(image_path.read_bytes()).decode("ascii")
+    return f"data:{mime};base64,{b64}"
+
+
+def _ensure_imaging_cache(cases: dict[str, Any], cache_dir: Path) -> dict[str, Path]:
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    paths: dict[str, Path] = {}
+    for item in cases["imaging_cases"]:
+        dest = cache_dir / item["filename"]
+        if not dest.exists() or dest.stat().st_size < 1000:
+            req = urllib.request.Request(item["url"], headers={"User-Agent": "MedGemmaBench/0.1"})
+            dest.write_bytes(urllib.request.urlopen(req, timeout=30).read())
+        paths[item["id"]] = dest
+    return paths
 
 
 def benchmark_llama_server(
-    gguf_path: Path, port: int = 8091, max_tokens: int = 256
+    gguf_path: Path,
+    port: int = 8091,
+    max_tokens: int = 2048,
+    *,
+    gguf_file: str = GGUF_FILE,
+    mmproj_path: Path | None = None,
+    imaging_cases_path: Path | None = None,
 ) -> dict[str, Any]:
-    """Start llama-server on GGUF Q4_K_M, run text + tool-call probes, measure RSS & tok/s."""
+    """Start llama-server on GGUF, run text + tool-call (+ optional vision) probes."""
+    quant_label = _quant_label_from_filename(gguf_file)
+    runtime_label = (
+        f"llama-server (GGUF {quant_label} + mmproj)"
+        if mmproj_path is not None
+        else f"llama-server (GGUF {quant_label})"
+    )
     mp_before = read_memory_pressure()
     cmd = [
         "llama-server",
@@ -247,6 +285,8 @@ def benchmark_llama_server(
         "8192",
         "--jinja",
     ]
+    if mmproj_path is not None:
+        cmd.extend(["--mmproj", str(mmproj_path)])
     env = os.environ.copy()
     proc = subprocess.Popen(
         cmd,
@@ -257,10 +297,20 @@ def benchmark_llama_server(
     )
 
     peak_rss_gb: float | None = None
+    peak_footprint_gb: float | None = None
+
+    def _record_mem() -> None:
+        nonlocal peak_rss_gb, peak_footprint_gb
+        mem = poll_process_memory_gb(proc.pid)
+        if mem["rss_gb"] is not None:
+            peak_rss_gb = max(peak_rss_gb or 0.0, mem["rss_gb"])
+        if mem["peak_footprint_gb"] is not None:
+            peak_footprint_gb = max(peak_footprint_gb or 0.0, mem["peak_footprint_gb"])
+
     try:
         # Wait for /health
         base_url = f"http://127.0.0.1:{port}"
-        deadline = time.perf_counter() + 90.0
+        deadline = time.perf_counter() + 120.0
         ready = False
         while time.perf_counter() < deadline:
             if proc.poll() is not None:
@@ -276,20 +326,19 @@ def benchmark_llama_server(
         if not ready:
             err_out = proc.stderr.read() if proc.stderr else ""
             return {
-                "runtime": "llama-server (GGUF Q4_K_M)",
+                "runtime": runtime_label,
+                "quant": quant_label,
                 "verdict": "NO-GO",
-                "model": f"{GGUF_REPO}/{GGUF_FILE}",
+                "model": f"{GGUF_REPO}/{gguf_file}",
                 "error": f"Server failed to become healthy: {err_out[:400]}",
             }
 
-        rss = _poll_rss_gb(proc.pid)
-        if rss is not None:
-            peak_rss_gb = max(peak_rss_gb or 0.0, rss)
+        _record_mem()
 
         # Probe 1: Clinical text via raw HTTP to capture llama.cpp `timings` block
         payload = json.dumps(
             {
-                "model": GGUF_FILE,
+                "model": gguf_file,
                 "messages": [
                     {"role": "system", "content": CLINICAL_SYSTEM_GUARDRAIL},
                     {"role": "user", "content": CLINICAL_PROMPT},
@@ -305,13 +354,10 @@ def benchmark_llama_server(
             method="POST",
         )
         t0 = time.perf_counter()
-        with urllib.request.urlopen(req, timeout=120.0) as resp:
+        with urllib.request.urlopen(req, timeout=180.0) as resp:
             body = json.loads(resp.read().decode("utf-8"))
         wall_s = round(time.perf_counter() - t0, 2)
-
-        rss = _poll_rss_gb(proc.pid)
-        if rss is not None:
-            peak_rss_gb = max(peak_rss_gb or 0.0, rss)
+        _record_mem()
 
         timings = body.get("timings", {})
         prefill_tps = (
@@ -328,7 +374,7 @@ def benchmark_llama_server(
         reasoning = body["choices"][0]["message"].get("reasoning_content") or ""
 
         # Probe 2: Native structured tool call via MedGemmaClient
-        client = MedGemmaClient(base_url=f"{base_url}/v1", model=GGUF_FILE, timeout=90.0)
+        client = MedGemmaClient(base_url=f"{base_url}/v1", model=gguf_file, timeout=120.0)
         tc_res = client.chat(
             messages=[
                 {"role": "system", "content": CLINICAL_SYSTEM_GUARDRAIL},
@@ -344,28 +390,97 @@ def benchmark_llama_server(
             tools=CALC_TOOL_SCHEMA,
             tool_choice="auto",
             temperature=0.0,
-            max_tokens=1024,
+            max_tokens=max(max_tokens, 1024),
         )
-        rss = _poll_rss_gb(proc.pid)
-        if rss is not None:
-            peak_rss_gb = max(peak_rss_gb or 0.0, rss)
+        _record_mem()
+
+        # Optional Probe 3: 4-modality medical imaging when --mmproj-file is provided
+        vision_rows: list[dict[str, Any]] = []
+        if mmproj_path is not None and imaging_cases_path is not None:
+            cases = json.loads(imaging_cases_path.read_text(encoding="utf-8"))
+            img_paths = _ensure_imaging_cache(cases, Path("benchmarks/cases/.cache"))
+            for ic in cases["imaging_cases"]:
+                v_mp_before = read_memory_pressure()["free_percentage"]
+                v_payload = json.dumps(
+                    {
+                        "model": gguf_file,
+                        "messages": [
+                            {"role": "system", "content": CLINICAL_SYSTEM_GUARDRAIL},
+                            {
+                                "role": "user",
+                                "content": [
+                                    {
+                                        "type": "image_url",
+                                        "image_url": {"url": _encode_data_url(img_paths[ic["id"]])},
+                                    },
+                                    {"type": "text", "text": ic["prompt"]},
+                                ],
+                            },
+                        ],
+                        "temperature": 0.0,
+                        "max_tokens": max_tokens,
+                    }
+                ).encode("utf-8")
+                v_req = urllib.request.Request(
+                    f"{base_url}/v1/chat/completions",
+                    data=v_payload,
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                vt0 = time.perf_counter()
+                with urllib.request.urlopen(v_req, timeout=180.0) as v_resp:
+                    v_body = json.loads(v_resp.read().decode("utf-8"))
+                v_lat = round(time.perf_counter() - vt0, 3)
+                _record_mem()
+                v_mem = poll_process_memory_gb(proc.pid)
+                v_mp_after = read_memory_pressure()["free_percentage"]
+                v_timings = v_body.get("timings", {})
+                v_content = (v_body["choices"][0]["message"].get("content") or "").strip()
+                vision_rows.append(
+                    {
+                        "case_id": ic["id"],
+                        "modality": ic["modality"],
+                        "status": "PASS" if v_content else "WARN",
+                        "latency_s": v_lat,
+                        "prefill_tok_s": round(float(v_timings["prompt_per_second"]), 2)
+                        if "prompt_per_second" in v_timings
+                        else None,
+                        "decode_tok_s": round(float(v_timings["predicted_per_second"]), 2)
+                        if "predicted_per_second" in v_timings
+                        else None,
+                        "peak_mem_gb": effective_peak_mem_gb(
+                            v_mem["rss_gb"], v_mem["peak_footprint_gb"]
+                        ),
+                        "peak_rss_gb": v_mem["rss_gb"],
+                        "peak_footprint_gb": v_mem["peak_footprint_gb"],
+                        "mp_before": v_mp_before,
+                        "mp_after": v_mp_after,
+                        "output_chars": len(v_content),
+                        "output_preview": v_content[:450],
+                    }
+                )
 
         mp_after = read_memory_pressure()
         tool_called = bool(
             tc_res.tool_calls and tc_res.tool_calls[0]["name"] == "calculate_cha2ds2_vasc"
         )
-
-        verdict = "GO" if (decode_tps and (peak_rss_gb or 0) < 24.0) else "WARN"
-        return {
-            "runtime": "llama-server (GGUF Q4_K_M)",
+        eff_mem = effective_peak_mem_gb(peak_rss_gb, peak_footprint_gb)
+        host_ram = read_host_info().get("unified_ram_gib") or 32.0
+        mem_ok = (eff_mem or 0.0) < (host_ram * 0.75)
+        verdict = "GO" if (decode_tps and content.strip() and mem_ok) else "WARN"
+        result: dict[str, Any] = {
+            "runtime": runtime_label,
+            "quant": quant_label,
             "verdict": verdict,
-            "model": f"{GGUF_REPO}/{GGUF_FILE}",
+            "model": f"{GGUF_REPO}/{gguf_file}",
             "wall_s": wall_s,
             "prompt_tokens": timings.get("prompt_n"),
             "prefill_tok_s": prefill_tps,
             "generation_tokens": timings.get("predicted_n"),
             "decode_tok_s": decode_tps,
+            "peak_mem_gb": eff_mem,
             "peak_rss_gb": peak_rss_gb,
+            "peak_footprint_gb": peak_footprint_gb,
             "memory_pressure_before": mp_before["free_percentage"],
             "memory_pressure_after": mp_after["free_percentage"],
             "tool_call_supported": tool_called,
@@ -374,6 +489,10 @@ def benchmark_llama_server(
             "output_preview": content.strip()[:600],
             "reasoning_preview": reasoning.strip()[:300],
         }
+        if mmproj_path is not None:
+            result["mmproj"] = f"{GGUF_REPO}/{mmproj_path.name}"
+            result["vision_rows"] = vision_rows
+        return result
     finally:
         proc.terminate()
         try:
@@ -384,6 +503,7 @@ def benchmark_llama_server(
 
 def write_markdown(report: dict[str, Any], md_path: Path) -> None:
     host = report["host"]
+    runtime_versions = report.get("runtime_versions") or {}
     tf = report["runtimes"].get("turbo_fieldfare", {})
     mlx = report["runtimes"].get("mlx_lm", {})
     llama = report["runtimes"].get("llama_server", {})
@@ -392,6 +512,7 @@ def write_markdown(report: dict[str, Any], md_path: Path) -> None:
         f"- **Host:** `{host['cpu']}` · `{host['unified_ram_gib']} GiB` "
         f"unified RAM · `{host['os']}`"
     )
+    versions_line = f"- **Runtimes:** {format_runtime_versions(runtime_versions)}"
     framing_line = (
         "- **Non-Diagnostic Framing:** Synthetic educational prompts only; "
         "clinician-in-the-loop verification required."
@@ -406,12 +527,21 @@ def write_markdown(report: dict[str, Any], md_path: Path) -> None:
         f"`{tf.get('gemma4_tensor_count')}` keys (`0` extra keys; only `{missing_n}` "
         "vision-projection quant keys kept in `bfloat16`)."
     )
+    llama_quant = llama.get("quant", "Q4_K_M")
+    llama_fmt = f"GGUF `{llama_quant}`" + (" + `mmproj`" if llama.get("mmproj") else "")
+    llama_ram = (
+        llama.get("peak_mem_gb")
+        or llama.get("peak_footprint_gb")
+        or llama.get("peak_rss_gb")
+        or "n/a"
+    )
 
     lines = [
         "# MedGemma 2 26B-A4B MoE — Local Apple Silicon Feasibility Matrix (`medgemma-9u4.1`)",
         "",
         f"- **Timestamp (UTC):** `{report['timestamp_utc']}`",
         host_line,
+        versions_line,
         framing_line,
         "",
         "## Feasibility Matrix",
@@ -426,8 +556,8 @@ def write_markdown(report: dict[str, Any], md_path: Path) -> None:
             f"CLI / `mlx_lm.server` | **{mlx.get('verdict', 'SKIP')}** |"
         ),
         (
-            f"| **llama-server** | GGUF `Q4_K_M` (`16.34 GiB`) | "
-            f"`{llama.get('peak_rss_gb', 'n/a')} GB` | "
+            f"| **llama-server** | {llama_fmt} | "
+            f"`{llama_ram} GB` | "
             f"`{llama.get('prefill_tok_s', 'n/a')}` | "
             f"`{llama.get('decode_tok_s', 'n/a')}` | "
             f"`{llama.get('tool_call_supported', 'n/a')}` | **{llama.get('verdict', 'SKIP')}** |"
@@ -440,37 +570,92 @@ def write_markdown(report: dict[str, Any], md_path: Path) -> None:
             f"`TurboFieldfareServer` | **{tf.get('verdict', 'SKIP')}** |"
         ),
         "",
-        "## `turbo-fieldfare-dgem` Architectural Audit",
-        "",
-        f"- **Source Repo:** `{tf.get('source_repo')}`",
-        f"- **Index SHA-256:** `{tf.get('index_sha256')}`",
-        parity_line,
-        f"- **Notes:** {tf.get('notes', '')}",
-        "",
     ]
+    vision_rows = llama.get("vision_rows") or []
+    if vision_rows:
+        lines.extend(
+            [
+                f"## 26B Multimodal Imaging ({llama_fmt})",
+                "",
+                "| Case | Modality | Status | Latency (s) | Prefill (`tok/s`) | "
+                "Decode (`tok/s`) | Peak RAM (GB) |",
+                "| :--- | :--- | :---: | :---: | :---: | :---: | :---: |",
+            ]
+        )
+        for vr in vision_rows:
+            lines.append(
+                f"| `{vr['case_id']}` | {vr['modality']} | **{vr['status']}** | "
+                f"{vr.get('latency_s', '—')} | {vr.get('prefill_tok_s', '—')} | "
+                f"{vr.get('decode_tok_s', '—')} | {vr.get('peak_mem_gb', '—')} |"
+            )
+        lines.append("")
+
+    lines.extend(
+        [
+            "## `turbo-fieldfare-dgem` Architectural Audit",
+            "",
+            f"- **Source Repo:** `{tf.get('source_repo')}`",
+            f"- **Index SHA-256:** `{tf.get('index_sha256')}`",
+            parity_line,
+            f"- **Notes:** {tf.get('notes', '')}",
+            "",
+        ]
+    )
     md_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def main() -> int:
+def build_arg_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="MedGemma 2 26B MoE Apple Silicon feasibility.")
     parser.add_argument("--skip-mlx", action="store_true", help="Skip live mlx-lm benchmark.")
     parser.add_argument(
         "--skip-llama", action="store_true", help="Skip live llama-server benchmark."
     )
-    parser.add_argument("--max-tokens", type=int, default=1024, help="Max generation tokens.")
+    parser.add_argument(
+        "--max-tokens",
+        type=int,
+        default=2048,
+        help="Max generation tokens (default: 2048 so 26B <|channel>thought completes cleanly).",
+    )
+    parser.add_argument(
+        "--gguf-file",
+        default=GGUF_FILE,
+        help=(
+            "GGUF filename inside ggml-org/medgemma-2-26B-A4B-it-GGUF "
+            "(e.g., medgemma-2-26B-A4B-it-Q4_K_M.gguf, Q6_K, or Q8_0)."
+        ),
+    )
+    parser.add_argument(
+        "--mmproj-file",
+        default=None,
+        help=(
+            "Optional multimodal projector GGUF (e.g., mmproj-medgemma-2-26B-A4B-it-Q8_0.gguf) "
+            "to run 4-modality 26B medical imaging benchmarks."
+        ),
+    )
+    parser.add_argument(
+        "--imaging-cases",
+        type=Path,
+        default=Path("benchmarks/cases/e4b_cases.json"),
+        help="Path to imaging cases JSON used when --mmproj-file is set.",
+    )
     parser.add_argument(
         "--output-dir",
         type=Path,
         default=Path("benchmarks/results"),
         help="Directory for JSON/Markdown receipts.",
     )
-    args = parser.parse_args()
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_arg_parser().parse_args(argv)
 
     console = Console()
     ts = datetime.now(timezone.utc)
     report: dict[str, Any] = {
         "timestamp_utc": ts.isoformat(),
         "host": read_host_info(),
+        "runtime_versions": probe_runtime_versions(),
         "runtimes": {},
     }
 
@@ -479,13 +664,22 @@ def main() -> int:
 
     if not args.skip_mlx:
         console.print("[cyan]2/3 Running live mlx-lm 4-bit benchmark...[/cyan]")
+        snapshot_download(MLX_REPO)
         report["runtimes"]["mlx_lm"] = benchmark_mlx(max_tokens=args.max_tokens)
 
     if not args.skip_llama:
-        console.print("[cyan]3/3 Running live llama-server GGUF Q4_K_M benchmark...[/cyan]")
-        gguf_path = Path(hf_hub_download(GGUF_REPO, GGUF_FILE))
+        quant = _quant_label_from_filename(args.gguf_file)
+        console.print(f"[cyan]3/3 Running live llama-server GGUF {quant} benchmark...[/cyan]")
+        gguf_path = Path(hf_hub_download(GGUF_REPO, args.gguf_file))
+        mmproj_path = (
+            Path(hf_hub_download(GGUF_REPO, args.mmproj_file)) if args.mmproj_file else None
+        )
         report["runtimes"]["llama_server"] = benchmark_llama_server(
-            gguf_path, max_tokens=args.max_tokens
+            gguf_path,
+            max_tokens=args.max_tokens,
+            gguf_file=args.gguf_file,
+            mmproj_path=mmproj_path,
+            imaging_cases_path=args.imaging_cases if mmproj_path else None,
         )
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
@@ -504,7 +698,13 @@ def main() -> int:
         if key not in report["runtimes"]:
             continue
         r = report["runtimes"][key]
-        ram = r.get("peak_memory_gb") or r.get("peak_rss_gb") or r.get("expected_ram_gib")
+        ram = (
+            r.get("peak_mem_gb")
+            or r.get("peak_memory_gb")
+            or r.get("peak_footprint_gb")
+            or r.get("peak_rss_gb")
+            or r.get("expected_ram_gib")
+        )
         table.add_row(
             r.get("runtime", key),
             str(ram),

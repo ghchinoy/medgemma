@@ -17,7 +17,7 @@
   - [`LocalMgr`](https://github.com/ghchinoy/localmgr) — native macOS orchestrator with OpenAI-compatible reverse proxy (`http://127.0.0.1:4891/v1`) and kernel memory-pressure protection.
   - [`turbo-fieldfare`](https://github.com/drumih/turbo-fieldfare) / [`ghchinoy/turbo-fieldfare`](https://github.com/ghchinoy/turbo-fieldfare) — Swift 6.2 + Metal 4 SSD-streaming runtime for Gemma 4 26B-A4B MoE (`.gturbo`, `~2.1 GiB` RAM on 8–16 GB Macs).
 - **Verified MedGemma 2 / Gemma 4 API invariants:**
-  - **Reasoning token budget:** Always set `max_tokens >= 1024` so `<|channel>thought` reasoning completes before emitting final answers or structured tool calls.
+  - **Reasoning token budget:** Always set `max_tokens >= 1024` (**`2048` recommended for 26B MoE**) so `<|channel>thought` reasoning completes before emitting final answers or structured tool calls.
   - **Tool-calling Turn 2:** Always include `"name": tool_name` on `role: "tool"` messages and omit `tools` on the synthesis turn to avoid a `litert-lm serve` conversation-cache hang.
   - **Multimodal ordering:** Always place `image_url` content blocks **before** `text` in user messages.
   - **Loopback proxy bypass:** Set `NO_PROXY=127.0.0.1,localhost` when calling local servers (`:9379`, `:8091`, `:4891`) in shells with `HTTP_PROXY` active.
@@ -27,7 +27,7 @@
 ---
 
 ## 3. Multi-Agent Coordination & Resource Locking
-- **Single-model-owner rule on Apple Silicon:** Parallel agents must **not** load models or run benchmarks concurrently on the same Mac (unified RAM and Metal contention invalidates `tok/s` and `memory_pressure` telemetry). Check `memory_pressure -Q` and `pgrep -fl "TurboFieldfare|llama-server|mlx_lm|litert-lm|diffgemma"` before benchmarking, and always stop temporary servers in a `finally:` block (or route through `LocalMgr`).
+- **Single-model-owner rule on Apple Silicon:** Parallel agents must **not** load models or run benchmarks concurrently on the same Mac (unified RAM and Metal contention invalidates `tok/s` and `memory_pressure` telemetry). Check `memory_pressure -Q` and `pgrep -fl "TurboFieldfare|llama-server|mlx_lm|serve_local_mlx|litert-lm|diffgemma|LocalMgr"` before benchmarking, and always stop temporary servers in a `finally:` block (or route through `LocalMgr`).
 - **Beads (`bd`) task ownership:** Claim a distinct issue (`bd update <id> --status in_progress`) before editing. Avoid parallel edits to shared files (`README.md`, `scripts/preflight.py`, `.beads/issues.jsonl`) across concurrent agents.
 - **Commit & push boundary:** Keep commits atomic per `bd` issue and leave `git push` to the human operator unless explicitly instructed.
 

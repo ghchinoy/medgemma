@@ -1,0 +1,72 @@
+{
+  "timestamp_utc": "2026-12-15T15:44:44.532273+00:00",
+  "host": {
+    "cpu": "Apple M4 Pro",
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "unified_ram_gib": 48.0
+  },
+  "model": "ggml-org/medgemma-2-26B-A4B-it-GGUF/medgemma-2-26B-A4B-it-Q4_K_M.gguf",
+  "mmproj": "ggml-org/medgemma-2-26B-A4B-it-GGUF/mmproj-medgemma-2-26B-A4B-it-Q8_0.gguf",
+  "rows": [
+    {
+      "runtime": "llama-server",
+      "format": "26B MoE GGUF Q4_K_M + mmproj Q8_0",
+      "case_id": "img_radiology_cxr",
+      "modality": "radiology",
+      "status": "PASS",
+      "latency_s": 15.177,
+      "prefill_tok_s": 207.2,
+      "decode_tok_s": 51.7,
+      "peak_mem_gb": 17.21,
+      "mp_before": 22,
+      "mp_after": 22,
+      "output_chars": 646,
+      "output_preview": "Based on the provided chest X-ray, here are the key observations:\n\n*   **Lungs:** The lungs are clear bilaterally with no evidence of focal consolidation, masses, or pleural effusions.\n*   **Cardiomediastinal Silhouette:** The heart size is within normal limits, and the mediastinal contours are unremarkable.\n*   **Diaphragm and Bony Structures:** The diaphragmatic contours are sharp with clear costophrenic angles; the visualized ribs, clavicles, "
+    },
+    {
+      "runtime": "llama-server",
+      "format": "26B MoE GGUF Q4_K_M + mmproj Q8_0",
+      "case_id": "img_dermatology_nevus",
+      "modality": "dermatology",
+      "status": "PASS",
+      "latency_s": 12.401,
+      "prefill_tok_s": 199.92,
+      "decode_tok_s": 52.23,
+      "peak_mem_gb": 17.43,
+      "mp_before": 22,
+      "mp_after": 22,
+      "output_chars": 514,
+      "output_preview": "Based on the provided image, the dermatoscopic features of the pigmented lesion are as follows:\n\n*   **Pattern:** Irregular, non-structured pattern with peripheral blurring and internal heterogeneity.\n*   **Symmetry:** Asymmetric morphology and internal architecture.\n*   **Color Distribution:** Variegated brown tones with uneven pigment density.\n\n**Disclaimer:** This analysis is preliminary and non-diagnostic. All findings must be independently v"
+    },
+    {
+      "runtime": "llama-server",
+      "format": "26B MoE GGUF Q4_K_M + mmproj Q8_0",
+      "case_id": "img_pathology_histology",
+      "modality": "pathology",
+      "status": "PASS",
+      "latency_s": 10.877,
+      "prefill_tok_s": 209.27,
+      "decode_tok_s": 49.12,
+      "peak_mem_gb": 17.59,
+      "mp_before": 22,
+      "mp_after": 21,
+      "output_chars": 659,
+      "output_preview": "Based on the provided histopathology image of a seminoma, the features are as follows:\n\n*   **Architecture:** The tumor is organized into sheets or lobules of cells separated by thin, fibrous septa.\n*   **Cellular Morphology:** The cells are large and polygonal with distinct cell borders, pale cytoplasm, and prominent, centrally located nucleoli.\n*   **Stromal Infiltrate:** The fibrous septa contain a characteristic infiltrate of lymphocytes and "
+    },
+    {
+      "runtime": "llama-server",
+      "format": "26B MoE GGUF Q4_K_M + mmproj Q8_0",
+      "case_id": "img_ophthalmology_fundus",
+      "modality": "ophthalmology",
+      "status": "PASS",
+      "latency_s": 13.173,
+      "prefill_tok_s": 208.27,
+      "decode_tok_s": 50.47,
+      "peak_mem_gb": 17.3,
+      "mp_before": 21,
+      "mp_after": 21,
+      "output_chars": 660,
+      "output_preview": "Based on the provided fundus photograph, the key retinal structures are as follows:\n\n*   **Optic Disc:** Located on the right side of the image; it appears well-defined with a normal cup-to-disc ratio and clear margins.\n*   **Macula/Fovea:** The central retinal area is visible, with the foveal pit appearing as a darker central depression.\n*   **Retinal Vessels:** Arteries and veins are visible radiating from the optic disc, exhibiting normal cali"
+    }
+  ]
+}

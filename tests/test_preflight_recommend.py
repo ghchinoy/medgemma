@@ -58,6 +58,14 @@ def test_32gb_26b_tools_selects_llama_server() -> None:
     assert "llama-server" in rec.primary_runtime
 
 
+def test_48gb_26b_notes_q6k_option() -> None:
+    profile = HostProfile(unified_ram_gib=48.0, macos_major=27, memory_pressure_free_pct=70)
+    rec = recommend_runtime(profile, model="26b", modality="text", need_tools=True)
+    assert rec.memory_safety == "GO"
+    assert "llama-server" in rec.primary_runtime
+    assert any("Q6_K" in a for a in rec.advisories)
+
+
 def test_64gb_26b_notes_8bit_option() -> None:
     profile = HostProfile(unified_ram_gib=64.0, macos_major=26, memory_pressure_free_pct=80)
     rec = recommend_runtime(profile, model="26b", modality="text")

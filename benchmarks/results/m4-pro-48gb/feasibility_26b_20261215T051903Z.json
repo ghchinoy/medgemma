@@ -1,0 +1,50 @@
+{
+  "timestamp_utc": "2026-12-15T05:19:03.469887+00:00",
+  "host": {
+    "cpu": "Apple M4 Pro",
+    "os": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+    "unified_ram_gib": 48.0
+  },
+  "runtimes": {
+    "turbo_fieldfare": {
+      "runtime": "turbo-fieldfare-dgem (.gturbo)",
+      "verdict": "CONDITIONAL GO",
+      "source_repo": "nativ-community/medgemma-2-26B-A4B-it-4bit",
+      "reference_repo": "mlx-community/gemma-4-26b-a4b-it-4bit",
+      "index_sha256": "2e483aeaacb5f0062a6da90aec0cdfff5eb3cb7631dc78c0d2f2d35b1b422c53",
+      "medgemma_tensor_count": 1695,
+      "gemma4_tensor_count": 1697,
+      "extra_keys_in_medgemma": [],
+      "missing_keys_vs_gemma4": [
+        "embed_vision.embedding_projection.biases",
+        "embed_vision.embedding_projection.scales"
+      ],
+      "quantization_bits": 4,
+      "quantization_group_size": 64,
+      "quantization_mode": "affine",
+      "router_bits": [
+        8
+      ],
+      "fork_release_binary_present": false,
+      "expected_ram_gib": "~2.1 GiB (SSD-streaming)",
+      "notes": "100% text/MoE tensor key & quantization match (4-bit affine g64 + 8-bit router). Only 2 vision-projection quant keys differ (kept bf16). Stock TurboFieldfareRepack pins SupportedModelSource.repoID/sourceIndexSHA256; registering this repo + SHA-256 in the fork enables .gturbo repacking for 8-16 GB Macs."
+    },
+    "mlx_lm": {
+      "runtime": "mlx-lm (4-bit affine g64)",
+      "verdict": "GO",
+      "model": "nativ-community/medgemma-2-26B-A4B-it-4bit",
+      "command": "mlx_lm.generate --model nativ-community/medgemma-2-26B-A4B-it-4bit --system-prompt ...",
+      "returncode": 0,
+      "wall_s": 18.52,
+      "prompt_tokens": 114,
+      "prefill_tok_s": 164.126,
+      "generation_tokens": 741,
+      "decode_tok_s": 79.42,
+      "peak_memory_gb": 14.438,
+      "memory_pressure_before": 74,
+      "memory_pressure_after": 51,
+      "output_preview": "==========\n<|channel>thought\n*   Topic: Renal dosing considerations for metformin in patients with CKD (eGFR thresholds).\n    *   Format: 3 concise bullet points.\n    *   Constraint: Include a brief non-diagnostic clinician verification reminder.\n    *   Persona: MedGemma 2 (clinical AI, concise, structured).\n\n    *   *eGFR > 60 mL/min/1.73m\u00b2:* No dose adjustment needed.\n    *   *eGFR 45-59 mL/min/1.73m\u00b2:* Continue use, monitor closely; consider dose reduction if starting therapy.\n    *   *eGFR 30-44 mL/min/1.73m\u00b2:* Do not start new therapy. If already on it, consider 50% dose reduction (max 1",
+      "error": null
+    }
+  }
+}
