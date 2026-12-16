@@ -96,10 +96,15 @@ Measured live on **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero compe
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
 | **26B MoE · `mlx-lm`** | MLX 4-bit (`g64`, 8-bit router) | **`14.44 GB`** | **`322.5`** | **`45.3`** | Text only | **GO** *(32 GB+ speed leader)* |
 | **26B MoE · `llama-server`** | GGUF `Q4_K_M` (`--jinja`) | `17.17 GB` | `287.2` | `31.5` | **Tools PASS** (`10.7s`) + `mmproj` | **GO** *(32 GB+ OpenAI server)* |
-| **26B MoE · `turbo-fieldfare`** | `.gturbo` SSD-streaming | **`~2.1 GiB`** | — | — | 1,695/1,695 text/MoE key match | **COND. GO** *(8–16 GB Macs)* |
+| **26B MoE · `turbo-fieldfare`** | `.gturbo` SSD-streaming (`--model medgemma2`) | **`2.15 GiB`** (`1.62 GiB` RSS) | — | **`20.0–21.9`** | `TurboFieldfareCLI` / `Server` | **GO** *(8–16 GB & low-RAM 26B)* |
 | **E4B · `litert-lm` v0.20.1** | 4/8-bit `.litertlm` | **`3.18–3.21 GB`** | — | `13.3–15.7` | **4/4 Imaging** (`11.7–14.8s`) + Tools | **GO** *(8–16 GB & edge default)* |
 | **E4B · `llama-server`** | GGUF `Q8_0` + `mmproj` | `6.62–6.71 GB` | `220.6–335.5` | `12.8–16.6` | **4/4 Imaging** + Tools | **GO** *(high-fidelity multimodal)* |
 | **E4B · `mlx-lm`** | MLX 8-bit | `8.12–8.16 GB` | `115.6–132.0` | `15.3–17.1` | Text only | **GO** *(text-only E4B)* |
+
+### E4B vs. 26B Deep-Dive Comparisons (`medgemma-a51`)
+- **9-Case Clinical & Tool-Calling Parity** ([`eval_clinical_parity.md`](benchmarks/results/eval_clinical_parity.md)): `26B-llama-Q4` (`8/9`, `28.7s` mean) and `E4B-llama-Q8` (`8/9`, `35.1s`) both nailed `4/4` deterministic calculators, **but only 26B MoE passed the out-of-corpus refusal safety check (`100%` vs `0%` on both E4B runtimes)**.
+- **Long-Context EHR TTFT (`100 → 2K → 4K` tok)** ([`bench_long_context.md`](benchmarks/results/bench_long_context.md)): `mlx-lm` 26B leads (`0.45s → 2.94s → 5.77s`, up to `1,040 tok/s` prefill), followed by `llama-e4b` (`0.52s → 6.23s`) and `llama-26b` (`0.63s → 9.33s`); `turbo-fieldfare` passed all 3 tiers (`82% → 61%` MP free), while `litert-e4b` warned at `4K`.
+- **26B + `mmproj` vs. E4B Medical Imaging** ([`bench_26b_vision.md`](benchmarks/results/bench_26b_vision.md)): `26B Q4_K_M + mmproj` passed `4/4` modalities in **`16.6–23.9s`** (`31 tok/s` decode) — **~2× faster than E4B `Q8_0 + mmproj`** (`29.2–48.5s`), while `litert-lm` E4B remains fastest for cold CLI single-image (`11.7–14.8s` in `3.2 GB`).
 
 > **Have an M1–M5 Mac (8–128 GB) or local GPU? Help calibrate `--recommend`!**
 > See the [**Hardware Inventory & Community Benchmarks Guide**](docs/COMMUNITY_BENCHMARKS.md), run the portable [**`medgemma-benchmark` Agent Skill**](skills/medgemma-benchmark/SKILL.md) ([Launch in Antigravity →](https://ghchinoy.github.io/open-in-antigravity/?prompt=Follow+skills%2Fmedgemma-benchmark%2FSKILL.md+to+run+the+appropriate+MedGemma+2+benchmark+suite+for+this+machine+and+prepare+a+clean+benchmark+submission.&context=https%3A%2F%2Fgithub.com%2Fghchinoy%2Fmedgemma&heading=Run+MedGemma+2+Community+Benchmark)), or submit a [**Benchmark Report Issue**](https://github.com/ghchinoy/medgemma/issues/new?template=benchmark.yml).
@@ -108,12 +113,26 @@ Measured live on **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero compe
 
 ## Choose Your Path
 
+### Four Ways to Run MedGemma 2 Locally
+
+| Goal / Hardware | Best Runtime | Peak RAM | Decode | Why Pick It |
+| :--- | :--- | :---: | :---: | :--- |
+| **1. Ultra-Low-RAM 26B MoE** *(8–16 GB Macs, or multitasking on 32 GB)* | **`turbo-fieldfare`** (`.gturbo`, macOS 26+ Metal 4) | **`2.15 GiB`** | **`20.0–21.9 tok/s`** | Full 26B clinical reasoning — faster *and* lower RAM than dense E4B. |
+| **2. Max-Speed 26B MoE** *(32 GB+ Macs, text-only)* | **`mlx-lm`** (4-bit affine `g64`) | `14.44 GB` | **`45.3 tok/s`** | Highest raw prefill (`322.5 tok/s`) and decode throughput. |
+| **3. Multi-Tool Agents, Genkit Go & OpenAI Vision** *(16–32 GB+ Macs)* | **`llama-server`** (`Q4_K_M` 26B or `Q8_0` E4B + `mmproj`, `--jinja`) | `6.7–17.2 GB` | `12.8–31.5 tok/s` | Powers `make workflows`, `make genkit-demo`, `make genkit-ui`, and multimodal OpenAI API. |
+| **4. Cross-Platform Edge / Cold-Start Imaging** *(or macOS < 26)* | **`litert-lm`** (`>= 0.20.1`, `.litertlm`) | `3.18–3.21 GB` | `13.3–15.7 tok/s` | Fastest cold-start 4-modality imaging (`11.7–14.8s`); runs on macOS < 26, Linux, Windows, mobile. |
+
+*(Front any of the four behind [`LocalMgr`](https://github.com/ghchinoy/localmgr) on `:4891` for unified local orchestration, or deploy to [Vertex AI Model Garden](https://console.cloud.google.com/agent-platform/publishers/google/model-garden/medgemma2) for HIPAA-eligible VPC & uncompressed `bfloat16`.)*
+
+### Repository Map
+
 | Starting Point | Best For | Where to Go |
 | :--- | :--- | :--- |
 | **Preflight & Recommender** | Checking HF gated access, RAM headroom, and best runtime for your Mac | [`scripts/preflight.py`](scripts/preflight.py) |
 | **First-Light Local Client** | Shared OpenAI-compatible wrapper (`litert-lm`, `llama-server`, `LocalMgr`) | [`workflows/client.py`](workflows/client.py) · [`scripts/smoke_e4b.py`](scripts/smoke_e4b.py) |
 | **26B MoE Feasibility** | Reproducible 3-runtime Apple Silicon 26B evaluation | [`benchmarks/feasibility_26b.py`](benchmarks/feasibility_26b.py) · [`feasibility_26b.md`](benchmarks/results/feasibility_26b.md) |
 | **E4B Text + Imaging Suite** | 2 synthetic text + 4 public CC0/CC-BY medical imaging modalities | [`benchmarks/bench_e4b.py`](benchmarks/bench_e4b.py) · [`bench_e4b.md`](benchmarks/results/bench_e4b.md) |
+| **E4B vs. 26B Deep Comparisons** | 9-case clinical parity, 100/2K/4K EHR TTFT scaling, and 26B vs E4B vision | [`eval_clinical_parity.md`](benchmarks/results/eval_clinical_parity.md) · [`bench_long_context.md`](benchmarks/results/bench_long_context.md) · [`bench_26b_vision.md`](benchmarks/results/bench_26b_vision.md) |
 | **SOC 29-1000 HITL Workflows** | Deterministic calculators, citation-gated RAG, synthetic FHIR handoff | [`workflows/soc_mapping.md`](workflows/soc_mapping.md) · [`scripts/run_workflows.py`](scripts/run_workflows.py) |
 | **Genkit Go Clinical Agent** | Local Go agent (`compat_oai`, 5 typed tools, Dev UI, `make genkit-demo`) | [`examples/genkit-go/README.md`](examples/genkit-go/README.md) · [`main.go`](examples/genkit-go/main.go) |
 | **Onboarding Guide & PDF** | HAI-DEF governance, M5 telemetry, and Local vs. Vertex AI tradeoffs | [`docs/onboarding.md`](docs/onboarding.md) · [`docs/onboarding.pdf`](docs/onboarding.pdf) |

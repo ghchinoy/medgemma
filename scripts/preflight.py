@@ -264,8 +264,8 @@ def recommend_runtime(
     ram = profile.unified_ram_gib
     has_metal4 = (profile.macos_major or 0) >= 26
     advisories: list[str] = [
-        "Set max_tokens >= 1024 (2048 recommended for 26B MoE) so <|channel>thought reasoning "
-        "completes cleanly.",
+        "Set max_tokens >= 1024 (2048 recommended for 26B MoE and multi-tool flows) so "
+        "<|channel>thought reasoning completes cleanly.",
         "Prefix >5 GB Hugging Face downloads on macOS with HF_HUB_DISABLE_XET=1.",
     ]
 
@@ -296,28 +296,27 @@ def recommend_runtime(
         if ram < 24:
             if has_metal4:
                 advisories.append(
-                    "Register nativ-community/medgemma-2-26B-A4B-it-4bit + index SHA-256 in "
-                    "turbo-fieldfare-dgem/SourceFingerprint.swift to enable .gturbo repacking."
+                    "Repack once with `TurboFieldfareRepack --model medgemma2 "
+                    "--output ./scratch/medgemma2-26b-a4b.gturbo` (37 files, 14.29 GB on SSD)."
                 )
                 return RuntimeRecommendation(
                     resolved_model="26b",
                     modality=modality,
                     need_tools=need_tools,
-                    memory_safety="WARN",
-                    primary_runtime="turbo-fieldfare-dgem (.gturbo SSD-streaming)",
+                    memory_safety="GO",
+                    primary_runtime="turbo-fieldfare (.gturbo SSD-streaming, --model medgemma2)",
                     primary_model_id="nativ-community/medgemma-2-26B-A4B-it-4bit",
                     primary_launch_cmd=(
-                        "TurboFieldfareServer --model ./medgemma-2-26b-a4b.gturbo "
-                        "(after registering repo SHA-256 in fork)"
+                        "TurboFieldfareServer --model ./scratch/medgemma2-26b-a4b.gturbo"
                     ),
-                    expected_ram_gb="~2.1 GiB",
-                    expected_perf="SSD-streamed (~6-39 tok/s by M-series tier)",
-                    fallback_runtime="litert-lm (drop to MedGemma 2 E4B)",
+                    expected_ram_gb="2.15 GiB footprint (1.62 GiB RSS)",
+                    expected_perf="20.0–21.9 tok/s decode on M5 (prefetch off, 16 cache slots)",
+                    fallback_runtime="litert-lm (MedGemma 2 E4B, ~3.2 GB)",
                     fallback_launch_cmd="litert-lm serve --host 127.0.0.1 --port 9379",
                     rationale=(
-                        f"On {ram:.0f} GiB Macs, in-RAM 4-bit 26B (14.4-17.2 GB) will swap. "
-                        "SSD-streaming via turbo-fieldfare-dgem (~2.1 GiB) is the only safe 26B "
-                        "path; otherwise drop to MedGemma 2 E4B via litert-lm (~3.2 GB)."
+                        f"On {ram:.0f} GiB macOS 26+ Macs, in-RAM 4-bit 26B (14.4-17.2 GB) "
+                        "would swap. SSD-streaming via turbo-fieldfare runs full 26B MoE in "
+                        "2.15 GiB at 20.0-21.9 tok/s—faster and lower RAM than dense E4B."
                     ),
                     advisories=advisories,
                 )
@@ -405,7 +404,10 @@ def recommend_runtime(
                     + (mmproj_note if modality == "multimodal" else "")
                 ),
                 expected_ram_gb="17.17 GB RSS",
-                expected_perf="287.2 prefill / 31.5 decode tok/s; 10.7s tool call (M5)",
+                expected_perf=(
+                    "287-702 prefill / 31 tok/s decode; 8/9 eval (100% refusal); "
+                    "16.6-23.9s 4/4 vision w/ mmproj (M5)"
+                ),
                 fallback_runtime="mlx-lm (4-bit affine g64, text-only)",
                 fallback_launch_cmd=(
                     "mlx_lm.generate --model nativ-community/medgemma-2-26B-A4B-it-4bit"
@@ -430,7 +432,9 @@ def recommend_runtime(
                 "--max-tokens 1024"
             ),
             expected_ram_gb="14.44 GB Metal",
-            expected_perf="322.5 prefill / 45.3 decode tok/s (M5; 2.8x faster than E4B 8-bit)",
+            expected_perf=(
+                "45.3 tok/s decode; 0.45s->5.77s TTFT (100->4K tok, up to 1040 tok/s prefill)"
+            ),
             fallback_runtime="llama-server (GGUF Q4_K_M, --jinja)",
             fallback_launch_cmd=(
                 "llama-server -m <path/medgemma-2-26B-A4B-it-Q4_K_M.gguf> -ngl 99 -c 8192 --jinja"
@@ -443,7 +447,17 @@ def recommend_runtime(
         )
 
     # ---- E4B Branch ----
+    if need_tools:
+        advisories.append(
+            "Safety note (a51.1): E4B matched 26B on calculator args (4/4) but scored 0% on "
+            "out-of-corpus guideline abstention (vs 100% on 26B); enforce programmatic citation "
+            "gates or use 26B for high-stakes refusal."
+        )
     if ram < 16 or (ram < 24 and not need_tools):
+        advisories.append(
+            "Long-context note (a51.2): litert-e4b warned at 4K tokens; for 4K+ EHR notes "
+            "prefer llama-server Q8_0 (6.23s TTFT) or 26B mlx-lm (5.77s TTFT)."
+        )
         return RuntimeRecommendation(
             resolved_model="e4b",
             modality=modality,

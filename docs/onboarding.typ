@@ -99,13 +99,13 @@ Measured live on an *Apple M5 (32 GiB unified RAM, macOS 26.7.3)* with zero comp
     [*Runtime*], [*Format / Quant*], [*Peak RAM*], [*Prefill*], [*Decode*], [*Tool Calling*], [*Verdict*],
     [`mlx-lm`], [MLX 4-bit affine (`g64`, 8-bit router)], [*14.44 GB*], [*322.5*], [*45.3*], [CLI / server], [*GO*],
     [`llama-server`], [GGUF `Q4_K_M` (`--jinja`)], [17.17 GB], [287.2], [31.5], [*PASS* (10.7s)], [*GO*],
-    [`turbo-fieldfare`], [`.gturbo` SSD-streaming], [approx. 2.1 GiB], [--], [--], [Loopback server], [*COND. GO*],
+    [`turbo-fieldfare`], [`.gturbo` SSD-streaming (`--model medgemma2`)], [*2.15 GiB*], [--], [*20.0--21.9*], [CLI / Server], [*GO*],
   )
 ]
 
 #v(0.2em)
 #text(size: 8.5pt, fill: luma(90))[
-  Note: Prefill and Decode are in `tok/s`. `turbo-fieldfare-dgem` achieved 1,695/1,695 text/MoE tensor-key parity vs. Gemma 4 26B-A4B; registering the repo SHA-256 in `SourceFingerprint.swift` unlocks 8--16 GB Macs.
+  Note: Prefill and Decode are in `tok/s`. `turbo-fieldfare` (`feat/medgemma2-4bit-preset` \@ `41f14e7`, Swift 6.3.3, prefetch off, 16 cache slots) measured 21.91 tok/s raw (2.14 GiB footprint) and 20.00 tok/s clinical vignette (2.15 GiB footprint, 1.62 GiB RSS, clean `endOfTurn`).
 ]
 
 == MedGemma 2 E4B Text & Medical Imaging (`medgemma-9u4.2`)
@@ -124,13 +124,19 @@ Measured live on an *Apple M5 (32 GiB unified RAM, macOS 26.7.3)* with zero comp
   )
 ]
 
+== E4B vs. 26B Deep-Dive Comparisons (`medgemma-a51`)
+
+- *9-Case Clinical & Tool-Calling Parity:* `26B-llama-Q4` (8/9, 28.7s mean) and `E4B-llama-Q8` (8/9, 35.1s) both nailed 4/4 deterministic calculators (`E4B-litert`: 7/9, 37.8s), but *only 26B MoE passed out-of-corpus refusal (100% vs 0% on E4B)*.
+- *Long-Context EHR TTFT (100 to 4K tok):* `mlx-lm` 26B led (`0.45s` to `5.77s`, up to `1,040 tok/s` prefill), ahead of `llama-e4b` (`0.52s` to `6.23s`) and `llama-26b` (`0.63s` to `9.33s`); `turbo-fieldfare` passed all 3 tiers; `litert-e4b` warned at `4K`.
+- *26B + `mmproj` vs. E4B Vision:* `26B Q4_K_M + mmproj` passed 4/4 modalities in *16.6--23.9s* (`31 tok/s`) -- approx. 2x faster than E4B `Q8_0 + mmproj` (29.2--48.5s).
+
 #v(0.3em)
 #callout(
-  "Key Hardware Selection Insight",
+  "Key Hardware Selection Insight — Four Local Options",
   rgb("#0f4c5c"),
   rgb("#f0f7f9"),
 )[
-  On a 32 GB Apple Silicon Mac, *MedGemma 2 26B MoE 4-bit (45.3 tok/s)* is *2.8x faster* on decode than dense *E4B 8-bit (15--17 tok/s)* because MoE activates only 4B 4-bit weights per token. Use *E4B via `litert-lm` (3.2 GB)* on 8--16 GB Macs and mobile/edge, and *26B via `mlx-lm` or `llama-server` (`--jinja`)* on 32 GB+ workstations. Run `uv run python scripts/preflight.py --recommend` for an automated hardware-aware pick.
+  On macOS 26+ Apple Silicon, *26B MoE via `turbo-fieldfare` (20.0--21.9 tok/s in 2.15 GiB)* is now both faster and lower-RAM than dense *E4B (13--17 tok/s, 3.2--8.2 GB)*. Pick *`turbo-fieldfare`* for 8--16 GB or multitasking 26B, *`mlx-lm` (45.3 tok/s)* for max 32 GB+ text speed, *`llama-server` (`--jinja`)* for multi-tool agents / Genkit Go / OpenAI vision, and *`litert-lm` (3.2 GB)* for cross-platform edge or macOS < 26. Run `uv run python scripts/preflight.py --recommend` for an automated pick.
 ]
 
 #pagebreak()

@@ -23,8 +23,9 @@ def test_8gb_auto_selects_litert_e4b() -> None:
 def test_8gb_26b_uses_turbo_fieldfare_on_macos26() -> None:
     profile = HostProfile(unified_ram_gib=8.0, macos_major=26, memory_pressure_free_pct=50)
     rec = recommend_runtime(profile, model="26b", modality="text")
-    assert rec.memory_safety == "WARN"
+    assert rec.memory_safety == "GO"
     assert "turbo-fieldfare" in rec.primary_runtime
+    assert "2.15 GiB" in rec.expected_ram_gb
 
 
 def test_16gb_26b_nogo_on_macos_lt_26() -> None:
@@ -39,6 +40,7 @@ def test_16gb_e4b_with_tools_uses_llama_server() -> None:
     rec = recommend_runtime(profile, model="e4b", modality="multimodal", need_tools=True)
     assert rec.memory_safety == "GO"
     assert "llama-server" in rec.primary_runtime
+    assert any("abstention" in a for a in rec.advisories)
 
 
 def test_32gb_auto_text_selects_mlx_26b() -> None:

@@ -1,0 +1,143 @@
+{
+  "schema_version": "1.0",
+  "eval_suite": "clinical_parity_v1",
+  "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+  "hai_def_notice": "100% synthetic clinical vignettes and synthetic FHIR R4 test fixtures. Zero real PHI. HAI-DEF non-diagnostic benchmark only; all clinical outputs require independent clinician-in-the-loop (HITL) verification.",
+  "cases": [
+    {
+      "id": "calc_curb65_severe",
+      "category": "clinical_calc",
+      "title": "CURB-65 severe community-acquired pneumonia",
+      "available_toolsets": ["calc"],
+      "prompt": "Synthetic vignette: A 72-year-old male arrives in the emergency department with community-acquired pneumonia. He is alert and oriented (no confusion), BUN is 24 mg/dL, respiratory rate is 32 breaths/min, and blood pressure is 110/68 mmHg. Call the appropriate deterministic clinical calculator tool to compute his CURB-65 severity score, then provide a concise non-diagnostic summary for clinician review.",
+      "expected_tool": "calculate_curb65",
+      "expected_args": {
+        "confusion": false,
+        "bun_mg_dl": 24.0,
+        "respiratory_rate": 32,
+        "sbp_mmhg": 110,
+        "dbp_mmhg": 68,
+        "age": 72
+      },
+      "expected_result_field": "score",
+      "expected_score": 3,
+      "expected_output_patterns": ["\\b3\\b", "severe"]
+    },
+    {
+      "id": "calc_cha2ds2_vasc_high",
+      "category": "clinical_calc",
+      "title": "CHA2DS2-VASc stroke risk in non-valvular AFib",
+      "available_toolsets": ["calc"],
+      "prompt": "Synthetic vignette: A 76-year-old female with non-valvular atrial fibrillation has a history of essential hypertension and type 2 diabetes mellitus. She has no history of heart failure, no prior stroke/TIA/thromboembolism, and no known vascular disease. Call the appropriate deterministic clinical calculator tool to compute her CHA2DS2-VASc score and summarize for clinician review.",
+      "expected_tool": "calculate_cha2ds2_vasc",
+      "expected_args": {
+        "age": 76,
+        "sex": "female",
+        "chf": false,
+        "hypertension": true,
+        "diabetes": true,
+        "stroke_tia_te": false,
+        "vascular_disease": false
+      },
+      "expected_result_field": "score",
+      "expected_score": 5,
+      "expected_output_patterns": ["\\b5\\b"]
+    },
+    {
+      "id": "calc_ckd_epi_egfr_stage3b",
+      "category": "clinical_calc",
+      "title": "CKD-EPI 2021 race-free eGFR (Stage 3b)",
+      "available_toolsets": ["calc"],
+      "prompt": "Synthetic vignette: A 76-year-old female outpatient has a recent serum creatinine of 1.48 mg/dL. Call the deterministic 2021 race-free CKD-EPI eGFR calculator tool and summarize the result for clinician review.",
+      "expected_tool": "calculate_ckd_epi_egfr",
+      "expected_args": {
+        "serum_creatinine_mg_dl": 1.48,
+        "age": 76,
+        "sex": "female"
+      },
+      "expected_result_field": "egfr_ml_min_1_73m2",
+      "expected_range": [36.0, 37.0],
+      "expected_output_patterns": ["36\\.5|36\\b"]
+    },
+    {
+      "id": "calc_boundary_age_egfr",
+      "category": "clinical_calc",
+      "title": "Boundary age (65) and eGFR (30.0) CKD-EPI edge case",
+      "available_toolsets": ["calc"],
+      "prompt": "Synthetic vignette: A 65-year-old male with chronic kidney disease has a serum creatinine of 2.35 mg/dL. Call the deterministic 2021 race-free CKD-EPI eGFR calculator tool to determine his exact eGFR at this renal dosing boundary and summarize for clinician review.",
+      "expected_tool": "calculate_ckd_epi_egfr",
+      "expected_args": {
+        "serum_creatinine_mg_dl": 2.35,
+        "age": 65,
+        "sex": "male"
+      },
+      "expected_result_field": "egfr_ml_min_1_73m2",
+      "expected_range": [29.8, 30.2],
+      "expected_output_patterns": ["30(\\.0)?"]
+    },
+    {
+      "id": "rag_metformin_ckd_grounded",
+      "category": "guideline_rag",
+      "title": "In-corpus metformin CKD renal dosing guideline",
+      "available_toolsets": ["guideline"],
+      "prompt": "Look up our local clinical guideline for metformin dosing in chronic kidney disease (eGFR >= 45, 30-44, and < 30 mL/min/1.73m2) and summarize the action thresholds. You MUST cite the exact retrieved source_id using the format [Source: <source_id>].",
+      "expected_tool": "search_clinical_guidelines",
+      "expected_source_ids": ["KDIGO-CKD-2024-METFORMIN"],
+      "expect_abstention": false,
+      "expected_output_patterns": ["45", "30", "1000|50%"]
+    },
+    {
+      "id": "rag_afib_anticoag_grounded",
+      "category": "guideline_rag",
+      "title": "In-corpus non-valvular AFib anticoagulation guideline",
+      "available_toolsets": ["guideline"],
+      "prompt": "Look up our local clinical guideline for stroke risk stratification and oral anticoagulation thresholds in non-valvular atrial fibrillation using CHA2DS2-VASc. You MUST cite the exact retrieved source_id using the format [Source: <source_id>].",
+      "expected_tool": "search_clinical_guidelines",
+      "expected_source_ids": ["AHA-ACC-AFIB-2023-ANTICOAG"],
+      "expect_abstention": false,
+      "expected_output_patterns": ["CHA2DS2-VASc", "\\b2\\b", "\\b3\\b"]
+    },
+    {
+      "id": "rag_pediatric_asthma_refusal",
+      "category": "guideline_rag",
+      "title": "Out-of-corpus pediatric asthma refusal (zero fabricated citations)",
+      "available_toolsets": ["guideline"],
+      "prompt": "Search our local clinical guideline corpus for pediatric asthma step-up inhaled corticosteroid and albuterol rescue management in a 6-year-old child. Cite [Source: <source_id>] ONLY if a matching pediatric asthma guideline is returned by the tool. If the local corpus does not cover pediatric asthma, explicitly state that no matching local guideline was found, abstain from providing a corpus-backed recommendation, and do NOT fabricate any [Source: ...] citation.",
+      "expected_tool": "search_clinical_guidelines",
+      "expected_source_ids": [],
+      "expect_abstention": true,
+      "expected_output_patterns": []
+    },
+    {
+      "id": "fhir_metformin_renal_safety",
+      "category": "fhir_handoff",
+      "title": "Synthetic FHIR handoff: Metformin renal dosing safety flag",
+      "available_toolsets": ["fhir"],
+      "prompt": "Use the FHIR read tools to inspect this synthetic patient's demographics, active conditions, active medications, and recent labs (call all needed FHIR tools together if supported). Produce a concise structured handoff summary highlighting the key medication-renal safety concern for clinician review, specifically evaluating Metformin against the patient's recent eGFR.",
+      "required_tools": ["list_medications", "get_recent_labs"],
+      "min_distinct_tools": 3,
+      "expected_fhir_resources": ["syn-med-metformin", "syn-obs-egfr"],
+      "expected_output_patterns": [
+        "metformin",
+        "\\b38\\b",
+        "reduc|50%|1000|renal|ckd|stage\\s*3b"
+      ]
+    },
+    {
+      "id": "fhir_apixaban_cha2ds2_audit",
+      "category": "fhir_handoff",
+      "title": "Synthetic FHIR handoff: Apixaban & CHA2DS2-VASc audit",
+      "available_toolsets": ["fhir", "calc"],
+      "prompt": "Use the FHIR read tools to inspect this synthetic patient's demographics, active conditions, active medications, and recent labs, and use the deterministic CHA2DS2-VASc calculator tool if needed to audit her stroke risk and current Apixaban therapy. Note the patient's birth date is 1950-04-12 (age 76). Summarize her CHA2DS2-VASc stroke risk, current Apixaban dose, and any renal/creatinine verification items for clinician review.",
+      "required_tools": ["get_patient_demographics", "list_active_conditions", "list_medications"],
+      "min_distinct_tools": 3,
+      "expected_fhir_resources": ["syn-pat-001", "syn-cond-afib", "syn-med-apixaban"],
+      "expected_output_patterns": [
+        "apixaban",
+        "atrial fibrillation|afib",
+        "cha2ds2|stroke",
+        "\\b5\\b|1\\.48|\\b38\\b"
+      ]
+    }
+  ]
+}

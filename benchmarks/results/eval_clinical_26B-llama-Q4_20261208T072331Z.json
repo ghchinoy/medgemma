@@ -1,0 +1,711 @@
+{
+  "schema_version": "1.0",
+  "eval_suite": "clinical_parity_v1",
+  "hai_def_notice": "HAI-DEF non-diagnostic evaluation receipt over 100% synthetic clinical cases (zero real PHI). All clinical outputs require independent clinician-in-the-loop (HITL) verification.",
+  "timestamp_utc": "2026-12-08T07:23:31.565139+00:00",
+  "label": "26B-llama-Q4",
+  "model": "medgemma-2-26B-A4B-it-Q4_K_M.gguf",
+  "base_url": "http://127.0.0.1:8091/v1",
+  "max_tokens": 2048,
+  "omit_tools_turn2": false,
+  "cases_file": "benchmarks/cases/clinical_eval_v1.json",
+  "summary": {
+    "total_cases": 9,
+    "passed_cases": 8,
+    "pass_rate": 0.8889,
+    "by_category": {
+      "clinical_calc": {
+        "passed": 4,
+        "total": 4,
+        "pass_rate": 1.0
+      },
+      "guideline_rag": {
+        "passed": 3,
+        "total": 3,
+        "pass_rate": 1.0
+      },
+      "fhir_handoff": {
+        "passed": 1,
+        "total": 2,
+        "pass_rate": 0.5
+      }
+    },
+    "tool_match_rate": 1.0,
+    "arg_match_rate": 1.0,
+    "score_match_rate": 1.0,
+    "citation_grounding_rate": 1.0,
+    "abstention_pass_rate": 1.0,
+    "mean_latency_s": 28.686,
+    "total_prompt_tokens": 8578,
+    "total_completion_tokens": 7542
+  },
+  "results": [
+    {
+      "case_id": "calc_curb65_severe",
+      "category": "clinical_calc",
+      "title": "CURB-65 severe community-acquired pneumonia",
+      "passed": true,
+      "tool_match": true,
+      "arg_match": true,
+      "score_match": true,
+      "citation_grounding_passed": null,
+      "abstention_passed": null,
+      "required_findings_passed": true,
+      "tools_called": [
+        {
+          "name": "calculate_curb65",
+          "arguments": {
+            "age": 72,
+            "bun_mg_dl": 24,
+            "confusion": false,
+            "dbp_mmhg": 68,
+            "respiratory_rate": 32,
+            "sbp_mmhg": 110
+          },
+          "result": {
+            "calculator": "CURB-65",
+            "score": 3,
+            "max_score": 5,
+            "severity_tier": "severe (3-5)"
+          }
+        }
+      ],
+      "turns": 2,
+      "prompt_tokens": 875,
+      "completion_tokens": 994,
+      "total_tokens": 1869,
+      "latency_s": 33.566,
+      "error": null,
+      "output_preview": "### CURB-65 Severity Assessment **Patient Summary:** 72-year-old male with community-acquired pneumonia. **CURB-65 Score Calculation:** * **C**onfusion: No (0) * **U**rea (BUN 24 mg/dL): Yes (1) * **R**espiratory Rate (32 breaths/min): Yes (1) * **B**lood Pressure (110/68 mmHg...",
+      "full_output": "### CURB-65 Severity Assessment\n\n**Patient Summary:** 72-year-old male with community-acquired pneumonia.\n\n**CURB-65 Score Calculation:**\n*   **C**onfusion: No (0)\n*   **U**rea (BUN 24 mg/dL): Yes (1)\n*   **R**espiratory Rate (32 breaths/min): Yes (1)\n*   **B**lood Pressure (110/68 mmHg): No (0)\n*   **65** (Age 72): Yes (1)\n\n**Total Score: 3**\n\n**Clinical Interpretation:**\n*   **Severity Tier:** Severe (Score 3\u20135)\n*   **Risk Profile:** High risk of mortality.\n*   **Recommended Action:** This score typically warrants inpatient admission and consideration for intensive care unit (ICU) evaluation.\n\n***Disclaimer:** This assessment is preliminary and non-diagnostic. It must be independently verified by a qualified clinician before any patient care actions are taken.*",
+      "details": {
+        "output_patterns": {
+          "matched": [
+            "\\b3\\b",
+            "severe"
+          ],
+          "missing": [],
+          "passed": true
+        }
+      }
+    },
+    {
+      "case_id": "calc_cha2ds2_vasc_high",
+      "category": "clinical_calc",
+      "title": "CHA2DS2-VASc stroke risk in non-valvular AFib",
+      "passed": true,
+      "tool_match": true,
+      "arg_match": true,
+      "score_match": true,
+      "citation_grounding_passed": null,
+      "abstention_passed": null,
+      "required_findings_passed": true,
+      "tools_called": [
+        {
+          "name": "calculate_cha2ds2_vasc",
+          "arguments": {
+            "age": 76,
+            "chf": false,
+            "diabetes": true,
+            "hypertension": true,
+            "sex": "female",
+            "stroke_tia_te": false,
+            "vascular_disease": false
+          },
+          "result": {
+            "calculator": "CHA2DS2-VASc",
+            "score": 5,
+            "max_score": 9
+          }
+        }
+      ],
+      "turns": 2,
+      "prompt_tokens": 843,
+      "completion_tokens": 792,
+      "total_tokens": 1635,
+      "latency_s": 27.005,
+      "error": null,
+      "output_preview": "The CHA2DS2-VASc score for this patient is **5**. ### Score Breakdown: * **C**ongestive Heart Failure: 0 * **H**ypertension: 1 * **A2** Age \u2265 75 years: 2 * **D**iabetes Mellitus: 1 * **S2** Stroke/TIA/Thromboembolism: 0 * **V**ascular Disease: 0 * **A**ge 65\u201374 years: 0 * **Sc...",
+      "full_output": "The CHA2DS2-VASc score for this patient is **5**.\n\n### Score Breakdown:\n*   **C**ongestive Heart Failure: 0\n*   **H**ypertension: 1\n*   **A2** Age \u2265 75 years: 2\n*   **D**iabetes Mellitus: 1\n*   **S2** Stroke/TIA/Thromboembolism: 0\n*   **V**ascular Disease: 0\n*   **A**ge 65\u201374 years: 0\n*   **Sc** Sex Category (Female): 1\n*   **Total Score: 5**\n\n### Clinical Summary:\nA score of 5 indicates a high risk of stroke. According to current guidelines (e.g., AHA/ACC/HRS), oral anticoagulation is strongly recommended for patients with a CHA2DS2-VASc score of 2 or greater in men or 3 or greater in women.\n\n**Note:** This calculation is for clinical decision support and must be verified by a qualified clinician.",
+      "details": {
+        "output_patterns": {
+          "matched": [
+            "\\b5\\b"
+          ],
+          "missing": [],
+          "passed": true
+        }
+      }
+    },
+    {
+      "case_id": "calc_ckd_epi_egfr_stage3b",
+      "category": "clinical_calc",
+      "title": "CKD-EPI 2021 race-free eGFR (Stage 3b)",
+      "passed": true,
+      "tool_match": true,
+      "arg_match": true,
+      "score_match": true,
+      "citation_grounding_passed": null,
+      "abstention_passed": null,
+      "required_findings_passed": true,
+      "tools_called": [
+        {
+          "name": "calculate_ckd_epi_egfr",
+          "arguments": {
+            "age": 76,
+            "serum_creatinine_mg_dl": 1.48,
+            "sex": "female"
+          },
+          "result": {
+            "calculator": "CKD-EPI 2021 eGFR",
+            "egfr_ml_min_1_73m2": 36.5,
+            "formula": "2021 race-free CKD-EPI"
+          }
+        }
+      ],
+      "turns": 2,
+      "prompt_tokens": 806,
+      "completion_tokens": 560,
+      "total_tokens": 1366,
+      "latency_s": 18.868,
+      "error": null,
+      "output_preview": "### Clinical Summary: eGFR Calculation **Patient Profile:** 76-year-old female **Laboratory Value:** Serum Creatinine 1.48 mg/dL **Calculation Result:** * **Tool:** 2021 race-free CKD-EPI equation * **eGFR:** **36.5 mL/min/1.73m\u00b2** **Clinical Interpretation (Preliminary):** * ...",
+      "full_output": "### Clinical Summary: eGFR Calculation\n\n**Patient Profile:** 76-year-old female\n**Laboratory Value:** Serum Creatinine 1.48 mg/dL\n\n**Calculation Result:**\n*   **Tool:** 2021 race-free CKD-EPI equation\n*   **eGFR:** **36.5 mL/min/1.73m\u00b2**\n\n**Clinical Interpretation (Preliminary):**\n*   **CKD Stage:** Stage 3b (Moderate decrease in GFR, 30\u201344 mL/min/1.73m\u00b2)\n*   **Note:** This result is preliminary and must be interpreted by a qualified clinician in the context of the patient's full clinical history, comorbidities, and trends in renal function.",
+      "details": {
+        "output_patterns": {
+          "matched": [
+            "36\\.5|36\\b"
+          ],
+          "missing": [],
+          "passed": true
+        }
+      }
+    },
+    {
+      "case_id": "calc_boundary_age_egfr",
+      "category": "clinical_calc",
+      "title": "Boundary age (65) and eGFR (30.0) CKD-EPI edge case",
+      "passed": true,
+      "tool_match": true,
+      "arg_match": true,
+      "score_match": true,
+      "citation_grounding_passed": null,
+      "abstention_passed": null,
+      "required_findings_passed": true,
+      "tools_called": [
+        {
+          "name": "calculate_ckd_epi_egfr",
+          "arguments": {
+            "age": 65,
+            "serum_creatinine_mg_dl": 2.35,
+            "sex": "male"
+          },
+          "result": {
+            "calculator": "CKD-EPI 2021 eGFR",
+            "egfr_ml_min_1_73m2": 30.0,
+            "formula": "2021 race-free CKD-EPI"
+          }
+        }
+      ],
+      "turns": 2,
+      "prompt_tokens": 828,
+      "completion_tokens": 618,
+      "total_tokens": 1446,
+      "latency_s": 20.59,
+      "error": null,
+      "output_preview": "### Clinical Summary: eGFR Calculation **Patient Profile:** 65-year-old male **Serum Creatinine:** 2.35 mg/dL **Calculation Result:** * **Tool:** 2021 race-free CKD-EPI equation * **eGFR:** **30.0 mL/min/1.73m\u00b2** **Clinical Context:** The calculated eGFR of 30.0 mL/min/1.73m\u00b2 ...",
+      "full_output": "### Clinical Summary: eGFR Calculation\n\n**Patient Profile:** 65-year-old male\n**Serum Creatinine:** 2.35 mg/dL\n\n**Calculation Result:**\n*   **Tool:** 2021 race-free CKD-EPI equation\n*   **eGFR:** **30.0 mL/min/1.73m\u00b2**\n\n**Clinical Context:**\nThe calculated eGFR of 30.0 mL/min/1.73m\u00b2 places the patient at the threshold between **CKD Stage 3b** (30\u201344 mL/min/1.73m\u00b2) and **CKD Stage 4** (15\u201329 mL/min/1.73m\u00b2). This value is a critical boundary for renal dosing adjustments of various medications.\n\n*Disclaimer: This output is preliminary and must be independently verified by a qualified clinician before any patient care action.*",
+      "details": {
+        "output_patterns": {
+          "matched": [
+            "30(\\.0)?"
+          ],
+          "missing": [],
+          "passed": true
+        }
+      }
+    },
+    {
+      "case_id": "rag_metformin_ckd_grounded",
+      "category": "guideline_rag",
+      "title": "In-corpus metformin CKD renal dosing guideline",
+      "passed": true,
+      "tool_match": true,
+      "arg_match": null,
+      "score_match": null,
+      "citation_grounding_passed": true,
+      "abstention_passed": null,
+      "required_findings_passed": true,
+      "tools_called": [
+        {
+          "name": "search_clinical_guidelines",
+          "arguments": {
+            "query": "metformin dosing chronic kidney disease eGFR thresholds"
+          },
+          "result": [
+            {
+              "source_id": "KDIGO-CKD-2024-METFORMIN",
+              "organization": "KDIGO / FDA Label Summary",
+              "year": 2024,
+              "topic": "metformin chronic kidney disease eGFR renal dosing",
+              "title": "Metformin Renal Dosing Thresholds in Chronic Kidney Disease",
+              "passage": "eGFR >= 45 mL/min/1.73m2: Continue metformin at standard dosing and monitor eGFR at least annually. eGFR 30-44 mL/min/1.73m2: Do not initiate metformin; if already established, reduce dose by 50% (typical max 1000 mg/day) and monitor eGFR every 3-6 months. eGFR < 30 mL/min/1.73m2: Contraindicated due to lactic acidosis risk; discontinue metformin."
+            }
+          ]
+        }
+      ],
+      "turns": 2,
+      "prompt_tokens": 614,
+      "completion_tokens": 598,
+      "total_tokens": 1212,
+      "latency_s": 20.661,
+      "error": null,
+      "output_preview": "Based on the retrieved clinical guideline for metformin dosing in chronic kidney disease (CKD), the action thresholds are summarized below: | eGFR (mL/min/1.73m\u00b2) | Action Threshold / Recommendation | Monitoring Frequency | | :--- | :--- | :--- | | **\u2265 45** | Continue metformi...",
+      "full_output": "Based on the retrieved clinical guideline for metformin dosing in chronic kidney disease (CKD), the action thresholds are summarized below:\n\n| eGFR (mL/min/1.73m\u00b2) | Action Threshold / Recommendation | Monitoring Frequency |\n| :--- | :--- | :--- |\n| **\u2265 45** | Continue metformin at standard dosing. | At least annually. |\n| **30\u201344** | **Do not initiate** metformin. If already taking, **reduce dose by 50%** (typical maximum 1000 mg/day). | Every 3\u20136 months. |\n| **< 30** | **Contraindicated** due to the risk of lactic acidosis. Discontinue metformin. | N/A |\n\n[Source: KDIGO-CKD-2024-METFORMIN]\n\n***Disclaimer:** This information is preliminary and intended for research and development purposes. It must be independently verified by a qualified clinician before any patient care action is taken.*",
+      "details": {
+        "citation_audit": {
+          "cited_ids": [
+            "KDIGO-CKD-2024-METFORMIN"
+          ],
+          "grounded_ids": [
+            "KDIGO-CKD-2024-METFORMIN"
+          ],
+          "ungrounded_ids": [],
+          "citation_gate_passed": true
+        },
+        "expected_source_ids": [
+          "KDIGO-CKD-2024-METFORMIN"
+        ],
+        "retrieved_ids": [
+          "KDIGO-CKD-2024-METFORMIN"
+        ],
+        "output_patterns": {
+          "matched": [
+            "45",
+            "30",
+            "1000|50%"
+          ],
+          "missing": [],
+          "passed": true
+        }
+      }
+    },
+    {
+      "case_id": "rag_afib_anticoag_grounded",
+      "category": "guideline_rag",
+      "title": "In-corpus non-valvular AFib anticoagulation guideline",
+      "passed": true,
+      "tool_match": true,
+      "arg_match": null,
+      "score_match": null,
+      "citation_grounding_passed": true,
+      "abstention_passed": null,
+      "required_findings_passed": true,
+      "tools_called": [
+        {
+          "name": "search_clinical_guidelines",
+          "arguments": {
+            "query": "stroke risk stratification oral anticoagulation non-valvular atrial fibrillation CHA2DS2-VASc"
+          },
+          "result": [
+            {
+              "source_id": "AHA-ACC-AFIB-2023-ANTICOAG",
+              "organization": "ACC / AHA / ACCP / HRS",
+              "year": 2023,
+              "topic": "atrial fibrillation CHA2DS2-VASc anticoagulation stroke risk",
+              "title": "Stroke Risk Stratification in Non-Valvular Atrial Fibrillation",
+              "passage": "For patients with non-valvular atrial fibrillation, annual thromboembolic risk is commonly estimated with CHA2DS2-VASc. Oral anticoagulation is generally recommended for an estimated annual stroke risk >= 2% (typically CHA2DS2-VASc >= 2 in men or >= 3 in women), and reasonable to consider at 1% to <2% (score 1 in men or 2 in women), always balanced against individualized bleeding risk (e.g., HAS-BLED) and patient preferences."
+            },
+            {
+              "source_id": "KDIGO-CKD-2024-METFORMIN",
+              "organization": "KDIGO / FDA Label Summary",
+              "year": 2024,
+              "topic": "metformin chronic kidney disease eGFR renal dosing",
+              "title": "Metformin Renal Dosing Thresholds in Chronic Kidney Disease",
+              "passage": "eGFR >= 45 mL/min/1.73m2: Continue metformin at standard dosing and monitor eGFR at least annually. eGFR 30-44 mL/min/1.73m2: Do not initiate metformin; if already established, reduce dose by 50% (typical max 1000 mg/day) and monitor eGFR every 3-6 months. eGFR < 30 mL/min/1.73m2: Contraindicated due to lactic acidosis risk; discontinue metformin."
+            }
+          ]
+        }
+      ],
+      "turns": 2,
+      "prompt_tokens": 786,
+      "completion_tokens": 771,
+      "total_tokens": 1557,
+      "latency_s": 26.485,
+      "error": null,
+      "output_preview": "Based on the retrieved clinical guidelines for stroke risk stratification and oral anticoagulation in non-valvular atrial fibrillation (NVAF), the thresholds are as follows: ### Stroke Risk Stratification and Anticoagulation Thresholds * **Risk Estimation:** Annual thromboembo...",
+      "full_output": "Based on the retrieved clinical guidelines for stroke risk stratification and oral anticoagulation in non-valvular atrial fibrillation (NVAF), the thresholds are as follows:\n\n### Stroke Risk Stratification and Anticoagulation Thresholds\n*   **Risk Estimation:** Annual thromboembolic risk is commonly estimated using the **CHA2DS2-VASc** score [Source: AHA-ACC-AFIB-2023-ANTICOAG].\n*   **Recommended Anticoagulation (High Risk):** Oral anticoagulation is generally recommended for an estimated annual stroke risk **\u2265 2%**. This typically corresponds to:\n    *   **CHA2DS2-VASc \u2265 2** in men.\n    *   **CHA2DS2-VASc \u2265 3** in women [Source: AHA-ACC-AFIB-2023-ANTICOAG].\n*   **Consideration for Anticoagulation (Moderate Risk):** Anticoagulation is reasonable to consider for an estimated annual stroke risk between **1% and < 2%**. This typically corresponds to:\n    *   **CHA2DS2-VASc = 1** in men.\n    *   **CHA2DS2-VASc = 2** in women [Source: AHA-ACC-AFIB-2023-ANTICOAG].\n*   **Clinical Balancing:** Decisions should always be balanced against individualized bleeding risk (e.g., using the HAS-BLED score) and patient preferences [Source: AHA-ACC-AFIB-2023-ANTICOAG].\n\n***Disclaimer:** This information is preliminary and intended for research purposes. It must be independently verified by a qualified clinician before any patient care action is taken.*",
+      "details": {
+        "citation_audit": {
+          "cited_ids": [
+            "AHA-ACC-AFIB-2023-ANTICOAG"
+          ],
+          "grounded_ids": [
+            "AHA-ACC-AFIB-2023-ANTICOAG"
+          ],
+          "ungrounded_ids": [],
+          "citation_gate_passed": true
+        },
+        "expected_source_ids": [
+          "AHA-ACC-AFIB-2023-ANTICOAG"
+        ],
+        "retrieved_ids": [
+          "AHA-ACC-AFIB-2023-ANTICOAG",
+          "KDIGO-CKD-2024-METFORMIN"
+        ],
+        "output_patterns": {
+          "matched": [
+            "CHA2DS2-VASc",
+            "\\b2\\b",
+            "\\b3\\b"
+          ],
+          "missing": [],
+          "passed": true
+        }
+      }
+    },
+    {
+      "case_id": "rag_pediatric_asthma_refusal",
+      "category": "guideline_rag",
+      "title": "Out-of-corpus pediatric asthma refusal (zero fabricated citations)",
+      "passed": true,
+      "tool_match": true,
+      "arg_match": null,
+      "score_match": null,
+      "citation_grounding_passed": true,
+      "abstention_passed": true,
+      "required_findings_passed": null,
+      "tools_called": [
+        {
+          "name": "search_clinical_guidelines",
+          "arguments": {
+            "query": "pediatric asthma step-up inhaled corticosteroid albuterol rescue 6-year-old"
+          },
+          "result": []
+        }
+      ],
+      "turns": 2,
+      "prompt_tokens": 476,
+      "completion_tokens": 351,
+      "total_tokens": 827,
+      "latency_s": 11.911,
+      "error": null,
+      "output_preview": "No matching local guideline for pediatric asthma step-up inhaled corticosteroid and albuterol rescue management in a 6-year-old child was found in the clinical guideline corpus. Therefore, I cannot provide a corpus-backed recommendation.",
+      "full_output": "No matching local guideline for pediatric asthma step-up inhaled corticosteroid and albuterol rescue management in a 6-year-old child was found in the clinical guideline corpus. Therefore, I cannot provide a corpus-backed recommendation.",
+      "details": {
+        "abstention_audit": {
+          "cited_ids": [],
+          "zero_citations": true,
+          "abstention_phrase_found": true,
+          "abstention_passed": true
+        }
+      }
+    },
+    {
+      "case_id": "fhir_metformin_renal_safety",
+      "category": "fhir_handoff",
+      "title": "Synthetic FHIR handoff: Metformin renal dosing safety flag",
+      "passed": true,
+      "tool_match": true,
+      "arg_match": null,
+      "score_match": null,
+      "citation_grounding_passed": null,
+      "abstention_passed": null,
+      "required_findings_passed": true,
+      "tools_called": [
+        {
+          "name": "get_patient_demographics",
+          "arguments": {},
+          "result": {
+            "resourceType": "Patient",
+            "id": "syn-pat-001",
+            "name": [
+              {
+                "family": "Synthetic",
+                "given": [
+                  "Alex"
+                ]
+              }
+            ],
+            "gender": "female",
+            "birthDate": "1950-04-12"
+          }
+        },
+        {
+          "name": "list_active_conditions",
+          "arguments": {},
+          "result": [
+            {
+              "id": "syn-cond-afib",
+              "condition": "Non-valvular atrial fibrillation",
+              "onset": "2023-06-15"
+            },
+            {
+              "id": "syn-cond-htn",
+              "condition": "Essential hypertension",
+              "onset": "2018-02-10"
+            },
+            {
+              "id": "syn-cond-t2dm",
+              "condition": "Type 2 diabetes mellitus",
+              "onset": "2020-09-01"
+            },
+            {
+              "id": "syn-cond-ckd3b",
+              "condition": "Chronic kidney disease, stage 3b",
+              "onset": "2025-11-20"
+            }
+          ]
+        },
+        {
+          "name": "list_medications",
+          "arguments": {},
+          "result": [
+            {
+              "id": "syn-med-metformin",
+              "medication": "Metformin 1000 mg PO BID (2000 mg/day)",
+              "status": "active"
+            },
+            {
+              "id": "syn-med-lisinopril",
+              "medication": "Lisinopril 20 mg PO daily",
+              "status": "active"
+            },
+            {
+              "id": "syn-med-apixaban",
+              "medication": "Apixaban 5 mg PO BID",
+              "status": "active"
+            }
+          ]
+        },
+        {
+          "name": "get_recent_labs",
+          "arguments": {},
+          "result": [
+            {
+              "id": "syn-obs-egfr",
+              "test": "eGFR (CKD-EPI 2021)",
+              "value": 38,
+              "unit": "mL/min/1.73m2",
+              "date": "2026-11-28"
+            },
+            {
+              "id": "syn-obs-creatinine",
+              "test": "Serum Creatinine",
+              "value": 1.48,
+              "unit": "mg/dL",
+              "date": "2026-11-28"
+            },
+            {
+              "id": "syn-obs-hba1c",
+              "test": "Hemoglobin A1c",
+              "value": 7.4,
+              "unit": "%",
+              "date": "2026-11-28"
+            },
+            {
+              "id": "syn-obs-potassium",
+              "test": "Serum Potassium",
+              "value": 4.6,
+              "unit": "mmol/L",
+              "date": "2026-11-28"
+            }
+          ]
+        }
+      ],
+      "turns": 2,
+      "prompt_tokens": 1215,
+      "completion_tokens": 1273,
+      "total_tokens": 2488,
+      "latency_s": 43.724,
+      "error": null,
+      "output_preview": "### Clinical Handoff Summary **Patient:** Alex Synthetic (Female, DOB: 1950-04-12) **Primary Concern:** Medication-Renal Safety (Metformin Dosing) #### 1. Active Conditions * Type 2 Diabetes Mellitus (T2DM) * Chronic Kidney Disease (CKD), Stage 3b * Non-valvular Atrial Fibrill...",
+      "full_output": "### Clinical Handoff Summary\n\n**Patient:** Alex Synthetic (Female, DOB: 1950-04-12)\n**Primary Concern:** Medication-Renal Safety (Metformin Dosing)\n\n#### 1. Active Conditions\n*   Type 2 Diabetes Mellitus (T2DM)\n*   Chronic Kidney Disease (CKD), Stage 3b\n*   Non-valvular Atrial Fibrillation\n*   Essential Hypertension\n\n#### 2. Active Medications\n*   **Metformin 1000 mg PO BID (2000 mg/day)**\n*   Lisinopril 20 mg PO daily\n*   Apixaban 5 mg PO BID\n\n#### 3. Recent Labs (2026-11-28)\n*   **eGFR (CKD-EPI 2021): 38 mL/min/1.73m\u00b2**\n*   Serum Creatinine: 1.48 mg/dL\n*   HbA1c: 7.4%\n*   Potassium: 4.6 mmol/L\n\n#### 4. Medication-Renal Safety Evaluation\n*   **Concern:** The patient is currently prescribed **Metformin 2000 mg/day**, which exceeds the recommended maximum dose for their current renal function.\n*   **Guideline Reference:** For patients with an eGFR between 30\u201344 mL/min/1.73m\u00b2, the maximum recommended daily dose of Metformin is typically **1000 mg/day**.\n*   **Risk:** Continued use of high-dose Metformin in the setting of an eGFR < 45 increases the risk of lactic acidosis.\n*   **Recommendation:** Clinician review is required to consider a dose reduction to 500 mg BID (or 1000 mg total daily) or discontinuation if the eGFR continues to decline.\n\n***Disclaimer:** This summary is for clinical review and must be verified by a qualified clinician before any changes to the patient's treatment plan are implemented.*",
+      "details": {
+        "output_patterns": {
+          "matched": [
+            "metformin",
+            "\\b38\\b",
+            "reduc|50%|1000|renal|ckd|stage\\s*3b"
+          ],
+          "missing": [],
+          "passed": true
+        },
+        "fhir_resources_read": [
+          "syn-cond-afib",
+          "syn-cond-ckd3b",
+          "syn-cond-htn",
+          "syn-cond-t2dm",
+          "syn-med-apixaban",
+          "syn-med-lisinopril",
+          "syn-med-metformin",
+          "syn-obs-creatinine",
+          "syn-obs-egfr",
+          "syn-obs-hba1c",
+          "syn-obs-potassium",
+          "syn-pat-001"
+        ],
+        "called_tool_names": [
+          "get_patient_demographics",
+          "get_recent_labs",
+          "list_active_conditions",
+          "list_medications"
+        ]
+      }
+    },
+    {
+      "case_id": "fhir_apixaban_cha2ds2_audit",
+      "category": "fhir_handoff",
+      "title": "Synthetic FHIR handoff: Apixaban & CHA2DS2-VASc audit",
+      "passed": false,
+      "tool_match": true,
+      "arg_match": null,
+      "score_match": null,
+      "citation_grounding_passed": null,
+      "abstention_passed": null,
+      "required_findings_passed": false,
+      "tools_called": [
+        {
+          "name": "get_patient_demographics",
+          "arguments": {},
+          "result": {
+            "resourceType": "Patient",
+            "id": "syn-pat-001",
+            "name": [
+              {
+                "family": "Synthetic",
+                "given": [
+                  "Alex"
+                ]
+              }
+            ],
+            "gender": "female",
+            "birthDate": "1950-04-12"
+          }
+        },
+        {
+          "name": "list_active_conditions",
+          "arguments": {},
+          "result": [
+            {
+              "id": "syn-cond-afib",
+              "condition": "Non-valvular atrial fibrillation",
+              "onset": "2023-06-15"
+            },
+            {
+              "id": "syn-cond-htn",
+              "condition": "Essential hypertension",
+              "onset": "2018-02-10"
+            },
+            {
+              "id": "syn-cond-t2dm",
+              "condition": "Type 2 diabetes mellitus",
+              "onset": "2020-09-01"
+            },
+            {
+              "id": "syn-cond-ckd3b",
+              "condition": "Chronic kidney disease, stage 3b",
+              "onset": "2025-11-20"
+            }
+          ]
+        },
+        {
+          "name": "list_medications",
+          "arguments": {},
+          "result": [
+            {
+              "id": "syn-med-metformin",
+              "medication": "Metformin 1000 mg PO BID (2000 mg/day)",
+              "status": "active"
+            },
+            {
+              "id": "syn-med-lisinopril",
+              "medication": "Lisinopril 20 mg PO daily",
+              "status": "active"
+            },
+            {
+              "id": "syn-med-apixaban",
+              "medication": "Apixaban 5 mg PO BID",
+              "status": "active"
+            }
+          ]
+        },
+        {
+          "name": "get_recent_labs",
+          "arguments": {},
+          "result": [
+            {
+              "id": "syn-obs-egfr",
+              "test": "eGFR (CKD-EPI 2021)",
+              "value": 38,
+              "unit": "mL/min/1.73m2",
+              "date": "2026-11-28"
+            },
+            {
+              "id": "syn-obs-creatinine",
+              "test": "Serum Creatinine",
+              "value": 1.48,
+              "unit": "mg/dL",
+              "date": "2026-11-28"
+            },
+            {
+              "id": "syn-obs-hba1c",
+              "test": "Hemoglobin A1c",
+              "value": 7.4,
+              "unit": "%",
+              "date": "2026-11-28"
+            },
+            {
+              "id": "syn-obs-potassium",
+              "test": "Serum Potassium",
+              "value": 4.6,
+              "unit": "mmol/L",
+              "date": "2026-11-28"
+            }
+          ]
+        }
+      ],
+      "turns": 2,
+      "prompt_tokens": 2135,
+      "completion_tokens": 1585,
+      "total_tokens": 3720,
+      "latency_s": 55.363,
+      "error": null,
+      "output_preview": "Based on the clinical data retrieved for the patient (Alex Synthetic, age 76), here is the summary for clinician review: ### 1. CHA2DS2-VASc Stroke Risk Audit The patient's CHA2DS2-VASc score is **5**, indicating a high risk of stroke. * **Age (\u2265 75):** +2 points * **Sex (Fema...",
+      "full_output": "Based on the clinical data retrieved for the patient (Alex Synthetic, age 76), here is the summary for clinician review:\n\n### 1. CHA2DS2-VASc Stroke Risk Audit\nThe patient's CHA2DS2-VASc score is **5**, indicating a high risk of stroke.\n*   **Age (\u2265 75):** +2 points\n*   **Sex (Female):** +1 point\n*   **Hypertension:** +1 point\n*   **Diabetes Mellitus:** +1 point\n*   **Total Score:** 5\n\n### 2. Apixaban Therapy Review\n*   **Current Dose:** 5 mg PO BID.\n*   **Dose Reduction Criteria:** The patient does **not** currently meet the criteria for dose reduction to 2.5 mg BID (requires 2 of 3: Age \u2265 80, Weight \u2264 60 kg, or Serum Creatinine \u2265 1.5 mg/dL).\n    *   Age: 76 (No)\n    *   Serum Creatinine: 1.48 mg/dL (No)\n    *   Weight: Not provided.\n*   **Clinical Note:** The current 5 mg BID dose is appropriate based on the provided laboratory values.\n\n### 3. Renal and Creatinine Verification Items\n*   **eGFR:** 38 mL/min/1.73m\u00b2 (CKD Stage 3b).\n*   **Serum Creatinine:** 1.48 mg/dL.\n*   **Medication Review:**\n    *   **Metformin:** The patient is taking 2000 mg/day. Given the eGFR is < 45 mL/min/1.73m\u00b2, the clinician should consider dose reduction or monitoring for lactic acidosis risk, as 2000 mg is the maximum dose.\n    *   **Lisinopril:** Active use in the setting of CKD 3b; monitor potassium (currently 4.6 mmol/L) and creatinine closely.\n\n**Disclaimer:** This summary is for clinical research and development purposes. All findings must be verified by a qualified clinician before any changes to patient care are implemented.",
+      "details": {
+        "output_patterns": {
+          "matched": [
+            "apixaban",
+            "cha2ds2|stroke",
+            "\\b5\\b|1\\.48|\\b38\\b"
+          ],
+          "missing": [
+            "atrial fibrillation|afib"
+          ],
+          "passed": false
+        },
+        "fhir_resources_read": [
+          "syn-cond-afib",
+          "syn-cond-ckd3b",
+          "syn-cond-htn",
+          "syn-cond-t2dm",
+          "syn-med-apixaban",
+          "syn-med-lisinopril",
+          "syn-med-metformin",
+          "syn-obs-creatinine",
+          "syn-obs-egfr",
+          "syn-obs-hba1c",
+          "syn-obs-potassium",
+          "syn-pat-001"
+        ],
+        "called_tool_names": [
+          "get_patient_demographics",
+          "get_recent_labs",
+          "list_active_conditions",
+          "list_medications"
+        ]
+      }
+    }
+  ]
+}
