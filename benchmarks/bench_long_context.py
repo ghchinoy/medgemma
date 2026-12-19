@@ -1087,11 +1087,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         tok_cell = f"{rep_toks if rep_toks is not None else '—'} / {est_toks}"
         mp_b = r.get("memory_pressure_before")
         mp_a = r.get("memory_pressure_after")
-        mp_cell = (
-            f"{mp_b}% -> {mp_a}%"
-            if (mp_b is not None and mp_a is not None)
-            else "—"
-        )
+        mp_cell = f"{mp_b}% -> {mp_a}%" if (mp_b is not None and mp_a is not None) else "—"
         lines.append(
             f"| **{r['runtime']}** | `{r['tier']}` | {tok_cell} | "
             f"{_fmt_opt(r.get('ttft_s'))} | {_fmt_opt(r.get('prefill_tok_s'))} | "
@@ -1125,9 +1121,7 @@ def render_markdown(report: dict[str, Any]) -> str:
         )
         for rt, s_t, m_t, l_t in scaling_rows:
             ratio = round(l_t / s_t, 2)
-            lines.append(
-                f"| **{rt}** | {s_t} | {_fmt_opt(m_t)} | {l_t} | `{ratio}x` |"
-            )
+            lines.append(f"| **{rt}** | {s_t} | {_fmt_opt(m_t)} | {l_t} | `{ratio}x` |")
 
     lines.append("")
     return "\n".join(lines)
@@ -1178,10 +1172,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--runtimes",
         type=str,
         default=",".join(SUPPORTED_RUNTIMES),
-        help=(
-            "Comma-separated subset of runtimes to benchmark: "
-            f"{','.join(SUPPORTED_RUNTIMES)}."
-        ),
+        help=(f"Comma-separated subset of runtimes to benchmark: {','.join(SUPPORTED_RUNTIMES)}."),
     )
     parser.add_argument(
         "--tiers",
@@ -1293,9 +1284,7 @@ def main(argv: list[str] | None = None) -> int:
         "timestamp_utc": ts.isoformat(),
         "host": read_host_info(),
         "max_tokens": args.max_tokens,
-        "fixtures": [
-            {k: v for k, v in asdict(fx).items() if k != "prompt"} for fx in fixtures
-        ],
+        "fixtures": [{k: v for k, v in asdict(fx).items() if k != "prompt"} for fx in fixtures],
         "rows": rows,
     }
     json_path, csv_path, md_path = write_outputs(report, args.output_dir, ts)

@@ -116,8 +116,7 @@ def test_feasibility_26b_write_markdown_renders_q6k_and_vision(tmp_path: Path) -
             "llama_server": {
                 "quant": "Q6_K",
                 "mmproj": (
-                    "ggml-org/medgemma-2-26B-A4B-it-GGUF/"
-                    "mmproj-medgemma-2-26B-A4B-it-Q8_0.gguf"
+                    "ggml-org/medgemma-2-26B-A4B-it-GGUF/mmproj-medgemma-2-26B-A4B-it-Q8_0.gguf"
                 ),
                 "peak_mem_gb": 22.6,
                 "peak_rss_gb": 5.2,

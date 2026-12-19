@@ -585,8 +585,7 @@ def write_outputs(report: dict[str, Any], out_dir: Path, ts: datetime) -> tuple[
     host = report["host"]
     runtime_versions = report.get("runtime_versions") or {}
     title = (
-        "# MedGemma 2 E4B — Local Apple Silicon Text & Medical Imaging Benchmark "
-        "(`medgemma-9u4.2`)"
+        "# MedGemma 2 E4B — Local Apple Silicon Text & Medical Imaging Benchmark (`medgemma-9u4.2`)"
     )
     host_line = (
         f"- **Host:** `{host['cpu']}` · `{host['unified_ram_gib']} GiB` "

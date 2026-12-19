@@ -702,9 +702,7 @@ def main() -> int:
     else:
         console.print("[yellow]No bench_e4b_*.json baseline found; rendering 26B only.[/yellow]")
 
-    console.print(
-        "[cyan]Locating 26B Q4_K_M GGUF + mmproj Q8_0 (HF_HUB_DISABLE_XET=1)...[/cyan]"
-    )
+    console.print("[cyan]Locating 26B Q4_K_M GGUF + mmproj Q8_0 (HF_HUB_DISABLE_XET=1)...[/cyan]")
     model_path, mmproj_path = locate_26b_artifacts(
         model_path=args.model_path,
         mmproj_path=args.mmproj_path,

@@ -167,10 +167,10 @@ type GuidelineSearchInput struct {
 }
 
 type CitationAudit struct {
-	CitedIDs            []string `json:"cited_ids"`
-	GroundedIDs         []string `json:"grounded_ids"`
-	UngroundedIDs       []string `json:"ungrounded_ids"`
-	CitationGatePassed  bool     `json:"citation_gate_passed"`
+	CitedIDs           []string `json:"cited_ids"`
+	GroundedIDs        []string `json:"grounded_ids"`
+	UngroundedIDs      []string `json:"ungrounded_ids"`
+	CitationGatePassed bool     `json:"citation_gate_passed"`
 }
 
 var (

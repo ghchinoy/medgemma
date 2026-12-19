@@ -187,9 +187,7 @@ def run_smoke_test(base_url: str, model: str, output_dir: Path) -> dict[str, Any
                             "function": {
                                 "name": tc["name"],
                                 "arguments": (
-                                    raw_args
-                                    if isinstance(raw_args, str)
-                                    else json.dumps(raw_args)
+                                    raw_args if isinstance(raw_args, str) else json.dumps(raw_args)
                                 ),
                             },
                         }

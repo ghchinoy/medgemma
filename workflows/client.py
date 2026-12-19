@@ -59,11 +59,7 @@ class MedGemmaClient:
         api_key: str | None = None,
         timeout: float = 120.0,
     ) -> None:
-        self.base_url = (
-            base_url
-            or os.environ.get("MEDGEMMA_BASE_URL")
-            or DEFAULT_BASE_URL
-        )
+        self.base_url = base_url or os.environ.get("MEDGEMMA_BASE_URL") or DEFAULT_BASE_URL
         self.model = model or os.environ.get("MEDGEMMA_MODEL") or DEFAULT_MODEL
         self.api_key = api_key or os.environ.get("MEDGEMMA_API_KEY") or DEFAULT_API_KEY
         self._client = OpenAI(

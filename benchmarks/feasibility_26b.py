@@ -138,9 +138,7 @@ def audit_turbo_fieldfare() -> dict[str, Any]:
     sha256_index = hashlib.sha256(med_idx_path.read_bytes()).hexdigest()
     quant = med_cfg.get("quantization", {})
     router_bits = {
-        v.get("bits")
-        for k, v in quant.items()
-        if isinstance(v, dict) and k.endswith("router.proj")
+        v.get("bits") for k, v in quant.items() if isinstance(v, dict) and k.endswith("router.proj")
     }
 
     fork_dir = Path.home() / "projects" / "turbo-fieldfare-dgem"
@@ -193,12 +191,8 @@ def benchmark_mlx(max_tokens: int = 256) -> dict[str, Any]:
     mp_after = read_memory_pressure()
 
     combined = f"{proc.stdout}\n{proc.stderr}"
-    prompt_match = re.search(
-        r"Prompt:\s*(\d+)\s*tokens,\s*([\d.]+)\s*tokens-per-sec", combined
-    )
-    gen_match = re.search(
-        r"Generation:\s*(\d+)\s*tokens,\s*([\d.]+)\s*tokens-per-sec", combined
-    )
+    prompt_match = re.search(r"Prompt:\s*(\d+)\s*tokens,\s*([\d.]+)\s*tokens-per-sec", combined)
+    gen_match = re.search(r"Generation:\s*(\d+)\s*tokens,\s*([\d.]+)\s*tokens-per-sec", combined)
     mem_match = re.search(r"Peak memory:\s*([\d.]+)\s*GB", combined)
 
     prompt_tokens = int(prompt_match.group(1)) if prompt_match else None

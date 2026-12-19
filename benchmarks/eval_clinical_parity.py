@@ -437,9 +437,7 @@ def run_single_case(
                 )
                 retrieved_ids.update(r_ids)
                 fhir_resource_ids.update(f_ids)
-                executed_tools.append(
-                    {"name": tc_name, "arguments": parsed_args, "result": result}
-                )
+                executed_tools.append({"name": tc_name, "arguments": parsed_args, "result": result})
                 assistant_tcs.append(
                     {
                         "id": tc["id"],

@@ -18,6 +18,7 @@ __pycache__/
 # Local model weights & scratch caches (keep outside git)
 .run/
 .genkit/
+examples/genkit-go/genkit-go
 models/
 scratch/
 benchmarks/cases/.cache/

@@ -122,9 +122,7 @@ def test_check_args_match_and_score_match() -> None:
         {"age": 65, "sex": "male", "serum_creatinine_mg_dl": 2.40, "chf": False}, expected
     )
 
-    assert check_score_match(
-        {"score": 3}, {"expected_result_field": "score", "expected_score": 3}
-    )
+    assert check_score_match({"score": 3}, {"expected_result_field": "score", "expected_score": 3})
     assert not check_score_match(
         {"score": 2}, {"expected_result_field": "score", "expected_score": 3}
     )
@@ -264,9 +262,7 @@ def test_run_single_case_tool_name_and_omit_tools_turn2() -> None:
                 "id": "call_1",
                 "type": "function",
                 "name": "calculate_ckd_epi_egfr",
-                "arguments": json.dumps(
-                    {"serum_creatinine_mg_dl": 2.35, "age": 65, "sex": "male"}
-                ),
+                "arguments": json.dumps({"serum_creatinine_mg_dl": 2.35, "age": 65, "sex": "male"}),
             }
         ],
         finish_reason="tool_calls",

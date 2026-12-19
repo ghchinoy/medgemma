@@ -400,8 +400,7 @@ def recommend_runtime(
                 primary_model_id="ggml-org/medgemma-2-26B-A4B-it-GGUF (Q4_K_M)",
                 primary_launch_cmd=(
                     "llama-server -m <path/medgemma-2-26B-A4B-it-Q4_K_M.gguf> "
-                    "-ngl 99 -c 8192 --jinja"
-                    + (mmproj_note if modality == "multimodal" else "")
+                    "-ngl 99 -c 8192 --jinja" + (mmproj_note if modality == "multimodal" else "")
                 ),
                 expected_ram_gb="17.17 GB RSS",
                 expected_perf=(

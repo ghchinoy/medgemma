@@ -69,8 +69,7 @@ def _sample_26b_rows() -> list[dict[str, Any]]:
             ),
             "reasoning_chars": 84,
             "reasoning_preview": (
-                "Inspect PA chest radiograph: check lung aeration, heart size, "
-                "costophrenic angles."
+                "Inspect PA chest radiograph: check lung aeration, heart size, costophrenic angles."
             ),
         },
         {
