@@ -130,8 +130,10 @@ Measured live on an *Apple M5 (32 GiB unified RAM, macOS 26.7.3)* with zero comp
 - *Long-Context EHR TTFT (100 to 4K tok):* `mlx-lm` 26B led (`0.45s` to `5.77s`, up to `1,040 tok/s` prefill), ahead of `llama-e4b` (`0.52s` to `6.23s`) and `llama-26b` (`0.63s` to `9.33s`); `turbo-fieldfare` passed all 3 tiers; `litert-e4b` warned at `4K`.
 - *26B + `mmproj` vs. E4B Vision:* `26B Q4_K_M + mmproj` passed 4/4 modalities in *16.6--23.9s* (`31 tok/s`) -- approx. 2x faster than E4B `Q8_0 + mmproj` (29.2--48.5s).
 - *LiteRT-LM v0.21 & Antigravity SDK (`medgemma-at4`):* `litert-lm-nightly 0.21.0` delivers an approx. *2.0--2.1x Metal GPU speedup* on E4B (`36.0s` to `17.6s` short, `45.4s` to `21.3s` medium EHR), and `examples/agy-sdk-local/` runs offline E4B text + CXR `from_file()` via `google-antigravity` `LiteRTAgentConfig`. Apple Core AI (`--backend=npu`) requires `macOS 27.0+`, MTP awaits an MTP-enabled E4B `.litertlm` checkpoint, and 26B `.litertlm` is on the watchlist (see `docs/litert_v021_agy_report.md`).
+- *Split Verification & Trust Calibration (`medgemma-l88`):* Splitting grounded 4-state extraction (`workflows/extract_verify.py`) from declarative JSON checklists achieved *0% False-READY* and *100% verbatim span grounding* on 12 synthetic cases (`26B-llama-Q4` `43.9s` vs. `E4B-llama-Q8` `62.8s`; `12/12` routing after v1.1 multi-span + `absent_means` rules with zero fine-tuning), while showing raw model confidence (`1.00` even on misses) must never replace deterministic span gates + HITL review (see `docs/clinical_patterns.md`).
 
-#v(0.3em)
+#pagebreak()
+
 #callout(
   "Key Hardware Selection Insight — Four Local Options",
   rgb("#0f4c5c"),
@@ -139,8 +141,6 @@ Measured live on an *Apple M5 (32 GiB unified RAM, macOS 26.7.3)* with zero comp
 )[
   On macOS 26+ Apple Silicon, *26B MoE via `turbo-fieldfare` (20.0--21.9 tok/s in 2.15 GiB)* is now both faster and lower-RAM than dense *E4B (13--17 tok/s, 3.2--8.2 GB)*. Pick *`turbo-fieldfare`* for 8--16 GB or multitasking 26B, *`mlx-lm` (45.3 tok/s)* for max 32 GB+ text speed, *`llama-server` (`--jinja`)* for multi-tool agents / Genkit Go / OpenAI vision, and *`litert-lm` (3.2 GB)* for cross-platform edge or macOS < 26. Run `uv run python scripts/preflight.py --recommend` for an automated pick.
 ]
-
-#pagebreak()
 
 = Local Apple Silicon vs. Vertex AI (Gemini Platform)
 
