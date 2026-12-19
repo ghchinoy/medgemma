@@ -1,0 +1,121 @@
+{
+  "timestamp_utc": "2026-12-19T18:53:29Z",
+  "issue_id": "medgemma-ayd",
+  "github_issues": [5, 6],
+  "host": {
+    "chip": "Apple M5",
+    "unified_ram_gib": 32,
+    "os": "macOS 27.3 (Build 26C62)",
+    "memory_pressure_free_pct": 80,
+    "competing_model_servers": 0
+  },
+  "runtime": {
+    "litert_lm": "litert-lm-nightly 0.21.0.dev20261217",
+    "apple_coreai_sdk": "ai-edge-litert-sdk-apple-coreai 2.5.0 (coreai-core 1.0.0)",
+    "google_antigravity": "0.1.24"
+  },
+  "benchmarks": [
+    {
+      "model": "litert-community/medgemma-2-e4b-it-litert-lm (medgemma-2-e4b-it.litertlm)",
+      "declared_text_backends": ["CPU", "GPU"],
+      "declared_vision_backends": ["CPU", "GPU"],
+      "speculative_decoding_supported": false,
+      "config": "prefill=256, decode=128, max_num_tokens=4096, runs=2 (after warmup)",
+      "results": [
+        {
+          "requested_backend": "gpu",
+          "actual_execution_path": "Metal ML Drift GPU",
+          "prefill_tok_s": 3277.58,
+          "decode_tok_s": 33.82,
+          "ttft_s": 0.1077,
+          "init_s": 6.7187,
+          "status": "PASS"
+        },
+        {
+          "requested_backend": "cpu",
+          "actual_execution_path": "XNNPACK CPU",
+          "prefill_tok_s": 480.16,
+          "decode_tok_s": 22.05,
+          "ttft_s": 0.5788,
+          "init_s": 4.1300,
+          "status": "PASS"
+        },
+        {
+          "requested_backend": "npu",
+          "actual_execution_path": "Silent XNNPACK CPU fallback (TF_LITE_AUX missing in model)",
+          "prefill_tok_s": 432.75,
+          "decode_tok_s": 18.43,
+          "ttft_s": 0.6458,
+          "init_s": 3.6307,
+          "status": "FALLBACK_CPU"
+        }
+      ]
+    },
+    {
+      "model": "litert-community/gemma-4-E2B-it-litert-lm (gemma-4-E2B-it_coreai_4k.litertlm)",
+      "declared_text_backends": ["CPU", "GPU", "NPU"],
+      "declared_vision_backends": ["CPU", "GPU"],
+      "speculative_decoding_supported": true,
+      "config": "runs=2 (after warmup), macOS 27.3.0 Apple Core AI ANE",
+      "results": [
+        {
+          "requested_backend": "npu",
+          "mode": "synthetic_256_128_mtp_auto",
+          "actual_execution_path": "Apple Core AI ANE ([LiteRT AppleCoreAI])",
+          "prefill_tok_s": 6564.63,
+          "decode_tok_s": 54.15,
+          "ttft_s": 0.0575,
+          "init_s": 23.3777,
+          "status": "PASS"
+        },
+        {
+          "requested_backend": "npu",
+          "mode": "synthetic_256_128_mtp_off",
+          "actual_execution_path": "Apple Core AI ANE ([LiteRT AppleCoreAI])",
+          "prefill_tok_s": 6544.41,
+          "decode_tok_s": 53.31,
+          "ttft_s": 0.0579,
+          "init_s": 23.0006,
+          "status": "PASS"
+        },
+        {
+          "requested_backend": "npu",
+          "mode": "clinical_prompt_mtp_off",
+          "actual_execution_path": "Apple Core AI ANE ([LiteRT AppleCoreAI])",
+          "prefill_tok_s": 263.88,
+          "decode_tok_s": 53.97,
+          "ttft_s": 0.0383,
+          "init_s": 22.3387,
+          "status": "PASS"
+        },
+        {
+          "requested_backend": "npu",
+          "mode": "clinical_prompt_mtp_on",
+          "actual_execution_path": "Apple Core AI ANE + MTP drafter",
+          "prefill_tok_s": 219.52,
+          "decode_tok_s": 43.09,
+          "ttft_s": 0.0835,
+          "init_s": 23.4831,
+          "status": "PASS"
+        },
+        {
+          "requested_backend": "gpu",
+          "mode": "synthetic_256_128_mtp_off",
+          "actual_execution_path": "FAILED_PRECONDITION (!model_signatures.input_positions.empty())",
+          "prefill_tok_s": null,
+          "decode_tok_s": null,
+          "ttft_s": null,
+          "init_s": null,
+          "status": "INCOMPATIBLE_BACKEND"
+        }
+      ]
+    }
+  ],
+  "conclusions": [
+    "Apple Core AI (ANE) is fully operational on Apple M5 running macOS 27.3 with ai-edge-litert-sdk-apple-coreai 2.5.0 (6,565 tok/s prefill, 54.2 tok/s decode, 38-58 ms TTFT on gemma-4-E2B-it_coreai_4k.litertlm).",
+    "Core AI .litertlm bundles are NPU-specialized exports and are not interchangeable with Metal GPU bundles.",
+    "Published medgemma-2-e4b-it.litertlm declares Text Backends: CPU GPU (no TF_LITE_AUX Core AI graph), so --backend npu silently falls back to XNNPACK CPU (18.43 tok/s vs 33.82 tok/s Metal GPU).",
+    "Use --backend gpu for MedGemma 2 E4B on Apple Silicon until litert-community publishes a medgemma-2-e4b-it_coreai_*.litertlm checkpoint."
+  ],
+  "hitl_notice": "HAI-DEF non-diagnostic research benchmark only. Zero real PHI."
+}

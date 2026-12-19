@@ -85,3 +85,10 @@ def test_low_memory_pressure_and_old_litert_emit_advisories() -> None:
     assert any("memory_pressure" in a for a in rec.advisories)
     assert any("0.20.1" in a for a in rec.advisories)
     assert any("LocalMgr" in a for a in rec.advisories)
+
+
+def test_macos27_litert_e4b_emits_coreai_silent_fallback_advisory() -> None:
+    profile = HostProfile(unified_ram_gib=16.0, macos_major=27, memory_pressure_free_pct=75)
+    rec = recommend_runtime(profile, model="e4b", modality="text", need_tools=False)
+    assert "litert-lm" in rec.primary_runtime
+    assert any("Apple Core AI note" in a and "--backend gpu" in a for a in rec.advisories)

@@ -149,6 +149,29 @@ def probe_host_profile() -> tuple[HostProfile, list[CheckResult]]:
         mem_detail = f"Unable to read hw.memsize ({cpu_desc})"
     results.append(CheckResult("host", "Hardware & RAM", mem_status, mem_detail))
 
+    macos_major = _parse_macos_major()
+    if macos_major is not None:
+        if macos_major >= 27:
+            results.append(
+                CheckResult(
+                    "host",
+                    "Apple Core AI (ANE)",
+                    "PASS",
+                    f"macOS {platform.mac_ver()[0]} Core AI OS framework available "
+                    "(use --backend gpu for MedGemma 2 E4B until *_coreai_*.litertlm ships)",
+                )
+            )
+        else:
+            results.append(
+                CheckResult(
+                    "host",
+                    "Apple Core AI (ANE)",
+                    "WARN",
+                    f"macOS {platform.mac_ver()[0]} (< 27) lacks Core AI OS framework "
+                    "(hardware ANE present; Metal --backend gpu works today)",
+                )
+            )
+
     rc_mp, mp_out = _run_cmd(["memory_pressure", "-Q"])
     mp_free: int | None = None
     if rc_mp == 0 and mp_out:
@@ -457,6 +480,13 @@ def recommend_runtime(
             "Long-context note (a51.2): litert-e4b warned at 4K tokens; for 4K+ EHR notes "
             "prefer llama-server Q8_0 (6.23s TTFT) or 26B mlx-lm (5.77s TTFT)."
         )
+        if (profile.macos_major or 0) >= 27:
+            advisories.append(
+                "Apple Core AI note (medgemma-ayd): macOS 27+ supports ANE via litert-lm >= 0.21, "
+                "but published medgemma-2-e4b-it.litertlm declares Text Backends: CPU GPU only "
+                "and silently falls back to slower CPU on --backend npu — keep --backend gpu "
+                "(33.8 tok/s on M5) until a *_coreai_*.litertlm MedGemma export ships."
+            )
         return RuntimeRecommendation(
             resolved_model="e4b",
             modality=modality,

@@ -15,6 +15,10 @@ import argparse
 import asyncio
 import json
 import os
+import platform
+import re
+import shutil
+import subprocess
 import sys
 import time
 from datetime import datetime, timezone
@@ -23,6 +27,58 @@ from pathlib import Path
 from google.antigravity import Agent, LiteRTAgentConfig, from_file
 
 DEFAULT_MODEL_PATH = "~/.litert-lm/models/medgemma-2-e4b-it/model.litertlm"
+
+
+def inspect_model_text_backends(model_path: str) -> list[str] | None:
+    """Return declared Text Backends from `litert-lm describe`, or None if unavailable."""
+    litert_bin = Path(sys.executable).with_name("litert-lm")
+    cmd_path = str(litert_bin) if litert_bin.exists() else shutil.which("litert-lm")
+    if not cmd_path:
+        return None
+    try:
+        proc = subprocess.run(
+            [cmd_path, "describe", model_path],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode != 0:
+        return None
+    match = re.search(r"Text Backends:\s*(.+)", proc.stdout)
+    if not match:
+        return None
+    return [token.strip().upper() for token in match.group(1).split() if token.strip()]
+
+
+def warn_if_npu_fallback(model_path: str, backend: str) -> None:
+    """Emit a clear stderr warning when --backend npu will fail or silently fall back to CPU."""
+    if backend != "npu":
+        return
+    if sys.platform == "darwin":
+        mac_ver = platform.mac_ver()[0]
+        major = int(mac_ver.split(".")[0]) if mac_ver and mac_ver.split(".")[0].isdigit() else 0
+        if major and major < 27:
+            print(
+                f"[WARN] macOS {mac_ver} detected: Apple Core AI (ANE) requires macOS 27.0+ "
+                "(ai-edge-litert-sdk-apple-coreai ships macosx_27_0_arm64 wheels only). "
+                "Your Apple Silicon Mac has an NPU, but macOS < 27 lacks the Core AI OS "
+                "framework — use `--backend gpu` on macOS 26 and earlier.",
+                file=sys.stderr,
+            )
+    backends = inspect_model_text_backends(model_path)
+    if backends is not None and "NPU" not in backends:
+        declared = " ".join(backends)
+        print(
+            f"[WARN] Model `{Path(model_path).name}` declares Text Backends: `{declared}` "
+            "(no NPU / Core AI graph packaged). Running `--backend npu` will silently fall back "
+            "to slower CPU execution (~18 tok/s vs ~34 tok/s on M5 Metal GPU). "
+            "Use `--backend gpu` for MedGemma 2 E4B until a `*_coreai_*.litertlm` export ships.",
+            file=sys.stderr,
+        )
+
 
 CLINICAL_SYSTEM_INSTRUCTIONS = (
     "You are MedGemma 2 running locally on-device via LiteRT-LM inside the Google Antigravity "
@@ -72,6 +128,8 @@ async def run_chat(
             f"LiteRT-LM checkpoint not found at {model_path}. "
             "Run `make pull-e4b` from the repo root first."
         )
+
+    warn_if_npu_fallback(expanded, backend)
 
     config = build_config(
         model_path=model_path,

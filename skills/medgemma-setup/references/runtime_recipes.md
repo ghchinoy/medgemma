@@ -25,7 +25,15 @@ litert-lm serve --host 127.0.0.1 --port 9379
 # Single-image multimodal CLI inference
 litert-lm run medgemma-2-e4b-it --backend=gpu --vision-backend=gpu \
   --attachment <image.png> --temperature=0.0 --prompt "Describe key visible structures."
+
+# Inspect model capabilities & verify supported backends before selecting --backend=npu
+litert-lm describe medgemma-2-e4b-it
+
+# Quick microbenchmark (GPU vs CPU vs NPU; clean host required)
+litert-lm benchmark medgemma-2-e4b-it --backend gpu -p 256 -d 128 --runs 2
 ```
+
+> **Apple Silicon GPU vs. Neural Engine (ANE) Note:** All Apple Silicon Macs have an ANE, and **`macOS 27.0+`** unlocks Apple Core AI (`ai-edge-litert-sdk-apple-coreai` + `litert-lm >= 0.21`), **but** a model must also be exported with Core AI `NPU` graphs (`Text Backends: CPU GPU NPU` in `litert-lm describe`). Today's `medgemma-2-e4b-it.litertlm` only ships `CPU GPU` graphs — passing `--backend=npu` silently falls back to slower CPU (`18.4 tok/s` vs. `33.8 tok/s` Metal GPU on M5). Always use `--backend=gpu` for MedGemma 2 E4B until a `*_coreai_*.litertlm` export ships.
 
 ---
 

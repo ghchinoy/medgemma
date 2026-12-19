@@ -31,10 +31,16 @@ uv run python agent.py \
   --prompt "Describe the key visible anatomic structures and any notable findings in this chest X-ray in 3 concise bullet points. Include a clinician verification reminder."
 ```
 
-### 3. Optional Accelerator Flags
-- `--backend npu` — NVIDIA TensorRT-RTX (Windows/Linux RTX 30/40/50) or Apple Core AI ANE (where supported)
-- `--mtp` — Enable Multi-Token Prediction (MTP) speculative decoding
-- `--output <path.json>` — Save a sanitized JSON execution receipt (zero personal paths, zero PHI)
+### 3. Accelerator Selection Guide (Apple Silicon GPU vs. NPU / Core AI)
+
+| Backend Flag | When to Use It | M5 (`macOS 27.3`) Notes |
+| :--- | :--- | :--- |
+| **`--backend gpu`** *(default — recommended)* | **Best choice for MedGemma 2 E4B today** on macOS 26 & 27 | **`3,278 tok/s` prefill · `33.8 tok/s` decode** (`108 ms` TTFT, `6.7s` init) via Metal ML Drift |
+| **`--backend npu`** | Only when running a **Core AI-exported** `.litertlm` bundle (`*_coreai_*.litertlm`) on **`macOS 27.0+`** (or Windows/Linux TensorRT-RTX / OpenVINO NPU) | Requires `uv pip install --prerelease=allow ai-edge-litert-sdk-apple-coreai` (`macOS 27+`). **Warning:** Published `medgemma-2-e4b-it.litertlm` declares `Text Backends: CPU GPU` only — passing `--backend npu` silently falls back to slower CPU (`18.4 tok/s`). `agent.py` checks `litert-lm describe` automatically and warns on `stderr`. |
+| **`--mtp`** | Models bundling `tf_lite_mtp_drafter` (`Speculative Decoding: YES`) | Not yet bundled in `litert-community/medgemma-2-e4b-it-litert-lm` (tracked in [Issue #5](https://github.com/ghchinoy/medgemma/issues/5)). |
+| **`--output <path.json>`** | Save a sanitized JSON receipt (zero personal paths, zero PHI) | Useful for reproducible benchmark & HITL audit logs. |
+
+> **Why doesn't `--backend npu` speed up MedGemma 2 E4B yet?** Every Apple Silicon Mac (M1–M5) has a hardware Neural Engine (ANE), and `macOS 27+` unlocks Apple's Core AI framework (`6,565 tok/s` prefill / `54.2 tok/s` decode verified on M5 with `gemma-4-E2B-it_coreai_4k.litertlm`). However, LiteRT-LM also requires a Core AI-exported `.litertlm` model file — see [`docs/litert_v021_agy_report.md`](../../docs/litert_v021_agy_report.md) for full details.
 
 ## HAI-DEF Non-Diagnostic Notice
 All outputs are preliminary research artifacts governed by Google's Health AI Developer Foundations Terms of Use and require independent clinician verification before any patient care action.
