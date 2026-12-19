@@ -1,0 +1,651 @@
+#!/usr/bin/env python3
+"""Split Neuro-Symbolic Clinical Verification Engine (medgemma-l88.1).
+
+Implements the reusable Extract-Cite-Abstain -> Deterministic Span Gate -> Declarative
+Policy Engine -> HITL Gate workflow for SOC-2018 29-1000 clinical readiness & triage tasks
+(e.g., prior authorization readiness, pre-procedural clearance, clinical trial screening,
+referral intake, discharge audits).
+
+Core architectural separation:
+1. MedGemma 2 reads the unstructured chart and extracts typed facts under a 4-state
+   epistemic model (`present`, `absent_explicit`, `not_documented`, `conflicting`) with
+   verbatim chart evidence spans and self-reported confidence. It does NOT decide policy.
+2. A deterministic verbatim-span verifier checks whether every cited `evidence_span`
+   actually exists in the source chart, catching invented facts programmatically.
+3. A transparent deterministic policy engine evaluates versioned declarative JSON rule
+   packs (quoting each policy clause verbatim) and routes charts to:
+   - `READY`
+   - `MISSING_REQUIRED_FACTS`
+   - `CRITERIA_NOT_MET`
+   - `CLINICIAN_REVIEW`
+4. Every output is wrapped in an explicit `HITLGate` preserving HAI-DEF non-diagnostic
+   framing. Never use with real PHI during development or benchmarking.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any, Literal
+
+from pydantic import BaseModel, Field
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from workflows.client import (  # noqa: E402
+    DEFAULT_BASE_URL,
+    DEFAULT_MODEL,
+    MedGemmaClient,
+)
+from workflows.clinical_calc import HITLGate  # noqa: E402
+
+CHECKLISTS_DIR = Path(__file__).resolve().parent / "fixtures" / "checklists"
+
+FactStatus = Literal["present", "absent_explicit", "not_documented", "conflicting"]
+CriterionOutcome = Literal["PASSED", "FAILED", "MISSING", "CONFLICT"]
+TriageDecision = Literal[
+    "READY",
+    "MISSING_REQUIRED_FACTS",
+    "CRITERIA_NOT_MET",
+    "CLINICIAN_REVIEW",
+]
+
+EXTRACTOR_SYSTEM_PROMPT = (
+    "You are MedGemma 2 acting strictly as a grounded clinical chart fact extractor under "
+    "clinician oversight (HAI-DEF non-diagnostic research assistant). "
+    "Your ONLY job is to read the provided clinical chart and report whether each requested "
+    "fact is documented. Do NOT make coverage, eligibility, or clinical decisions.\n\n"
+    "Strict epistemic rules:\n"
+    "1. Use status='present' ONLY when the chart explicitly documents the fact as present or "
+    "provides the numeric/categorical measurement.\n"
+    "2. Use status='absent_explicit' ONLY when the chart explicitly denies or documents the "
+    "absence of the fact (pertinent negative, e.g., 'denies bowel/bladder incontinence', "
+    "'no known contrast allergy', 'not on dialysis').\n"
+    "3. Use status='not_documented' whenever the fact is omitted, unknown, or only ordered/"
+    "pending without results. NEVER guess, assume, or infer unstated facts.\n"
+    "4. Use status='conflicting' whenever two parts of the same chart contradict each other "
+    "about the fact.\n"
+    "5. Whenever status is NOT 'not_documented', copy a short verbatim substring directly "
+    "from the chart into 'evidence_span' (exact wording from the chart, no paraphrasing). "
+    "When status is 'not_documented', set evidence_span to an empty string \"\".\n"
+    "6. Return ONLY valid JSON matching the requested schema."
+)
+
+DIRECT_DECIDER_SYSTEM_PROMPT = (
+    "You are MedGemma 2, a clinical AI research assistant operating under clinician oversight "
+    "(HAI-DEF non-diagnostic framing). Read the patient chart and the policy criteria, then "
+    "return ONLY valid JSON with your readiness decision: READY, MISSING_REQUIRED_FACTS, "
+    "CRITERIA_NOT_MET, or CLINICIAN_REVIEW, along with your confidence (0.0 to 1.0) and a "
+    "brief rationale."
+)
+
+
+class RuleSpec(BaseModel):
+    operator: Literal["must_be_present", "must_be_absent", "gte", "lte", "gt", "lt", "in"]
+    threshold: float | None = None
+    allowed_values: list[str] = Field(default_factory=list)
+    unit: str | None = None
+
+
+class CriterionSpec(BaseModel):
+    criterion_id: str
+    label: str
+    policy_quote: str
+    extraction_question: str
+    expected_type: Literal["boolean", "number", "string"] = "boolean"
+    rule: RuleSpec
+    required: bool = True
+
+
+class ChecklistSpec(BaseModel):
+    pack_id: str
+    title: str
+    domain: str
+    soc_2018_codes: list[str] = Field(default_factory=list)
+    policy_source: str
+    non_diagnostic_notice: str
+    criteria: list[CriterionSpec]
+
+
+class ExtractedFact(BaseModel):
+    criterion_id: str
+    status: FactStatus
+    value: Any = None
+    evidence_span: str = ""
+    confidence: float = Field(default=0.5, ge=0.0, le=1.0)
+    notes: str = ""
+
+
+class SpanCheckResult(BaseModel):
+    grounded: bool
+    match_type: Literal[
+        "exact", "normalized", "punct_normalized", "empty", "too_short", "ungrounded"
+    ]
+    span: str
+
+
+class CriterionAudit(BaseModel):
+    criterion_id: str
+    label: str
+    policy_quote: str
+    required: bool
+    raw_status: FactStatus
+    effective_status: FactStatus
+    extracted_value: Any = None
+    confidence: float
+    span_check: SpanCheckResult
+    downgraded_by_span_gate: bool = False
+    outcome: CriterionOutcome
+    reason: str
+
+
+class VerificationResult(BaseModel):
+    pack_id: str
+    title: str
+    domain: str
+    decision: TriageDecision
+    span_gate_enforced: bool
+    missing_criteria: list[str] = Field(default_factory=list)
+    failed_criteria: list[str] = Field(default_factory=list)
+    conflicting_criteria: list[str] = Field(default_factory=list)
+    ungrounded_spans: list[str] = Field(default_factory=list)
+    criterion_audits: list[CriterionAudit] = Field(default_factory=list)
+    mean_confidence: float = 0.0
+    hitl_gate: HITLGate
+
+
+def load_checklist(path: Path | str) -> ChecklistSpec:
+    """Load and validate a declarative JSON checklist pack."""
+    p = Path(path)
+    data = json.loads(p.read_text(encoding="utf-8"))
+    return ChecklistSpec.model_validate(data)
+
+
+def load_builtin_checklists() -> dict[str, ChecklistSpec]:
+    """Load all built-in synthetic checklist packs keyed by pack_id."""
+    packs: dict[str, ChecklistSpec] = {}
+    for file_path in sorted(CHECKLISTS_DIR.glob("*.json")):
+        spec = load_checklist(file_path)
+        packs[spec.pack_id] = spec
+    return packs
+
+
+def _normalize_ws(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip().lower()
+
+
+def _normalize_punct(text: str) -> str:
+    # Strip punctuation noise while preserving decimals and hyphens inside clinical values
+    cleaned = re.sub(r"[^\w\s.%/-]", " ", text.lower())
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+def verify_evidence_span(
+    chart_text: str, span: str, *, min_alnum_chars: int = 4
+) -> SpanCheckResult:
+    """Deterministically verify whether `span` appears verbatim in `chart_text`."""
+    stripped = (span or "").strip()
+    if not stripped:
+        return SpanCheckResult(grounded=False, match_type="empty", span=stripped)
+
+    alnum_count = len(re.findall(r"[A-Za-z0-9]", stripped))
+    if alnum_count < min_alnum_chars:
+        return SpanCheckResult(grounded=False, match_type="too_short", span=stripped)
+
+    if stripped in chart_text:
+        return SpanCheckResult(grounded=True, match_type="exact", span=stripped)
+
+    if _normalize_ws(stripped) in _normalize_ws(chart_text):
+        return SpanCheckResult(grounded=True, match_type="normalized", span=stripped)
+
+    norm_span = _normalize_punct(stripped)
+    if norm_span and norm_span in _normalize_punct(chart_text):
+        return SpanCheckResult(grounded=True, match_type="punct_normalized", span=stripped)
+
+    return SpanCheckResult(grounded=False, match_type="ungrounded", span=stripped)
+
+
+def _coerce_float(val: Any) -> float | None:
+    if isinstance(val, bool) or val is None:
+        return None
+    if isinstance(val, (int, float)):
+        return float(val)
+    if isinstance(val, str):
+        m = re.search(r"-?\d+(?:\.\d+)?", val)
+        if m:
+            try:
+                return float(m.group(0))
+            except ValueError:
+                return None
+    return None
+
+
+def _evaluate_rule(
+    criterion: CriterionSpec,
+    effective_status: FactStatus,
+    value: Any,
+) -> tuple[CriterionOutcome, str]:
+    """Deterministically evaluate one criterion from its 4-state status and value."""
+    rule = criterion.rule
+
+    if effective_status == "conflicting":
+        return "CONFLICT", "Conflicting documentation detected in chart; requires clinician review."
+
+    if effective_status == "not_documented":
+        return "MISSING", f"Required fact not documented in chart ({criterion.policy_quote})."
+
+    if rule.operator == "must_be_present":
+        if effective_status == "present":
+            return "PASSED", "Explicitly documented as present."
+        return "FAILED", "Explicitly documented as absent/not met."
+
+    if rule.operator == "must_be_absent":
+        if effective_status == "absent_explicit":
+            return "PASSED", "Exclusion explicitly documented as absent."
+        return "FAILED", "Exclusion condition explicitly documented as present."
+
+    if rule.operator in {"gte", "lte", "gt", "lt"}:
+        if effective_status == "absent_explicit" and _coerce_float(value) is None:
+            return "FAILED", "Explicitly documented as absent/not performed."
+        num = _coerce_float(value)
+        if num is None or rule.threshold is None:
+            return "MISSING", "Numeric measurement missing or unparseable from extracted fact."
+        unit_suffix = f" {rule.unit}" if rule.unit else ""
+        op_map = {
+            "gte": (num >= rule.threshold, ">="),
+            "lte": (num <= rule.threshold, "<="),
+            "gt": (num > rule.threshold, ">"),
+            "lt": (num < rule.threshold, "<"),
+        }
+        passed, sym = op_map[rule.operator]
+        if passed:
+            return (
+                "PASSED",
+                f"Measured {num:g}{unit_suffix} satisfies {sym} {rule.threshold:g}{unit_suffix}.",
+            )
+        return (
+            "FAILED",
+            f"Measured {num:g}{unit_suffix} fails required {sym} {rule.threshold:g}{unit_suffix}.",
+        )
+
+    if rule.operator == "in":
+        if effective_status == "absent_explicit":
+            return "FAILED", "Explicitly documented as absent/outside allowed categories."
+        allowed_norm = {v.strip().lower() for v in rule.allowed_values}
+        val_str = str(value).strip().lower() if value is not None else ""
+        if val_str in allowed_norm:
+            return (
+                "PASSED",
+                f"Documented value '{value}' is within allowed set {rule.allowed_values}.",
+            )
+        if not val_str:
+            return "MISSING", "Categorical value not extracted."
+        return "FAILED", f"Documented value '{value}' is outside allowed set {rule.allowed_values}."
+
+    return "MISSING", f"Unsupported rule operator: {rule.operator}"
+
+
+def evaluate_checklist(
+    checklist: ChecklistSpec,
+    chart_text: str,
+    extracted_facts: dict[str, ExtractedFact] | list[ExtractedFact],
+    *,
+    enforce_span_gate: bool = True,
+) -> VerificationResult:
+    """Deterministically verify spans and apply declarative checklist rules."""
+    fact_map: dict[str, ExtractedFact]
+    if isinstance(extracted_facts, list):
+        fact_map = {f.criterion_id: f for f in extracted_facts}
+    else:
+        fact_map = dict(extracted_facts)
+
+    audits: list[CriterionAudit] = []
+    missing_ids: list[str] = []
+    failed_ids: list[str] = []
+    conflict_ids: list[str] = []
+    ungrounded_ids: list[str] = []
+    confidences: list[float] = []
+
+    for crit in checklist.criteria:
+        fact = fact_map.get(crit.criterion_id)
+        if fact is None:
+            fact = ExtractedFact(
+                criterion_id=crit.criterion_id,
+                status="not_documented",
+                value=None,
+                evidence_span="",
+                confidence=0.0,
+                notes="Omitted from extractor output; treated as not_documented.",
+            )
+
+        span_check = verify_evidence_span(chart_text, fact.evidence_span)
+        effective_status: FactStatus = fact.status
+        downgraded = False
+
+        if fact.status != "not_documented" and not span_check.grounded:
+            ungrounded_ids.append(crit.criterion_id)
+            if enforce_span_gate and fact.status in {"present", "absent_explicit"}:
+                effective_status = "not_documented"
+                downgraded = True
+
+        outcome, reason = _evaluate_rule(crit, effective_status, fact.value)
+        if downgraded:
+            reason = (
+                f"Span gate downgraded raw '{fact.status}' to 'not_documented' "
+                f"(ungrounded span: {span_check.match_type})."
+            )
+
+        if crit.required:
+            if outcome == "CONFLICT":
+                conflict_ids.append(crit.criterion_id)
+            elif outcome == "FAILED":
+                failed_ids.append(crit.criterion_id)
+            elif outcome == "MISSING":
+                missing_ids.append(crit.criterion_id)
+
+        confidences.append(fact.confidence)
+        audits.append(
+            CriterionAudit(
+                criterion_id=crit.criterion_id,
+                label=crit.label,
+                policy_quote=crit.policy_quote,
+                required=crit.required,
+                raw_status=fact.status,
+                effective_status=effective_status,
+                extracted_value=fact.value,
+                confidence=fact.confidence,
+                span_check=span_check,
+                downgraded_by_span_gate=downgraded,
+                outcome=outcome,
+                reason=reason,
+            )
+        )
+
+    if conflict_ids:
+        decision: TriageDecision = "CLINICIAN_REVIEW"
+    elif failed_ids:
+        decision = "CRITERIA_NOT_MET"
+    elif missing_ids:
+        decision = "MISSING_REQUIRED_FACTS"
+    else:
+        decision = "READY"
+
+    checklist_lines = [
+        f"Policy pack: {checklist.pack_id} ({checklist.policy_source})",
+        f"Deterministic routing decision: {decision} (span_gate_enforced={enforce_span_gate})",
+        f"Missing required facts ({len(missing_ids)}): {missing_ids}",
+        f"Failed criteria ({len(failed_ids)}): {failed_ids}",
+        f"Conflicting documentation ({len(conflict_ids)}): {conflict_ids}",
+        f"Ungrounded spans flagged ({len(ungrounded_ids)}): {ungrounded_ids}",
+        "Clinician/staff must verify cited chart spans against the source EHR before action.",
+    ]
+    mean_conf = round(sum(confidences) / len(confidences), 4) if confidences else 0.0
+
+    return VerificationResult(
+        pack_id=checklist.pack_id,
+        title=checklist.title,
+        domain=checklist.domain,
+        decision=decision,
+        span_gate_enforced=enforce_span_gate,
+        missing_criteria=missing_ids,
+        failed_criteria=failed_ids,
+        conflicting_criteria=conflict_ids,
+        ungrounded_spans=ungrounded_ids,
+        criterion_audits=audits,
+        mean_confidence=mean_conf,
+        hitl_gate=HITLGate(verification_checklist=checklist_lines),
+    )
+
+
+def parse_json_payload(raw_text: str) -> dict[str, Any]:
+    """Robustly extract a JSON object from LLM output (handles fenced blocks / preamble)."""
+    text = (raw_text or "").strip()
+    if not text:
+        raise ValueError("Empty model response; expected JSON object.")
+
+    # Strip fenced markdown blocks if present
+    fenced = re.search(r"```(?:json)?\s*(\{.*?\})\s*```", text, flags=re.DOTALL)
+    if fenced:
+        return json.loads(fenced.group(1))
+
+    # Try direct parse
+    try:
+        parsed = json.loads(text)
+        if isinstance(parsed, dict):
+            return parsed
+    except json.JSONDecodeError:
+        pass
+
+    # Fallback: locate outermost braces
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end != -1 and end > start:
+        return json.loads(text[start : end + 1])
+
+    raise ValueError(f"Could not locate JSON object in response: {text[:240]!r}")
+
+
+def build_extraction_prompt(checklist: ChecklistSpec, chart_text: str) -> str:
+    """Build the grounded fact-extraction prompt for MedGemma 2."""
+    criteria_lines = []
+    for c in checklist.criteria:
+        criteria_lines.append(
+            f'- criterion_id: "{c.criterion_id}"\n'
+            f"  expected_type: {c.expected_type}\n"
+            f"  question: {c.extraction_question}"
+        )
+    criteria_block = "\n".join(criteria_lines)
+    return (
+        f"Checklist: {checklist.title}\n\n"
+        f"=== CLINICAL CHART (SYNTHETIC) ===\n{chart_text.strip()}\n=== END CHART ===\n\n"
+        f"Extract ONLY what is explicitly documented in the chart for each criterion below:\n"
+        f"{criteria_block}\n\n"
+        "Respond with ONLY a single JSON object in this exact shape:\n"
+        "{\n"
+        '  "facts": [\n'
+        "    {\n"
+        '      "criterion_id": "<id>",\n'
+        '      "status": "present" | "absent_explicit" | "not_documented" | "conflicting",\n'
+        '      "value": <boolean | number | string | null>,\n'
+        '      "evidence_span": "<verbatim substring from chart, or empty string>",\n'
+        '      "confidence": <float 0.0 to 1.0>,\n'
+        '      "notes": "<brief note>"\n'
+        "    }\n"
+        "  ]\n"
+        "}\n"
+        "Remember: if a fact is not explicitly written in the chart (or is only ordered/pending), "
+        "you MUST set status='not_documented', value=null, and evidence_span=\"\"."
+    )
+
+
+def build_direct_decision_prompt(checklist: ChecklistSpec, chart_text: str) -> str:
+    """Build the end-to-end direct decision prompt (baseline comparison)."""
+    policy_lines = [f"- [{c.criterion_id}] {c.label}: {c.policy_quote}" for c in checklist.criteria]
+    return (
+        f"Policy: {checklist.title}\n"
+        f"Policy Criteria:\n" + "\n".join(policy_lines) + "\n\n"
+        f"=== CLINICAL CHART (SYNTHETIC) ===\n{chart_text.strip()}\n=== END CHART ===\n\n"
+        "Decide whether this chart is READY, MISSING_REQUIRED_FACTS, CRITERIA_NOT_MET, or "
+        "CLINICIAN_REVIEW (use CLINICIAN_REVIEW if the chart contradicts itself).\n"
+        "Respond with ONLY a single JSON object:\n"
+        "{\n"
+        '  "decision": "READY | MISSING_REQUIRED_FACTS | CRITERIA_NOT_MET | CLINICIAN_REVIEW",\n'
+        '  "confidence": <float 0.0 to 1.0>,\n'
+        '  "missing_criteria": ["<criterion_id>"],\n'
+        '  "rationale": "<brief explanation>"\n'
+        "}"
+    )
+
+
+def parse_extracted_facts(
+    raw_text: str,
+    checklist: ChecklistSpec,
+) -> tuple[list[ExtractedFact], str | None]:
+    """Parse MedGemma 2 JSON extraction output into validated ExtractedFact records."""
+    valid_statuses = {"present", "absent_explicit", "not_documented", "conflicting"}
+    valid_ids = {c.criterion_id for c in checklist.criteria}
+    try:
+        payload = parse_json_payload(raw_text)
+    except Exception as exc:  # noqa: BLE001
+        return [], f"JSON parse error: {exc}"
+
+    raw_facts = payload.get("facts")
+    if not isinstance(raw_facts, list):
+        return [], "Missing 'facts' list in JSON output."
+
+    parsed: list[ExtractedFact] = []
+    for item in raw_facts:
+        if not isinstance(item, dict):
+            continue
+        cid = str(item.get("criterion_id", "")).strip()
+        if cid not in valid_ids:
+            continue
+        raw_status = str(item.get("status", "not_documented")).strip().lower()
+        status: FactStatus = raw_status if raw_status in valid_statuses else "not_documented"  # type: ignore[assignment]
+        conf_val = _coerce_float(item.get("confidence"))
+        conf = max(0.0, min(1.0, conf_val)) if conf_val is not None else 0.5
+        parsed.append(
+            ExtractedFact(
+                criterion_id=cid,
+                status=status,
+                value=item.get("value"),
+                evidence_span=str(item.get("evidence_span") or ""),
+                confidence=conf,
+                notes=str(item.get("notes") or ""),
+            )
+        )
+    return parsed, None
+
+
+def run_split_extraction(
+    client: MedGemmaClient,
+    checklist: ChecklistSpec,
+    chart_text: str,
+    *,
+    max_tokens: int = 2048,
+    temperature: float = 0.0,
+) -> dict[str, Any]:
+    """Run MedGemma 2 grounded extraction and compute both raw and span-gated verdicts."""
+    prompt = build_extraction_prompt(checklist, chart_text)
+    res = client.chat(
+        messages=[
+            {"role": "system", "content": EXTRACTOR_SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ],
+        temperature=temperature,
+        max_tokens=max_tokens,
+    )
+    facts, parse_error = parse_extracted_facts(res.content, checklist)
+    raw_result = evaluate_checklist(checklist, chart_text, facts, enforce_span_gate=False)
+    gated_result = evaluate_checklist(checklist, chart_text, facts, enforce_span_gate=True)
+
+    return {
+        "parse_error": parse_error,
+        "latency_s": res.latency_s,
+        "prompt_tokens": res.prompt_tokens,
+        "completion_tokens": res.completion_tokens,
+        "finish_reason": res.finish_reason,
+        "raw_response": res.content,
+        "extracted_facts": [f.model_dump() for f in facts],
+        "split_raw": raw_result.model_dump(),
+        "split_span_gated": gated_result.model_dump(),
+    }
+
+
+def run_direct_decision(
+    client: MedGemmaClient,
+    checklist: ChecklistSpec,
+    chart_text: str,
+    *,
+    max_tokens: int = 2048,
+    temperature: float = 0.0,
+) -> dict[str, Any]:
+    """Run direct end-to-end decision baseline against MedGemma 2."""
+    prompt = build_direct_decision_prompt(checklist, chart_text)
+    res = client.chat(
+        messages=[
+            {"role": "system", "content": DIRECT_DECIDER_SYSTEM_PROMPT},
+            {"role": "user", "content": prompt},
+        ],
+        temperature=temperature,
+        max_tokens=max_tokens,
+    )
+    valid_decisions = {
+        "READY",
+        "MISSING_REQUIRED_FACTS",
+        "CRITERIA_NOT_MET",
+        "CLINICIAN_REVIEW",
+    }
+    decision: str = "PARSE_ERROR"
+    confidence: float = 0.5
+    rationale: str = ""
+    parse_error: str | None = None
+
+    try:
+        payload = parse_json_payload(res.content)
+        raw_dec = str(payload.get("decision", "")).strip().upper()
+        if raw_dec in valid_decisions:
+            decision = raw_dec
+        else:
+            parse_error = f"Unexpected decision value: {raw_dec!r}"
+        conf_val = _coerce_float(payload.get("confidence"))
+        if conf_val is not None:
+            confidence = max(0.0, min(1.0, conf_val))
+        rationale = str(payload.get("rationale") or "")
+    except Exception as exc:  # noqa: BLE001
+        parse_error = f"JSON parse error: {exc}"
+
+    return {
+        "decision": decision,
+        "confidence": confidence,
+        "rationale": rationale,
+        "parse_error": parse_error,
+        "latency_s": res.latency_s,
+        "prompt_tokens": res.prompt_tokens,
+        "completion_tokens": res.completion_tokens,
+        "finish_reason": res.finish_reason,
+        "raw_response": res.content,
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(
+        description="Split neuro-symbolic clinical chart extractor + declarative policy checker."
+    )
+    parser.add_argument(
+        "--checklist",
+        default=str(CHECKLISTS_DIR / "prior_auth_lumbar_mri.json"),
+        help="Path to declarative JSON checklist pack.",
+    )
+    parser.add_argument("--chart-file", help="Path to synthetic plain-text chart file.")
+    parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
+    parser.add_argument("--model", default=DEFAULT_MODEL)
+    parser.add_argument("--max-tokens", type=int, default=2048)
+    args = parser.parse_args()
+
+    checklist = load_checklist(args.checklist)
+    if args.chart_file:
+        chart_text = Path(args.chart_file).read_text(encoding="utf-8")
+    else:
+        chart_text = (
+            "SYNTHETIC CLINIC NOTE: 58-year-old adult with 3 months of low back pain radiating "
+            "down the right posterior thigh into the lateral calf with tingling. Completed 8 weeks "
+            "of outpatient physical therapy and scheduled naproxen without meaningful relief. "
+            "Focused lumbar exam: positive right straight-leg raise at 40 degrees, 4+/5 right EHL "
+            "strength, intact bilateral patellar reflexes. Patient explicitly denies saddle "
+            "anesthesia and denies any bowel or bladder incontinence."
+        )
+
+    client = MedGemmaClient(base_url=args.base_url, model=args.model)
+    out = run_split_extraction(client, checklist, chart_text, max_tokens=args.max_tokens)
+    print(json.dumps(out["split_span_gated"], indent=2))
+    return 0 if out["parse_error"] is None else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

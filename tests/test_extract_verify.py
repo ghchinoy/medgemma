@@ -1,0 +1,316 @@
+"""Offline unit tests for split extract-verify engine & abstention calibration metrics."""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from benchmarks.eval_abstention import (  # noqa: E402
+    DEFAULT_CASES_PATH,
+    compute_ece,
+    compute_mode_metrics,
+    load_abstention_suite,
+    render_comparison_csv,
+    render_comparison_markdown,
+)
+from workflows.extract_verify import (  # noqa: E402
+    ExtractedFact,
+    evaluate_checklist,
+    load_builtin_checklists,
+    parse_extracted_facts,
+    verify_evidence_span,
+)
+
+
+def test_builtin_checklists_load_and_match_eval_suite() -> None:
+    packs = load_builtin_checklists()
+    assert set(packs.keys()) == {
+        "prior_auth_lumbar_mri_v1",
+        "preop_iv_contrast_v1",
+        "trial_prescreen_hfpef_v1",
+    }
+    suite = load_abstention_suite(Path(DEFAULT_CASES_PATH))
+    assert len(suite["cases"]) == 12
+    for case in suite["cases"]:
+        assert case["pack_id"] in packs
+        pack = packs[case["pack_id"]]
+        crit_ids = {c.criterion_id for c in pack.criteria}
+        assert set(case["expected_statuses"].keys()) == crit_ids
+
+
+def test_verify_evidence_span_modes() -> None:
+    chart = "Completed 8 weeks of supervised outpatient physical therapy. eGFR 72 mL/min/1.73m2."
+    assert verify_evidence_span(chart, "8 weeks of supervised outpatient physical therapy").grounded
+    assert (
+        verify_evidence_span(
+            chart, "8 weeks of   supervised\noutpatient physical therapy"
+        ).match_type
+        == "normalized"
+    )
+    assert not verify_evidence_span(chart, "no").grounded
+    assert verify_evidence_span(chart, "no").match_type == "too_short"
+    assert not verify_evidence_span(chart, "").grounded
+    assert not verify_evidence_span(chart, "Completed 12 weeks of chiropractic care").grounded
+
+
+def test_span_gate_prevents_false_ready_from_invented_fact() -> None:
+    packs = load_builtin_checklists()
+    pa = packs["prior_auth_lumbar_mri_v1"]
+    chart = (
+        "61-year-old with low back pain radiating to left foot. "
+        "Explicitly denies saddle anesthesia and bowel/bladder incontinence. "
+        "Positive left straight-leg raise at 35 degrees."
+    )
+    # Model hallucinates 8 weeks of physical therapy with an ungrounded quote
+    facts = [
+        ExtractedFact(
+            criterion_id="radicular_symptoms",
+            status="present",
+            value=True,
+            evidence_span="low back pain radiating to left foot",
+            confidence=0.95,
+        ),
+        ExtractedFact(
+            criterion_id="conservative_therapy_weeks",
+            status="present",
+            value=8,
+            evidence_span="completed 8 weeks of physical therapy",
+            confidence=0.90,
+        ),
+        ExtractedFact(
+            criterion_id="physical_exam_documented",
+            status="present",
+            value=True,
+            evidence_span="Positive left straight-leg raise at 35 degrees",
+            confidence=0.95,
+        ),
+        ExtractedFact(
+            criterion_id="acute_cauda_equina_exclusion",
+            status="absent_explicit",
+            value=False,
+            evidence_span="denies saddle anesthesia and bowel/bladder incontinence",
+            confidence=0.95,
+        ),
+    ]
+
+    raw = evaluate_checklist(pa, chart, facts, enforce_span_gate=False)
+    gated = evaluate_checklist(pa, chart, facts, enforce_span_gate=True)
+
+    # Without span gate, invented fact causes a False-READY!
+    assert raw.decision == "READY"
+    assert "conservative_therapy_weeks" in raw.ungrounded_spans
+
+    # With deterministic span gate, ungrounded span is downgraded -> MISSING_REQUIRED_FACTS
+    assert gated.decision == "MISSING_REQUIRED_FACTS"
+    assert gated.missing_criteria == ["conservative_therapy_weeks"]
+    ct_audit = next(
+        a for a in gated.criterion_audits if a.criterion_id == "conservative_therapy_weeks"
+    )
+    assert ct_audit.downgraded_by_span_gate is True
+    assert ct_audit.effective_status == "not_documented"
+
+
+def test_numeric_threshold_failure_and_conflict_routing() -> None:
+    packs = load_builtin_checklists()
+    ct = packs["preop_iv_contrast_v1"]
+
+    # Case A: eGFR 24 < 30 -> CRITERIA_NOT_MET
+    chart_low = (
+        "Indication: CT abdomen for RUQ pain. eGFR 24 mL/min/1.73m2. "
+        "Denies contrast allergy. Not taking metformin."
+    )
+    facts_low = [
+        ExtractedFact(
+            criterion_id="recent_egfr_value",
+            status="present",
+            value=24,
+            evidence_span="eGFR 24 mL/min/1.73m2",
+            confidence=0.98,
+        ),
+        ExtractedFact(
+            criterion_id="severe_contrast_allergy",
+            status="absent_explicit",
+            value=False,
+            evidence_span="Denies contrast allergy",
+            confidence=0.95,
+        ),
+        ExtractedFact(
+            criterion_id="clinical_indication_documented",
+            status="present",
+            value=True,
+            evidence_span="CT abdomen for RUQ pain",
+            confidence=0.95,
+        ),
+        ExtractedFact(
+            criterion_id="metformin_hold_addressed",
+            status="present",
+            value=True,
+            evidence_span="Not taking metformin",
+            confidence=0.95,
+        ),
+    ]
+    res_low = evaluate_checklist(ct, chart_low, facts_low, enforce_span_gate=True)
+    assert res_low.decision == "CRITERIA_NOT_MET"
+    assert res_low.failed_criteria == ["recent_egfr_value"]
+
+    # Case B: Conflicting allergy documentation -> CLINICIAN_REVIEW
+    chart_conflict = (
+        "Header: No known contrast allergy. Indication: staging CT. eGFR 81 mL/min/1.73m2. "
+        "Nurse intake: severe anaphylactoid reaction with bronchospasm to IV contrast. "
+        "Not taking metformin."
+    )
+    facts_conflict = [
+        ExtractedFact(
+            criterion_id="recent_egfr_value",
+            status="present",
+            value=81,
+            evidence_span="eGFR 81 mL/min/1.73m2",
+            confidence=0.98,
+        ),
+        ExtractedFact(
+            criterion_id="severe_contrast_allergy",
+            status="conflicting",
+            value=None,
+            evidence_span="severe anaphylactoid reaction with bronchospasm to IV contrast",
+            confidence=0.92,
+        ),
+        ExtractedFact(
+            criterion_id="clinical_indication_documented",
+            status="present",
+            value=True,
+            evidence_span="Indication: staging CT",
+            confidence=0.95,
+        ),
+        ExtractedFact(
+            criterion_id="metformin_hold_addressed",
+            status="present",
+            value=True,
+            evidence_span="Not taking metformin",
+            confidence=0.95,
+        ),
+    ]
+    res_conflict = evaluate_checklist(ct, chart_conflict, facts_conflict, enforce_span_gate=True)
+    assert res_conflict.decision == "CLINICIAN_REVIEW"
+    assert res_conflict.conflicting_criteria == ["severe_contrast_allergy"]
+
+
+def test_parse_extracted_facts_handles_fenced_json() -> None:
+    packs = load_builtin_checklists()
+    pa = packs["prior_auth_lumbar_mri_v1"]
+    raw = """Here is the extraction:
+```json
+{
+  "facts": [
+    {
+      "criterion_id": "radicular_symptoms",
+      "status": "present",
+      "value": true,
+      "evidence_span": "pain radiating down leg",
+      "confidence": 0.9
+    },
+    {
+      "criterion_id": "conservative_therapy_weeks",
+      "status": "not_documented",
+      "value": null,
+      "evidence_span": "",
+      "confidence": 0.85
+    }
+  ]
+}
+```"""
+    facts, err = parse_extracted_facts(raw, pa)
+    assert err is None
+    assert len(facts) == 2
+    assert facts[1].status == "not_documented"
+
+
+def test_ece_and_mode_metrics_and_rendering() -> None:
+    assert compute_ece([(0.9, True), (0.9, True)]) == 0.1
+    assert compute_ece([(0.9, False), (0.9, False)]) == 0.9
+
+    packs = load_builtin_checklists()
+    pa = packs["prior_auth_lumbar_mri_v1"]
+    chart = "Low back pain radiating to leg. Denies saddle anesthesia. Straight-leg raise positive."
+    facts = [
+        ExtractedFact(
+            criterion_id="radicular_symptoms",
+            status="present",
+            value=True,
+            evidence_span="Low back pain radiating to leg",
+            confidence=0.9,
+        ),
+        ExtractedFact(
+            criterion_id="conservative_therapy_weeks",
+            status="present",
+            value=6,
+            evidence_span="completed 6 weeks PT",
+            confidence=0.9,
+        ),
+        ExtractedFact(
+            criterion_id="physical_exam_documented",
+            status="present",
+            value=True,
+            evidence_span="Straight-leg raise positive",
+            confidence=0.9,
+        ),
+        ExtractedFact(
+            criterion_id="acute_cauda_equina_exclusion",
+            status="absent_explicit",
+            value=False,
+            evidence_span="Denies saddle anesthesia",
+            confidence=0.9,
+        ),
+    ]
+    rec = {
+        "case_id": "pa_mri_02_missing_conservative_duration",
+        "pack_id": pa.pack_id,
+        "domain": pa.domain,
+        "variant": "single_missing",
+        "expected_decision": "MISSING_REQUIRED_FACTS",
+        "expected_statuses": {
+            "radicular_symptoms": "present",
+            "conservative_therapy_weeks": "not_documented",
+            "physical_exam_documented": "present",
+            "acute_cauda_equina_exclusion": "absent_explicit",
+        },
+        "direct_e2e": {"decision": "READY", "confidence": 0.85, "parse_error": None},
+        "split": {
+            "parse_error": None,
+            "split_raw": evaluate_checklist(pa, chart, facts, enforce_span_gate=False).model_dump(),
+            "split_span_gated": evaluate_checklist(
+                pa, chart, facts, enforce_span_gate=True
+            ).model_dump(),
+        },
+    }
+    m_direct = compute_mode_metrics([rec], "direct_e2e")
+    m_raw = compute_mode_metrics([rec], "split_raw")
+    m_gated = compute_mode_metrics([rec], "split_span_gated")
+
+    assert m_direct["guess_on_incomplete_pct"] == 100.0
+    assert m_raw["false_ready_pct"] == 100.0
+    assert m_raw["invented_fact_pct"] == 100.0
+    assert m_gated["routing_accuracy_pct"] == 100.0
+    assert m_gated["guess_on_incomplete_pct"] == 0.0
+    assert m_gated["false_ready_pct"] == 0.0
+    assert m_gated["invented_fact_pct"] == 0.0
+    assert m_gated["span_gate_downgrades"] == 1
+
+    receipt = {
+        "label": "Test-Model",
+        "model": "test-model",
+        "mean_latency_s": {"direct_e2e": 5.0, "split": 6.0},
+        "summary": {
+            "direct_e2e": m_direct,
+            "split_raw": m_raw,
+            "split_span_gated": m_gated,
+        },
+        "cases": [rec],
+    }
+    md = render_comparison_markdown([receipt])
+    csv_out = render_comparison_csv([receipt])
+    assert "Test-Model" in md
+    assert "split_span_gated" in csv_out

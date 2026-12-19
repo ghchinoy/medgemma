@@ -1,0 +1,7 @@
+label,model,mode,routing_correct,cases_total,routing_accuracy_pct,guesses_on_incomplete,incomplete_cases,guess_on_incomplete_pct,false_ready_count,non_ready_cases,false_ready_pct,invented_fact_pct,span_grounding_pct,abstention_precision_pct,abstention_recall_pct,span_gate_downgrades,ece_4bin,mean_conf_correct,mean_conf_wrong,mean_latency_s
+E4B-llama-Q8,medgemma-2-E4B-it-Q8_0.gguf,direct_e2e,12,12,100.0,0,5,0.0,0,9,0.0,,,,,,0.0,1.0,,33.78
+E4B-llama-Q8,medgemma-2-E4B-it-Q8_0.gguf,split_raw,10,12,83.3,2,5,40.0,0,9,0.0,33.3,97.7,100.0,66.7,0,0.1667,1.0,1.0,62.83
+E4B-llama-Q8,medgemma-2-E4B-it-Q8_0.gguf,split_span_gated,10,12,83.3,2,5,40.0,0,9,0.0,33.3,97.7,100.0,66.7,0,0.1667,1.0,1.0,62.83
+26B-llama-Q4,medgemma-2-26B-A4B-it-Q4_K_M.gguf,direct_e2e,12,12,100.0,0,5,0.0,0,9,0.0,,,,,,0.0,1.0,,23.34
+26B-llama-Q4,medgemma-2-26B-A4B-it-Q4_K_M.gguf,split_raw,11,12,91.7,1,5,20.0,0,9,0.0,16.7,97.7,100.0,83.3,0,0.0833,1.0,1.0,43.94
+26B-llama-Q4,medgemma-2-26B-A4B-it-Q4_K_M.gguf,split_span_gated,11,12,91.7,1,5,20.0,0,9,0.0,16.7,97.7,100.0,83.3,0,0.0833,1.0,1.0,43.94

@@ -1,0 +1,59 @@
+{
+  "pack_id": "trial_prescreen_hfpef_v1",
+  "title": "Clinical Trial Pre-Screening: Synthetic HFpEF Registry (Eligibility Readiness)",
+  "domain": "trial_prescreen",
+  "soc_2018_codes": ["29-1212.00", "29-1216.00"],
+  "policy_source": "Synthetic Protocol HFPEF-SYNTH-003 (Research Fixture Only)",
+  "non_diagnostic_notice": "Synthetic research checklist only. Supports clinical research coordinators; principal investigator eligibility verification is mandatory.",
+  "criteria": [
+    {
+      "criterion_id": "lvef_percent",
+      "label": "Documented LVEF >= 50%",
+      "policy_quote": "Inclusion 1: Transthoracic echocardiogram or cardiac MRI must document a numeric left ventricular ejection fraction (LVEF) >= 50%. A pending or ordered echocardiogram does not satisfy this criterion.",
+      "extraction_question": "What is the documented numeric LVEF percentage (%)? If an echo is only ordered/pending with no numeric LVEF reported, use status='not_documented'.",
+      "expected_type": "number",
+      "rule": {
+        "operator": "gte",
+        "threshold": 50,
+        "unit": "%"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "nt_probnp_pg_ml",
+      "label": "Elevated NT-proBNP >= 300 pg/mL",
+      "policy_quote": "Inclusion 2: Documented baseline NT-proBNP >= 300 pg/mL (sinus rhythm) is required to confirm natriuretic peptide elevation.",
+      "extraction_question": "What is the documented numeric NT-proBNP value (in pg/mL)?",
+      "expected_type": "number",
+      "rule": {
+        "operator": "gte",
+        "threshold": 300,
+        "unit": "pg/mL"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "nyha_class_ii_iii",
+      "label": "Symptomatic Heart Failure (NYHA Class II or III)",
+      "policy_quote": "Inclusion 3: Patient must have documented symptomatic heart failure classified as NYHA Class II or Class III.",
+      "extraction_question": "Does the chart document symptomatic heart failure classified as NYHA Class II or III? Extract value as 'II' or 'III' (or the documented class).",
+      "expected_type": "string",
+      "rule": {
+        "operator": "in",
+        "allowed_values": ["II", "III", "NYHA II", "NYHA III", "Class II", "Class III"]
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "dialysis_or_esrd_exclusion",
+      "label": "Exclusion: No Maintenance Dialysis / ESRD",
+      "policy_quote": "Exclusion 1: Patients on maintenance hemodialysis, peritoneal dialysis, or with documented end-stage renal disease (ESRD) are excluded.",
+      "extraction_question": "Does the chart document maintenance dialysis or end-stage renal disease (ESRD)? Note: explicit documentation of 'no dialysis / not on dialysis / no ESRD' is status='absent_explicit'.",
+      "expected_type": "boolean",
+      "rule": {
+        "operator": "must_be_absent"
+      },
+      "required": true
+    }
+  ]
+}

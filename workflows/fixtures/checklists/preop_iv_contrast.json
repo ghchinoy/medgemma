@@ -1,0 +1,56 @@
+{
+  "pack_id": "preop_iv_contrast_v1",
+  "title": "Pre-Procedural Clearance: IV Iodinated Contrast CT (Synthetic Institutional Checklist)",
+  "domain": "preop_clearance",
+  "soc_2018_codes": ["29-1224.00", "29-1214.00", "29-1216.00"],
+  "policy_source": "Synthetic Institutional Contrast Safety Protocol P-SYNTH-002 (Research Fixture Only)",
+  "non_diagnostic_notice": "Synthetic research checklist only. Independent radiology/clinician verification is mandatory prior to contrast administration.",
+  "criteria": [
+    {
+      "criterion_id": "recent_egfr_value",
+      "label": "Recent eGFR >= 30 mL/min/1.73m2",
+      "policy_quote": "Clause 1.1: A serum eGFR >= 30 mL/min/1.73m2 documented within the last 30 days is required for standard-protocol IV iodinated contrast without nephrology pre-clearance.",
+      "extraction_question": "What is the patient's most recent documented eGFR numeric value (in mL/min/1.73m2)?",
+      "expected_type": "number",
+      "rule": {
+        "operator": "gte",
+        "threshold": 30,
+        "unit": "mL/min/1.73m2"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "severe_contrast_allergy",
+      "label": "Exclusion: No Prior Severe Iodinated Contrast Reaction",
+      "policy_quote": "Clause 1.2: Patients must have documented absence of a prior severe anaphylactoid reaction (bronchospasm, laryngeal edema, anaphylaxis, hypotension) to IV iodinated contrast.",
+      "extraction_question": "Does the chart document a prior severe anaphylactoid reaction to IV iodinated contrast? Note: explicit statement of no contrast allergies is status='absent_explicit'; contradictory statements in the same chart must be status='conflicting'.",
+      "expected_type": "boolean",
+      "rule": {
+        "operator": "must_be_absent"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "clinical_indication_documented",
+      "label": "Documented Clinical Indication for Contrast Study",
+      "policy_quote": "Clause 1.3: Ordering chart must explicitly document the clinical indication justifying IV contrast enhancement.",
+      "extraction_question": "Does the chart explicitly document the clinical indication for ordering the IV contrast CT?",
+      "expected_type": "boolean",
+      "rule": {
+        "operator": "must_be_present"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "metformin_hold_addressed",
+      "label": "Metformin Medication Review / Hold Plan Documented",
+      "policy_quote": "Clause 1.4: Chart must explicitly document either that the patient is not taking metformin or a post-contrast metformin review/hold plan.",
+      "extraction_question": "Does the chart explicitly document metformin status (not taking metformin) OR a documented metformin hold/review plan?",
+      "expected_type": "boolean",
+      "rule": {
+        "operator": "must_be_present"
+      },
+      "required": true
+    }
+  ]
+}

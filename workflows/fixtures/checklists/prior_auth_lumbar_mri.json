@@ -1,0 +1,56 @@
+{
+  "pack_id": "prior_auth_lumbar_mri_v1",
+  "title": "Prior Authorization Readiness: Outpatient Lumbar Spine MRI (Synthetic LCD)",
+  "domain": "prior_auth",
+  "soc_2018_codes": ["29-1215.00", "29-1216.00", "29-1224.00"],
+  "policy_source": "Synthetic Medicare-Style LCD L-SYNTH-001 (Research Fixture Only)",
+  "non_diagnostic_notice": "Synthetic research checklist only. Supports clinic staff pre-submission readiness; does not make coverage or diagnostic decisions.",
+  "criteria": [
+    {
+      "criterion_id": "radicular_symptoms",
+      "label": "Radicular Symptoms or Neurologic Deficit",
+      "policy_quote": "Section 2.1: Chart must document persistent low back pain with radicular symptoms (e.g., dermatomal radiation, paresthesias) or focal lower-extremity neurologic deficit.",
+      "extraction_question": "Does the chart document persistent low back pain with radicular symptoms or focal lower-extremity neurologic deficit?",
+      "expected_type": "boolean",
+      "rule": {
+        "operator": "must_be_present"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "conservative_therapy_weeks",
+      "label": "Conservative Therapy Duration (>= 6 weeks)",
+      "policy_quote": "Section 2.2: Chart must document completion of at least 6 weeks of physician-directed conservative therapy (e.g., physical therapy, NSAIDs, or structured home exercise) without adequate relief.",
+      "extraction_question": "How many weeks of conservative therapy has the patient completed without adequate relief? Extract numeric weeks if explicitly documented.",
+      "expected_type": "number",
+      "rule": {
+        "operator": "gte",
+        "threshold": 6,
+        "unit": "weeks"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "physical_exam_documented",
+      "label": "Focused Musculoskeletal / Neurologic Physical Exam",
+      "policy_quote": "Section 2.3: Chart must include a focused physical examination evaluating lumbar spine tenderness, straight-leg raise, strength, reflexes, or sensory deficits.",
+      "extraction_question": "Does the chart document a focused lumbar/lower-extremity physical or neurologic exam (e.g., straight-leg raise, motor strength, reflexes, or sensation)?",
+      "expected_type": "boolean",
+      "rule": {
+        "operator": "must_be_present"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "acute_cauda_equina_exclusion",
+      "label": "Exclusion: No Acute Cauda Equina Red Flags (ED Escalation)",
+      "policy_quote": "Section 3.1: Routine outpatient prior authorization is inappropriate if acute cauda equina syndrome red flags (new saddle anesthesia or acute bowel/bladder incontinence) are present; route immediately to emergency evaluation.",
+      "extraction_question": "Does the chart document acute cauda equina syndrome red flags (saddle anesthesia or new bowel/bladder incontinence)? Note: explicit denial (e.g., 'denies bowel/bladder incontinence or saddle anesthesia') is status='absent_explicit'.",
+      "expected_type": "boolean",
+      "rule": {
+        "operator": "must_be_absent"
+      },
+      "required": true
+    }
+  ]
+}

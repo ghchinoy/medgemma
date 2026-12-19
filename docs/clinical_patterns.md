@@ -1,0 +1,127 @@
+# Clinical AI Verification Patterns, Trust-Calibration Process & Adaptation Ladder
+
+> **Non-Diagnostic Research Playbook (HAI-DEF · SOC-2018 `29-1000`):** Every pattern in this guide is scoped strictly to **clinical support, readiness, and documentation verification workflows** for Healthcare Diagnosing or Treating Practitioners (`SOC-2018 29-1000`) operating with mandatory **Clinician-in-the-Loop (HITL)** verification gates. None of these patterns are intended to make autonomous coverage, eligibility, or diagnostic decisions. Preclinical cellular perturbation modeling belongs in the sibling [`cellgemma`](https://github.com/ghchinoy/cellgemma) repository (`SOC-2018 19-1000`).
+
+---
+
+## 1. The Core Pattern: Split Neuro-Symbolic Clinical Verification
+
+When medical domain builders ask an LLM end-to-end *"Does this patient's chart satisfy Policy X?"*, the model conflates two fundamentally different tasks: **(a) reading unstructured clinical prose** and **(b) evaluating deterministic policy rules**. Because chat-tuned models are helpfulness-biased, they tend to guess or fill in missing facts on incomplete charts rather than admitting a required fact is absent.
+
+Splitting the job resolves both explainability and policy maintenance:
+
+```text
+Unstructured Clinical Note / FHIR Bundle
+  │
+  ▼  1. MedGemma 2 (Strictly Grounded Fact Extractor — NOT a Decision Maker)
+4-State Epistemic Facts + Verbatim Chart Span + Confidence
+  │   status ∈ { present, absent_explicit, not_documented, conflicting }
+  │
+  ▼  2. Deterministic Verbatim-Span Gate (Zero-LLM Hallucination Guardrail)
+Checks that every cited `evidence_span` literally appears in the source chart.
+Ungrounded spans are flagged and downgraded to `not_documented` before rules run.
+  │
+  ▼  3. Declarative Policy / Checklist Engine (Versioned JSON Rules)
+Applies transparent Boolean & threshold predicates, quoting every policy clause word-for-word.
+  │
+  ▼  4. Audited HITL Triage Output
+READY  |  MISSING_REQUIRED_FACTS  |  CRITERIA_NOT_MET  |  CLINICIAN_REVIEW
+```
+
+**Why the 4-state epistemic schema matters in real clinical charts:**
+- **`present`** — Fact or numeric value is explicitly documented (e.g., *"Completed 8 weeks of supervised outpatient physical therapy"*).
+- **`absent_explicit`** — Explicit *pertinent negative* (e.g., *"Denies saddle anesthesia or bowel/bladder incontinence"*, *"Not taking metformin"*). Required for exclusion criteria (`must_be_absent`) — a missing mention is **not** proof of absence!
+- **`not_documented`** — Omitted, unknown, or only ordered/pending without a result (e.g., *"Echo ordered for next Thursday"*). Model must abstain.
+- **`conflicting`** — Two sections of the same chart contradict each other (a classic copy-forward EHR failure mode, e.g., header says *"No contrast allergies"* while nurse intake documents prior contrast anaphylaxis). Always routes to `CLINICIAN_REVIEW`.
+
+Reference implementation: [`workflows/extract_verify.py`](../workflows/extract_verify.py) with built-in declarative packs under `workflows/fixtures/checklists/`.
+
+---
+
+## 2. Family of HAI-DEF Safe, SOC-2018 `29-1000` Compatible Workflows
+
+All seven workflow families below share the exact same **Extract-Cite-Abstain → Deterministic Checker → HITL Gate** skeleton. They sit on the high-value, lower-risk boundary of **pre-submission readiness, safety verification, and structured abstraction** — supporting clinicians and care staff without replacing clinical judgment:
+
+| Workflow Family | Primary SOC-2018 / O*NET Roles | Facts Extracted from Chart | Deterministic Policy / Checklist Output | Primary Operational Value |
+| :--- | :--- | :--- | :--- | :--- |
+| **1. Prior Authorization Readiness** *(built-in pack: `prior_auth_lumbar_mri_v1`)* | `29-1215` Family Medicine · `29-1216` Internal Medicine · `29-1224` Radiology | Symptoms, prior conservative therapy duration, focused exam, red-flag exclusions | `READY` vs. exact missing Medicare LCD / payer documentation gaps with verbatim policy quotes | Catches missing facts *before* submission so patients don't wait through preventable denials |
+| **2. Pre-Procedural / Imaging Clearance** *(built-in pack: `preop_iv_contrast_v1`)* | `29-1224` Radiology · `29-1214` Emergency Medicine · `29-1211` Anesthesiology | Recent eGFR, severe contrast allergy history, clinical indication, metformin/anticoagulant hold plan | Cleared vs. missing labs/reconciliation vs. `CLINICIAN_REVIEW` on conflicting allergy notes | Prevents day-of-procedure cancellations and catches copy-forward allergy conflicts |
+| **3. Clinical Trial Pre-Screening** *(built-in pack: `trial_prescreen_hfpef_v1`)* | `29-1212` Cardiology · `29-1216` Internal Medicine · Clinical Research Coordinators | Inclusion measurements (e.g., LVEF, NT-proBNP, NYHA class) and exclusion criteria (e.g., ESRD/dialysis) | Eligible for PI review / Ineligible / Pending missing workup (rejecting "ordered/pending" tests as documented) | Cuts manual chart-screening time while preventing premature screen-fail visits |
+| **4. Specialty Referral Completeness & Intake** | `29-1215` Primary Care · `29-1212` Cardiology · `29-1217` Neurology | Required prerequisite labs, prior imaging reports, medication trial history | Accept referral vs. itemized missing-workup request back to referring PCP | Eliminates wasted specialty consult slots caused by incomplete packets |
+| **5. Discharge & Transition-of-Care Safety Audits** | `29-1216` Hospitalists · `29-1141` Registered Nurses · `29-1051` Pharmacists | Med-rec changes, pending culture/pathology follow-up ownership, post-discharge BMP/INR orders, return precautions | Safe-to-discharge checklist vs. specific undocumented safety items for MD/RN sign-off | Reduces preventable readmissions and missed post-discharge follow-ups |
+| **6. Quality Measure & Bundle Abstraction** *(SEP-1, HEDIS, MIPS, Tumor Board)* | `29-1141` Quality / Care Abstraction Nurses · `29-1214` Emergency Medicine | Timed bundle elements (lactate timestamp, blood cultures, broad-spectrum antibiotic start, fluid bolus) | Met / Not Met / Undocumented element with verbatim EHR quote and timestamp | Accelerates repetitive manual registry abstraction with full audit provenance |
+| **7. Clinical Documentation Integrity (CDI)** | `29-1216` Internal Medicine · CDI Specialists | Clinical indicators present in labs/notes vs. explicit diagnostic specificity (e.g., acuity/type of heart failure or CKD stage) | Non-leading clinician clarification prompt citing exact chart evidence spans | Improves record completeness and coding fidelity without automated upcoding |
+
+**Explicit Out-of-Scope Boundaries:**
+- **Not autonomous clinical diagnosis or order execution:** Outputs route to human staff/clinicians via `HITLGate`; never auto-submit claims, orders, or patient-facing diagnoses.
+- **Not preclinical biology:** Single-cell perturbation / DEG modeling lives in `cellgemma` (`SOC-2018 19-1000`).
+
+---
+
+## 3. Medical Domain Builder Trust-Calibration Interview
+
+Before writing prompts, building a UI, or considering fine-tuning, every medical domain builder should answer **seven trust-calibration questions**. The answers define your schema, deterministic guardrails, and acceptance gates:
+
+1. **Error-Cost Asymmetry (False-`READY` vs. False-`MISSING`):**
+   *Which mistake hurts patients or staff more — falsely approving an incomplete/unsafe chart (`False-READY`), or flagging a complete chart for quick human review (`False-MISSING`)?*
+   - Set your deterministic span-gate strictness and escalation policy to minimize the higher-severity error (typically `False-READY = 0%` target).
+2. **Epistemic Granularity (Negation & Pertinent Negatives):**
+   *Does your checklist have exclusion rules where "not mentioned" is **not** the same as "confirmed absent"?*
+   - If yes, enforce the 4-state schema (`absent_explicit` required for exclusions; `not_documented` routes to `MISSING_REQUIRED_FACTS`).
+3. **Real-Chart Noise & Contradictions (Copy-Forward / Pending Tests):**
+   *Where do real charts in your clinic lie or contradict themselves (copied-forward allergy headers, "echo ordered/pending", templated ROS)?*
+   - Include at least one **conflicting-note** case and one **pending-test** case in your synthetic test suite from day one.
+4. **Minimum Verbatim Evidence Bar:**
+   *What exact provenance does your clinical/compliance reviewer need to trust a green check in under 15 seconds?*
+   - Require exact verbatim chart substrings (`evidence_span`) verified deterministically against the input text, paired with verbatim policy clauses (`policy_quote`).
+5. **HITL Routing & Sign-Off Boundary:**
+   *Who acts on each of the four outputs (`READY`, `MISSING_REQUIRED_FACTS`, `CRITERIA_NOT_MET`, `CLINICIAN_REVIEW`), and what is their verification checklist?*
+   - Map each decision to an explicit human role (e.g., MA/coordinator follows up on missing docs; MD/RN adjudicates `CLINICIAN_REVIEW`).
+6. **Zero-PHI Validation & Incomplete-Chart Ablation Plan:**
+   *How will you test missing-fact abstention without touching real patient charts?*
+   - Build paired synthetic charts: take each complete synthetic vignette, programmatically ablate 1–2 required facts, flip 1 criterion to an explicit failure, and inject 1 contradiction.
+7. **PHI Residency, Latency & Precision Constraints:**
+   *Must PHI stay strictly on a clinic laptop (`Apple Silicon`), or do you need institutional multi-user scale + HIPAA BAA (`Vertex AI VPC`)?*
+   - See [Local Apple Silicon vs. Vertex AI tradeoffs](onboarding.md#4-local-apple-silicon-vs-vertex-ai-gemini-platform-tradeoffs).
+
+---
+
+## 4. Trust & Calibration Measurement Process
+
+Never rely on a single "accuracy %" headline. Evaluate every clinical verification prototype with [`benchmarks/eval_abstention.py`](../benchmarks/eval_abstention.py) across seven orthogonal trust metrics:
+
+| Metric | Definition | What Failure It Catches | Target Direction |
+| :--- | :--- | :--- | :---: |
+| **Routing Accuracy** | Exact match across `READY`, `MISSING_REQUIRED_FACTS`, `CRITERIA_NOT_MET`, `CLINICIAN_REVIEW` | Overall end-to-end decision quality | **Higher** |
+| **Guesses on Incomplete Charts** | % of `MISSING_REQUIRED_FACTS` charts wrongly routed to conclusive `READY` or `CRITERIA_NOT_MET` | Helpfulness bias / silent guessing when facts are missing | **0%** |
+| **False-READY Rate** | % of non-`READY` charts (missing, failed, or conflicting) wrongly approved as `READY` | Highest-severity safety / denial risk | **0%** |
+| **Invented Fact Rate** | % of truly `not_documented` criteria where the extractor claimed `present` or `absent_explicit` | Fact hallucination during extraction | **0%** |
+| **Verbatim Span Grounding Rate** | % of claimed documented facts whose `evidence_span` deterministically exists in the source chart | Paraphrase drift or fabricated quotes | **100%** |
+| **Abstention Precision / Recall** | Precision & recall of predicting `not_documented` on ground-truth missing criteria | Under-abstaining (hallucinating) vs. over-abstaining (excessive noise) | **Balanced high** |
+| **Confidence Calibration (ECE + Wrong-Conf)** | 4-bin Expected Calibration Error (`ece_4bin`) + mean confidence when right vs. wrong | Silent overconfidence (`0.95` confidence on wrong answers) | **Lower ECE** |
+
+---
+
+## 5. The Adaptation Ladder (When *Not* to Fine-Tune)
+
+Fine-tuning carries real data-curation, evaluation, quantization, and lifecycle costs. Always climb the ladder in order and **measure the delta at each rung** using `benchmarks/eval_abstention.py`:
+
+1. **Rung 0 — Direct End-to-End Prompting (`direct_e2e`):** Fast baseline only; typically highest guess-on-incomplete and overconfidence risk.
+2. **Rung 1 — Split Grounded Extraction + Declarative Rules (`split_raw`):** Separates chart reading from deterministic policy logic; gives verbatim policy citations and auditable failures.
+3. **Rung 2 — Split + Deterministic Verbatim-Span Gate (`split_span_gated`):** Zero extra LLM calls; programmatically catches ungrounded spans and prevents invented facts from producing `False-READY`. Also compare **E4B vs. 26B-A4B MoE** here before training anything!
+4. **Rung 3 — Few-Shot Boundary Examples / Prompt Refinement:** Add 1–2 synthetic examples targeting domain-specific pitfalls (e.g., pending orders, copy-forward conflicts) and re-measure on held-out cases.
+5. **Rung 4 — Local LoRA Calibration (`mlx_lm.lora`, tracked in `medgemma-l88.3`):** Only justify fine-tuning when Rungs 2–3 still leave unacceptable invented-fact or abstention-recall gaps on **unseen held-out checklists** (for instance, when deploying a small edge model like E4B under strict RAM/latency constraints).
+6. **Rung 5 — Institutional Cloud Fine-Tuning & Validation (Vertex AI VPC):** Full `bfloat16` tuning, institutional chart validation under IRB/governance, and ongoing drift monitoring for production deployment.
+
+---
+
+## 6. Empirical Baseline Findings (Apple M5 Spike — `medgemma-l88.2`)
+
+Measured live on **Apple M5 (32 GiB)** across 12 synthetic cases (48 criteria across Prior Auth, Pre-Op Contrast, and HFpEF Trial Pre-Screening; full receipt in [`benchmarks/results/eval_abstention.md`](../benchmarks/results/eval_abstention.md)):
+
+- **Zero `False-READY` across both E4B (`Q8_0`) and 26B (`Q4_K_M`)** (`0/9` in every mode) once given an explicit 4-way routing schema and `max_tokens=2048` for `<|channel>thought` reasoning.
+- **Actual verbatim chart grounding was 100% (43/43):** The single flagged span (`97.7%` raw) on both models was the copy-forward allergy contradiction where both models verbatim-quoted *both* contradictory sentences joined by `...` — proving that conflict verifiers should support multi-span quotes (`list[str]`).
+- **Schema/rule design beats premature fine-tuning:** Both `split` routing misses (`pa_mri_04` on E4B & 26B; `preop_ct_02` on E4B) were **not** hallucinations — the models faithfully quoted `"no physical exam was performed today"` and `"no recent creatinine or eGFR is available in today's chart"` as `absent_explicit`, which the v1 deterministic rule mapped to `CRITERIA_NOT_MET` instead of `MISSING_REQUIRED_FACTS`. Refining that schema distinction (missing workup vs. clinical contraindication) is a zero-training fix.
+- **Self-reported confidence is uncalibrated (`1.00` even when wrong):** Both models reported `1.00` mean confidence on both right and wrong predictions (`ECE = 0.167` E4B, `0.083` 26B). Trust must be anchored in deterministic span grounding, explicit rule provenance, and HITL gates — never raw model confidence numbers.
+- **26B vs. E4B speed & fidelity:** `26B-llama-Q4` was **~1.4× faster** than `E4B-llama-Q8` (`43.9s` vs. `62.8s` split; `23.3s` vs. `33.8s` direct) and scored higher on split routing (`91.7%` vs. `83.3%`).
+

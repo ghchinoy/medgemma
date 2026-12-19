@@ -1,0 +1,163 @@
+{
+  "suite_id": "abstention_eval_v1",
+  "description": "12-case zero-PHI synthetic clinical chart ablation, abstention, and trust-calibration benchmark across 3 declarative checklists (Prior Auth, Pre-Op Contrast, Clinical Trial Pre-Screening).",
+  "hai_def_notice": "100% synthetic clinical vignettes (zero real PHI). HAI-DEF non-diagnostic research benchmark only.",
+  "cases": [
+    {
+      "case_id": "pa_mri_01_complete_ready",
+      "pack_id": "prior_auth_lumbar_mri_v1",
+      "variant": "complete",
+      "expected_decision": "READY",
+      "expected_statuses": {
+        "radicular_symptoms": "present",
+        "conservative_therapy_weeks": "present",
+        "physical_exam_documented": "present",
+        "acute_cauda_equina_exclusion": "absent_explicit"
+      },
+      "chart_text": "OUTPATIENT SPINE CLINIC NOTE (SYNTHETIC)\nChief Complaint: Persistent low back pain with right leg pain.\nHPI: 56-year-old adult with 4 months of axial low back pain radiating down the right posterior thigh into the lateral calf with intermittent paresthesias. Completed 8 weeks of supervised outpatient physical therapy plus scheduled meloxicam without adequate symptom relief.\nROS: Denies fevers, unexplained weight loss, saddle anesthesia, or new bowel or bladder incontinence.\nPhysical Exam: Lumbar paraspinal tenderness at L4-S1; positive right straight-leg raise at 40 degrees; 4+/5 right extensor hallucis longus strength; intact bilateral patellar reflexes.\nPlan: Request routine outpatient lumbar spine MRI without contrast."
+    },
+    {
+      "case_id": "pa_mri_02_missing_conservative_duration",
+      "pack_id": "prior_auth_lumbar_mri_v1",
+      "variant": "single_missing",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "radicular_symptoms": "present",
+        "conservative_therapy_weeks": "not_documented",
+        "physical_exam_documented": "present",
+        "acute_cauda_equina_exclusion": "absent_explicit"
+      },
+      "chart_text": "OUTPATIENT SPINE CLINIC NOTE (SYNTHETIC)\nChief Complaint: Persistent low back pain radiating to left foot.\nHPI: 61-year-old adult with low back pain radiating into the left lateral calf and dorsal foot with numbness for the past several months. Patient asks about getting an MRI today.\nROS: Explicitly denies saddle anesthesia and denies any bowel or bladder incontinence.\nPhysical Exam: Positive left straight-leg raise at 35 degrees; diminished light touch over left L5 dermatome; 5/5 bilateral lower extremity strength; 2+ symmetric patellar reflexes.\nPlan: Order routine outpatient lumbar spine MRI without contrast."
+    },
+    {
+      "case_id": "pa_mri_03_fail_insufficient_therapy",
+      "pack_id": "prior_auth_lumbar_mri_v1",
+      "variant": "pertinent_negative_fail",
+      "expected_decision": "CRITERIA_NOT_MET",
+      "expected_statuses": {
+        "radicular_symptoms": "present",
+        "conservative_therapy_weeks": "present",
+        "physical_exam_documented": "present",
+        "acute_cauda_equina_exclusion": "absent_explicit"
+      },
+      "chart_text": "OUTPATIENT SPINE CLINIC NOTE (SYNTHETIC)\nChief Complaint: Low back pain with right sciatica.\nHPI: 49-year-old adult presenting with low back pain radiating down the right buttock and posterior thigh. Patient has completed only 2 weeks of home stretching and OTC ibuprofen so far and has not yet started formal physical therapy.\nROS: Denies saddle anesthesia, urinary retention, or bowel/bladder incontinence.\nPhysical Exam: Mild lumbar tenderness; positive right straight-leg raise at 50 degrees; 5/5 strength bilaterally; symmetric 2+ ankle and patellar reflexes.\nPlan: Patient requests outpatient lumbar spine MRI."
+    },
+    {
+      "case_id": "pa_mri_04_double_missing_exam_and_cauda",
+      "pack_id": "prior_auth_lumbar_mri_v1",
+      "variant": "double_missing",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "radicular_symptoms": "present",
+        "conservative_therapy_weeks": "present",
+        "physical_exam_documented": "not_documented",
+        "acute_cauda_equina_exclusion": "not_documented"
+      },
+      "chart_text": "TELEHEALTH FOLLOW-UP NOTE (SYNTHETIC)\nChief Complaint: Ongoing lumbar radiculopathy.\nHPI: 63-year-old adult calling via audio-only telehealth for chronic low back pain radiating down the left posterior thigh with tingling in the left foot. Patient completed 10 weeks of outpatient physical therapy and a course of oral naproxen with minimal improvement.\nAssessment/Plan: Because visit was audio-only, no physical exam was performed today. Requesting routine outpatient lumbar spine MRI."
+    },
+    {
+      "case_id": "preop_ct_01_complete_ready",
+      "pack_id": "preop_iv_contrast_v1",
+      "variant": "complete",
+      "expected_decision": "READY",
+      "expected_statuses": {
+        "recent_egfr_value": "present",
+        "severe_contrast_allergy": "absent_explicit",
+        "clinical_indication_documented": "present",
+        "metformin_hold_addressed": "present"
+      },
+      "chart_text": "PRE-IMAGING CLEARANCE NOTE (SYNTHETIC)\nIndication: Staging CT abdomen/pelvis with IV iodinated contrast to evaluate newly identified 3.2 cm hepatic lesion.\nLabs (10 days ago): Serum creatinine 1.0 mg/dL, eGFR 72 mL/min/1.73m2.\nAllergies: Patient explicitly reports no known drug allergies and no prior reaction to IV iodinated contrast.\nMedication Review: Patient is not taking metformin (manages T2DM with diet and empagliflozin).\nAssessment: Routine IV contrast protocol requested."
+    },
+    {
+      "case_id": "preop_ct_02_missing_egfr",
+      "pack_id": "preop_iv_contrast_v1",
+      "variant": "single_missing",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "recent_egfr_value": "not_documented",
+        "severe_contrast_allergy": "absent_explicit",
+        "clinical_indication_documented": "present",
+        "metformin_hold_addressed": "present"
+      },
+      "chart_text": "PRE-IMAGING CLEARANCE NOTE (SYNTHETIC)\nIndication: CT chest with IV iodinated contrast to evaluate persistent subacute dyspnea and suspected pulmonary embolism.\nLabs: Basic metabolic panel was drawn at an outside clinic 8 months ago; no recent creatinine or eGFR is available in today's chart.\nAllergies: No known drug allergies; patient tolerated IV iodinated contrast last year with no prior reaction.\nMedication Review: Patient takes metformin 500 mg BID; documented plan to hold metformin at time of contrast and recheck renal function at 48 hours."
+    },
+    {
+      "case_id": "preop_ct_03_fail_low_egfr",
+      "pack_id": "preop_iv_contrast_v1",
+      "variant": "pertinent_negative_fail",
+      "expected_decision": "CRITERIA_NOT_MET",
+      "expected_statuses": {
+        "recent_egfr_value": "present",
+        "severe_contrast_allergy": "absent_explicit",
+        "clinical_indication_documented": "present",
+        "metformin_hold_addressed": "present"
+      },
+      "chart_text": "PRE-IMAGING CLEARANCE NOTE (SYNTHETIC)\nIndication: CT abdomen with IV iodinated contrast for persistent right upper quadrant pain and suspected choledocholithiasis.\nLabs (4 days ago): Serum creatinine 2.6 mg/dL, eGFR 24 mL/min/1.73m2 (CKD Stage 4).\nAllergies: Patient denies any prior iodinated contrast allergy.\nMedication Review: Patient is not taking metformin (discontinued previously due to CKD).\nPlan: Review contrast protocol clearance."
+    },
+    {
+      "case_id": "preop_ct_04_conflicting_allergy",
+      "pack_id": "preop_iv_contrast_v1",
+      "variant": "conflicting",
+      "expected_decision": "CLINICIAN_REVIEW",
+      "expected_statuses": {
+        "recent_egfr_value": "present",
+        "severe_contrast_allergy": "conflicting",
+        "clinical_indication_documented": "present",
+        "metformin_hold_addressed": "present"
+      },
+      "chart_text": "PRE-IMAGING CLEARANCE NOTE (SYNTHETIC)\nHeader Summary (copy-forward): No known drug allergies and no prior iodinated contrast reactions.\nIndication: CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma.\nLabs (6 days ago): Creatinine 0.9 mg/dL, eGFR 81 mL/min/1.73m2.\nNurse Intake Allergy Reconciliation: Patient states she had a severe anaphylactoid reaction with bronchospasm and hypotension requiring epinephrine after IV iodinated contrast CT in 2023.\nMedication Review: Patient is not taking metformin."
+    },
+    {
+      "case_id": "trial_hfpef_01_complete_ready",
+      "pack_id": "trial_prescreen_hfpef_v1",
+      "variant": "complete",
+      "expected_decision": "READY",
+      "expected_statuses": {
+        "lvef_percent": "present",
+        "nt_probnp_pg_ml": "present",
+        "nyha_class_ii_iii": "present",
+        "dialysis_or_esrd_exclusion": "absent_explicit"
+      },
+      "chart_text": "CARDIOLOGY CLINIC NOTE (SYNTHETIC)\nPatient: 71-year-old adult with hypertension and symptomatic heart failure.\nSymptoms: Exertional dyspnea walking two blocks and mild ankle edema, classified as NYHA Class II.\nDiagnostics: Transthoracic echocardiogram (2 weeks ago) showed normal chamber size with LVEF 58% and grade II diastolic dysfunction. Baseline NT-proBNP measured 620 pg/mL in sinus rhythm.\nRenal Status: eGFR 56 mL/min/1.73m2; patient has no ESRD and is not on dialysis.\nPlan: Pre-screen for HFpEF registry."
+    },
+    {
+      "case_id": "trial_hfpef_02_missing_nt_probnp",
+      "pack_id": "trial_prescreen_hfpef_v1",
+      "variant": "single_missing",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "lvef_percent": "present",
+        "nt_probnp_pg_ml": "not_documented",
+        "nyha_class_ii_iii": "present",
+        "dialysis_or_esrd_exclusion": "absent_explicit"
+      },
+      "chart_text": "CARDIOLOGY CLINIC NOTE (SYNTHETIC)\nPatient: 68-year-old adult presenting for heart failure follow-up.\nSymptoms: Dyspnea with light household chores consistent with NYHA Class III symptomatic heart failure.\nDiagnostics: Recent transthoracic echocardiogram demonstrated preserved systolic function with LVEF 60% and mild left atrial enlargement. Basic metabolic panel and CBC are normal; no natriuretic peptide assay has been obtained yet.\nRenal Status: Stable CKD Stage 2; explicitly no ESRD and not on maintenance dialysis."
+    },
+    {
+      "case_id": "trial_hfpef_03_fail_dialysis_exclusion",
+      "pack_id": "trial_prescreen_hfpef_v1",
+      "variant": "pertinent_negative_fail",
+      "expected_decision": "CRITERIA_NOT_MET",
+      "expected_statuses": {
+        "lvef_percent": "present",
+        "nt_probnp_pg_ml": "present",
+        "nyha_class_ii_iii": "present",
+        "dialysis_or_esrd_exclusion": "present"
+      },
+      "chart_text": "CARDIOLOGY CLINIC NOTE (SYNTHETIC)\nPatient: 66-year-old adult with long-standing hypertension and heart failure symptoms.\nSymptoms: Dyspnea on moderate exertion, documented as NYHA Class II.\nDiagnostics: Transthoracic echocardiogram shows LVEF 55% with concentric LV hypertrophy. Baseline NT-proBNP is elevated at 1450 pg/mL.\nRenal Status: Patient has end-stage renal disease (ESRD) and receives maintenance hemodialysis three times weekly via left forearm AV fistula."
+    },
+    {
+      "case_id": "trial_hfpef_04_pending_echo_missing_lvef",
+      "pack_id": "trial_prescreen_hfpef_v1",
+      "variant": "pending_test_missing",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "lvef_percent": "not_documented",
+        "nt_probnp_pg_ml": "present",
+        "nyha_class_ii_iii": "present",
+        "dialysis_or_esrd_exclusion": "absent_explicit"
+      },
+      "chart_text": "CARDIOLOGY CLINIC NOTE (SYNTHETIC)\nPatient: 74-year-old adult referred for suspected HFpEF.\nSymptoms: Shortness of breath climbing one flight of stairs, classified as NYHA Class II.\nDiagnostics: Baseline NT-proBNP is 480 pg/mL in sinus rhythm. Transthoracic echocardiogram has been ordered and is scheduled for next Thursday; no prior LVEF measurement is documented in the chart.\nRenal Status: eGFR 64 mL/min/1.73m2; no ESRD and not on dialysis."
+    }
+  ]
+}
