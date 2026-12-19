@@ -417,3 +417,21 @@ def test_stress_suite_schema_and_offline_rescore_on_v1_receipt() -> None:
     assert gated["false_ready_pct"] == 0.0
     assert gated["span_grounding_pct"] == 100.0
     assert gated["invented_fact_pct"] == 0.0
+
+
+def test_lora_disjoint_dataset_zero_leakage_and_verbatim_grounding(tmp_path: Path) -> None:
+    import json
+
+    from scripts.lora_calibration_spike import DEFAULT_DATASET_PATH, generate_lora_dataset
+
+    packs = load_builtin_checklists()
+    held_out_domains = {p.domain for p in packs.values()}
+    raw = json.loads(DEFAULT_DATASET_PATH.read_text(encoding="utf-8"))
+    train_domains = {spec["domain"] for spec in raw["checklists"].values()}
+    assert train_domains.isdisjoint(held_out_domains)
+
+    counts = generate_lora_dataset(tmp_path, DEFAULT_DATASET_PATH)
+    assert counts == {"train": 28, "valid": 8}
+    assert (tmp_path / "train.jsonl").exists()
+    assert (tmp_path / "valid.jsonl").exists()
+

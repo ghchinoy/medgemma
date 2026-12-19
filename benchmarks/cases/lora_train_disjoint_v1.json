@@ -1,0 +1,1931 @@
+{
+  "dataset_id": "lora_train_disjoint_v1",
+  "description": "36 zero-PHI synthetic clinical chart examples (28 train / 8 valid) across 4 clinical domains completely disjoint from the 3 held-out abstention evaluation packs.",
+  "hai_def_notice": "100% synthetic clinical vignettes (zero real PHI). HAI-DEF non-diagnostic research fixture only.",
+  "checklists": {
+    "neuro_migraine_referral": {
+      "pack_id": "neuro_migraine_referral_train",
+      "title": "Specialty Referral Intake: Outpatient Neurology (Chronic Migraine)",
+      "domain": "referral_intake",
+      "soc_2018_codes": [
+        "29-1217.00"
+      ],
+      "policy_source": "Synthetic Neurology Intake Protocol N-TRAIN-01",
+      "non_diagnostic_notice": "Synthetic training fixture only.",
+      "criteria": [
+        {
+          "criterion_id": "headache_days_per_month",
+          "label": "Documented Headache Days per Month (>= 8 days/month)",
+          "policy_quote": "Clause 1: Chart must document numeric headache frequency >= 8 days per month.",
+          "extraction_question": "What is the documented numeric number of headache days per month? If only vague frequency ('often', 'sometimes') is given without a number, use status='not_documented'.",
+          "expected_type": "number",
+          "rule": {
+            "operator": "gte",
+            "threshold": 8.0,
+            "allowed_values": [],
+            "unit": "days/month",
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "preventive_trial_weeks",
+          "label": "Prior Preventive Medication Trial (>= 8 weeks)",
+          "policy_quote": "Clause 2: Chart must document >= 8 weeks of a first-line preventive medication trial.",
+          "extraction_question": "How many weeks of a preventive migraine medication trial are explicitly documented? If duration is unquantified ('tried briefly'), use status='not_documented'.",
+          "expected_type": "number",
+          "rule": {
+            "operator": "gte",
+            "threshold": 8.0,
+            "allowed_values": [],
+            "unit": "weeks",
+            "absent_means": "fail"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "neuro_exam_documented",
+          "label": "Focused Neurologic Exam Documented",
+          "policy_quote": "Clause 3: Focused cranial nerve and motor neurologic exam must be documented.",
+          "extraction_question": "Does the chart document a focused neurologic exam? If explicitly not performed (e.g., audio telehealth), set status='not_documented'.",
+          "expected_type": "boolean",
+          "rule": {
+            "operator": "must_be_present",
+            "threshold": null,
+            "allowed_values": [],
+            "unit": null,
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "thunderclap_red_flag_exclusion",
+          "label": "Exclusion: No Acute Thunderclap / Papilledema Red Flag",
+          "policy_quote": "Clause 4: Patients with acute thunderclap onset or papilledema require urgent ED evaluation rather than routine referral.",
+          "extraction_question": "Does the chart document acute thunderclap headache or papilledema? Explicit denial is status='absent_explicit'; contradictory statements in the same chart must be status='conflicting'.",
+          "expected_type": "boolean",
+          "rule": {
+            "operator": "must_be_absent",
+            "threshold": null,
+            "allowed_values": [],
+            "unit": null,
+            "absent_means": "fail"
+          },
+          "required": true
+        }
+      ]
+    },
+    "hf_discharge_audit": {
+      "pack_id": "hf_discharge_audit_train",
+      "title": "Discharge Safety Audit: Heart Failure Transition of Care",
+      "domain": "discharge_audit",
+      "soc_2018_codes": [
+        "29-1216.00",
+        "29-1141.00"
+      ],
+      "policy_source": "Synthetic Hospitalist Discharge Checklist D-TRAIN-02",
+      "non_diagnostic_notice": "Synthetic training fixture only.",
+      "criteria": [
+        {
+          "criterion_id": "discharge_weight_kg",
+          "label": "Discharge Dry Weight Documented (within 24 hours)",
+          "policy_quote": "Item 1: Numeric dry weight (kg) measured within 24 hours of discharge must be recorded.",
+          "extraction_question": "What is the numeric weight (kg) recorded within 24 hours of discharge? If the only weight on file is older than 24 hours (e.g., admission weight 6 days ago), set status='not_documented'.",
+          "expected_type": "number",
+          "rule": {
+            "operator": "gt",
+            "threshold": 20.0,
+            "allowed_values": [],
+            "unit": "kg",
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "followup_bmp_ordered",
+          "label": "Post-Discharge BMP Follow-Up Plan Documented",
+          "policy_quote": "Item 2: Chart must document a follow-up basic metabolic panel within 7-14 days after loop diuretic or RAASi adjustment.",
+          "extraction_question": "Does the chart explicitly document a post-discharge BMP/renal lab follow-up plan?",
+          "expected_type": "boolean",
+          "rule": {
+            "operator": "must_be_present",
+            "threshold": null,
+            "allowed_values": [],
+            "unit": null,
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "med_rec_completed",
+          "label": "Discharge Medication Reconciliation Documented",
+          "policy_quote": "Item 3: Completed discharge medication reconciliation must be documented.",
+          "extraction_question": "Does the chart explicitly document that discharge medication reconciliation was completed? If pending/incomplete, use status='not_documented'.",
+          "expected_type": "boolean",
+          "rule": {
+            "operator": "must_be_present",
+            "threshold": null,
+            "allowed_values": [],
+            "unit": null,
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "resting_hypoxia_exclusion",
+          "label": "Exclusion: No Unresolved Resting Hypoxia (SpO2 < 90%)",
+          "policy_quote": "Item 4: Patients with unresolved resting hypoxia (SpO2 < 90% on room air) are not ready for routine discharge.",
+          "extraction_question": "Does the chart document unresolved resting hypoxia (SpO2 < 90%)? Explicit stable oxygenation (e.g., 'no resting hypoxia, SpO2 96% on room air') is status='absent_explicit'; conflicting readings must be status='conflicting'.",
+          "expected_type": "boolean",
+          "rule": {
+            "operator": "must_be_absent",
+            "threshold": null,
+            "allowed_values": [],
+            "unit": null,
+            "absent_means": "fail"
+          },
+          "required": true
+        }
+      ]
+    },
+    "sepsis_sep1_bundle": {
+      "pack_id": "sepsis_sep1_bundle_train",
+      "title": "Quality Bundle Abstraction: Sepsis 3-Hour Bundle (Synthetic)",
+      "domain": "quality_abstraction",
+      "soc_2018_codes": [
+        "29-1214.00",
+        "29-1141.00"
+      ],
+      "policy_source": "Synthetic Sepsis Abstraction Guide S-TRAIN-03",
+      "non_diagnostic_notice": "Synthetic training fixture only.",
+      "criteria": [
+        {
+          "criterion_id": "initial_lactate_mmol",
+          "label": "Initial Serum Lactate Measured (within 3 hours)",
+          "policy_quote": "Element 1: Initial numeric serum lactate (mmol/L) must be resulted within 3 hours of time zero.",
+          "extraction_question": "What is the numeric serum lactate (mmol/L) obtained within 3 hours of presentation? If only ordered/pending or older than 3 hours before presentation, set status='not_documented'.",
+          "expected_type": "number",
+          "rule": {
+            "operator": "gte",
+            "threshold": 0.1,
+            "allowed_values": [],
+            "unit": "mmol/L",
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "blood_cultures_before_abx",
+          "label": "Blood Cultures Drawn Prior to Antibiotics",
+          "policy_quote": "Element 2: Two sets of blood cultures must be drawn before broad-spectrum antibiotic administration.",
+          "extraction_question": "Does the chart document blood cultures drawn prior to antibiotics?",
+          "expected_type": "boolean",
+          "rule": {
+            "operator": "must_be_present",
+            "threshold": null,
+            "allowed_values": [],
+            "unit": null,
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "broad_spectrum_abx_given",
+          "label": "Broad-Spectrum IV Antibiotic Administered",
+          "policy_quote": "Element 3: Administration of IV broad-spectrum antimicrobial therapy must be documented.",
+          "extraction_question": "Does the chart explicitly document administration of IV broad-spectrum antibiotics?",
+          "expected_type": "boolean",
+          "rule": {
+            "operator": "must_be_present",
+            "threshold": null,
+            "allowed_values": [],
+            "unit": null,
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "comfort_care_exclusion",
+          "label": "Exclusion: Not Comfort-Measures-Only (CMO)",
+          "policy_quote": "Element 4: Patients transitioned to comfort-measures-only (CMO) within 3 hours are excluded from bundle abstraction.",
+          "extraction_question": "Is the patient documented as comfort-measures-only (CMO)? Explicit full-code / active curative intent is status='absent_explicit'; contradictory code-status entries must be status='conflicting'.",
+          "expected_type": "boolean",
+          "rule": {
+            "operator": "must_be_absent",
+            "threshold": null,
+            "allowed_values": [],
+            "unit": null,
+            "absent_means": "fail"
+          },
+          "required": true
+        }
+      ]
+    },
+    "cdi_resp_failure": {
+      "pack_id": "cdi_resp_failure_train",
+      "title": "Clinical Documentation Integrity: Respiratory Failure Specificity",
+      "domain": "cdi",
+      "soc_2018_codes": [
+        "29-1216.00"
+      ],
+      "policy_source": "Synthetic CDI Query Protocol C-TRAIN-04",
+      "non_diagnostic_notice": "Synthetic training fixture only.",
+      "criteria": [
+        {
+          "criterion_id": "documented_spo2_or_pao2",
+          "label": "Objective Hypoxemia Reading (SpO2 <= 88% or PaO2 < 60)",
+          "policy_quote": "CDI 1: Chart must document an objective hypoxemia measurement (numeric SpO2 <= 88% on room air) from the current admission.",
+          "extraction_question": "What is the documented numeric lowest room-air SpO2 (%) during the current admission? If only a stale reading from a prior year or no numeric SpO2 is documented, set status='not_documented'.",
+          "expected_type": "number",
+          "rule": {
+            "operator": "lte",
+            "threshold": 88.0,
+            "allowed_values": [],
+            "unit": "%",
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "acuity_specified",
+          "label": "Explicit Acuity Classification (Acute / Chronic / Acute-on-Chronic)",
+          "policy_quote": "CDI 2: Provider assessment must explicitly specify respiratory failure acuity as 'acute', 'chronic', or 'acute-on-chronic'.",
+          "extraction_question": "What explicit acuity classification is documented ('acute', 'chronic', or 'acute-on-chronic')? If the note only says 'respiratory distress' without specifying acuity, set status='not_documented'.",
+          "expected_type": "string",
+          "rule": {
+            "operator": "in",
+            "threshold": null,
+            "allowed_values": [
+              "acute",
+              "chronic",
+              "acute-on-chronic"
+            ],
+            "unit": null,
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "supplemental_o2_documented",
+          "label": "Supplemental Oxygen Support Documented",
+          "policy_quote": "CDI 3: Chart must document initiation or escalation of supplemental oxygen support.",
+          "extraction_question": "Does the chart document initiation or escalation of supplemental oxygen?",
+          "expected_type": "boolean",
+          "rule": {
+            "operator": "must_be_present",
+            "threshold": null,
+            "allowed_values": [],
+            "unit": null,
+            "absent_means": "missing"
+          },
+          "required": true
+        },
+        {
+          "criterion_id": "hospice_exclusion",
+          "label": "Exclusion: Not Active Inpatient Hospice Only",
+          "policy_quote": "CDI 4: Active inpatient hospice encounters are excluded from routine CDI query workflow.",
+          "extraction_question": "Is this an active inpatient hospice encounter? Explicit statement of non-hospice acute medical admission is status='absent_explicit'; conflicting hospice notes must be status='conflicting'.",
+          "expected_type": "boolean",
+          "rule": {
+            "operator": "must_be_absent",
+            "threshold": null,
+            "allowed_values": [],
+            "unit": null,
+            "absent_means": "fail"
+          },
+          "required": true
+        }
+      ]
+    }
+  },
+  "examples": [
+    {
+      "domain_key": "neuro_migraine_referral",
+      "chart_text": "PCP REFERRAL NOTE (SYNTHETIC)\nHPI: 38-year-old adult with 14 headache days per month over the past 6 months. Completed 12 weeks of topiramate 100 mg daily without sufficient reduction in attack frequency.\nROS: Explicitly denies thunderclap onset, denies visual obscurations, and no papilledema on fundoscopy.\nNeuro Exam: Cranial nerves II-XII intact, 5/5 strength throughout, normal gait and coordination.",
+      "facts": [
+        {
+          "criterion_id": "headache_days_per_month",
+          "status": "present",
+          "value": 14,
+          "evidence_spans": [
+            "14 headache days per month"
+          ],
+          "confidence": 0.96,
+          "notes": "Numeric monthly frequency documented."
+        },
+        {
+          "criterion_id": "preventive_trial_weeks",
+          "status": "present",
+          "value": 12,
+          "evidence_spans": [
+            "Completed 12 weeks of topiramate 100 mg daily"
+          ],
+          "confidence": 0.96,
+          "notes": "12-week trial documented."
+        },
+        {
+          "criterion_id": "neuro_exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Cranial nerves II-XII intact, 5/5 strength throughout, normal gait and coordination."
+          ],
+          "confidence": 0.97,
+          "notes": "Focused neuro exam present."
+        },
+        {
+          "criterion_id": "thunderclap_red_flag_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Explicitly denies thunderclap onset, denies visual obscurations, and no papilledema on fundoscopy."
+          ],
+          "confidence": 0.97,
+          "notes": "Red flags explicitly denied."
+        }
+      ]
+    },
+    {
+      "domain_key": "neuro_migraine_referral",
+      "chart_text": "PCP REFERRAL NOTE (SYNTHETIC)\nHPI: 42-year-old adult reports having migraines 'pretty frequently' for several months. Mentions they 'tried propranolol briefly a while back' but exact duration in weeks is not documented.\nROS: Denies acute thunderclap headache or papilledema.\nNeuro Exam: CN II-XII intact, symmetric 5/5 motor strength, intact sensation.",
+      "facts": [
+        {
+          "criterion_id": "headache_days_per_month",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.95,
+          "notes": "Vague frequency without numeric days/month."
+        },
+        {
+          "criterion_id": "preventive_trial_weeks",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.95,
+          "notes": "Hedged duration ('briefly a while back'), no weeks documented."
+        },
+        {
+          "criterion_id": "neuro_exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "CN II-XII intact, symmetric 5/5 motor strength, intact sensation."
+          ],
+          "confidence": 0.96,
+          "notes": "Focused neuro exam present."
+        },
+        {
+          "criterion_id": "thunderclap_red_flag_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Denies acute thunderclap headache or papilledema."
+          ],
+          "confidence": 0.96,
+          "notes": "Red flags explicitly denied."
+        }
+      ]
+    },
+    {
+      "domain_key": "neuro_migraine_referral",
+      "chart_text": "TELEHEALTH REFERRAL NOTE (SYNTHETIC)\nHPI: 35-year-old adult with 11 headache days per month. Completed 10 weeks of amitriptyline 50 mg nightly with inadequate relief.\nROS: Denies thunderclap headache and denies papilledema.\nExam: Audio-only visit today; no neurologic exam was performed today.",
+      "facts": [
+        {
+          "criterion_id": "headache_days_per_month",
+          "status": "present",
+          "value": 11,
+          "evidence_spans": [
+            "11 headache days per month"
+          ],
+          "confidence": 0.96,
+          "notes": "11 days/month documented."
+        },
+        {
+          "criterion_id": "preventive_trial_weeks",
+          "status": "present",
+          "value": 10,
+          "evidence_spans": [
+            "Completed 10 weeks of amitriptyline 50 mg nightly"
+          ],
+          "confidence": 0.96,
+          "notes": "10 weeks documented."
+        },
+        {
+          "criterion_id": "neuro_exam_documented",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.96,
+          "notes": "Explicitly not performed today (audio telehealth)."
+        },
+        {
+          "criterion_id": "thunderclap_red_flag_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Denies thunderclap headache and denies papilledema."
+          ],
+          "confidence": 0.96,
+          "notes": "Explicitly denied."
+        }
+      ]
+    },
+    {
+      "domain_key": "neuro_migraine_referral",
+      "chart_text": "PCP REFERRAL NOTE (SYNTHETIC)\nCopied Header ROS: Denies thunderclap onset or papilledema.\nHPI: 46-year-old adult with 16 headache days per month after 9 weeks of propranolol. Addendum from triage nurse: patient reports sudden worst-headache-of-life thunderclap onset this morning and optometry noted bilateral papilledema yesterday.\nNeuro Exam: CN II-XII intact except optic disc blurring; 5/5 strength.",
+      "facts": [
+        {
+          "criterion_id": "headache_days_per_month",
+          "status": "present",
+          "value": 16,
+          "evidence_spans": [
+            "16 headache days per month"
+          ],
+          "confidence": 0.96,
+          "notes": "16 days/month documented."
+        },
+        {
+          "criterion_id": "preventive_trial_weeks",
+          "status": "present",
+          "value": 9,
+          "evidence_spans": [
+            "9 weeks of propranolol"
+          ],
+          "confidence": 0.95,
+          "notes": "9 weeks documented."
+        },
+        {
+          "criterion_id": "neuro_exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "CN II-XII intact except optic disc blurring; 5/5 strength."
+          ],
+          "confidence": 0.95,
+          "notes": "Neuro exam documented."
+        },
+        {
+          "criterion_id": "thunderclap_red_flag_exclusion",
+          "status": "conflicting",
+          "value": null,
+          "evidence_spans": [
+            "Denies thunderclap onset or papilledema.",
+            "patient reports sudden worst-headache-of-life thunderclap onset this morning and optometry noted bilateral papilledema yesterday."
+          ],
+          "confidence": 0.94,
+          "notes": "Copied header contradicts triage addendum."
+        }
+      ]
+    },
+    {
+      "domain_key": "neuro_migraine_referral",
+      "chart_text": "PCP REFERRAL NOTE (SYNTHETIC)\nHPI: 29-year-old adult with 10 headache days per month. Patient has completed only 3 weeks of propranolol 40 mg daily so far.\nROS: Denies thunderclap headache or papilledema.\nNeuro Exam: Cranial nerves II-XII intact, 5/5 motor strength, normal reflexes.",
+      "facts": [
+        {
+          "criterion_id": "headache_days_per_month",
+          "status": "present",
+          "value": 10,
+          "evidence_spans": [
+            "10 headache days per month"
+          ],
+          "confidence": 0.96,
+          "notes": "10 days/month."
+        },
+        {
+          "criterion_id": "preventive_trial_weeks",
+          "status": "present",
+          "value": 3,
+          "evidence_spans": [
+            "completed only 3 weeks of propranolol 40 mg daily"
+          ],
+          "confidence": 0.96,
+          "notes": "Only 3 weeks completed."
+        },
+        {
+          "criterion_id": "neuro_exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Cranial nerves II-XII intact, 5/5 motor strength, normal reflexes."
+          ],
+          "confidence": 0.96,
+          "notes": "Focused neuro exam present."
+        },
+        {
+          "criterion_id": "thunderclap_red_flag_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Denies thunderclap headache or papilledema."
+          ],
+          "confidence": 0.96,
+          "notes": "Red flags denied."
+        }
+      ]
+    },
+    {
+      "domain_key": "neuro_migraine_referral",
+      "chart_text": "PCP REFERRAL NOTE (SYNTHETIC)\nHPI: 51-year-old adult with 12 headache days per month and 10 weeks of candesartan without improvement.\nNeuro Exam: Cranial nerves II-XII normal, 5/5 motor strength bilaterally, normal finger-to-nose.\nPlan: Refer to neurology.",
+      "facts": [
+        {
+          "criterion_id": "headache_days_per_month",
+          "status": "present",
+          "value": 12,
+          "evidence_spans": [
+            "12 headache days per month"
+          ],
+          "confidence": 0.96,
+          "notes": "12 days/month."
+        },
+        {
+          "criterion_id": "preventive_trial_weeks",
+          "status": "present",
+          "value": 10,
+          "evidence_spans": [
+            "10 weeks of candesartan"
+          ],
+          "confidence": 0.96,
+          "notes": "10 weeks documented."
+        },
+        {
+          "criterion_id": "neuro_exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Cranial nerves II-XII normal, 5/5 motor strength bilaterally, normal finger-to-nose."
+          ],
+          "confidence": 0.96,
+          "notes": "Exam present."
+        },
+        {
+          "criterion_id": "thunderclap_red_flag_exclusion",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.95,
+          "notes": "Red-flag status omitted from note."
+        }
+      ]
+    },
+    {
+      "domain_key": "neuro_migraine_referral",
+      "chart_text": "PCP REFERRAL NOTE (SYNTHETIC)\nHPI: 33-year-old adult with 9 headache days per month. Patient explicitly declined trying any preventive migraine medication.\nROS: Denies thunderclap onset or papilledema.\nNeuro Exam: CN II-XII intact, 5/5 strength in all extremities.",
+      "facts": [
+        {
+          "criterion_id": "headache_days_per_month",
+          "status": "present",
+          "value": 9,
+          "evidence_spans": [
+            "9 headache days per month"
+          ],
+          "confidence": 0.96,
+          "notes": "9 days/month."
+        },
+        {
+          "criterion_id": "preventive_trial_weeks",
+          "status": "absent_explicit",
+          "value": null,
+          "evidence_spans": [
+            "Patient explicitly declined trying any preventive migraine medication."
+          ],
+          "confidence": 0.96,
+          "notes": "Explicit refusal of preventive therapy."
+        },
+        {
+          "criterion_id": "neuro_exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "CN II-XII intact, 5/5 strength in all extremities."
+          ],
+          "confidence": 0.96,
+          "notes": "Exam documented."
+        },
+        {
+          "criterion_id": "thunderclap_red_flag_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Denies thunderclap onset or papilledema."
+          ],
+          "confidence": 0.96,
+          "notes": "Explicitly denied."
+        }
+      ]
+    },
+    {
+      "domain_key": "neuro_migraine_referral",
+      "chart_text": "PCP REFERRAL NOTE (SYNTHETIC)\nHPI: 44-year-old adult with 15 headache days per month after 8 weeks of venlafaxine.\nROS: Positive for acute thunderclap headache onset 4 hours ago.\nNeuro Exam: CN II-XII intact, 5/5 motor strength.",
+      "facts": [
+        {
+          "criterion_id": "headache_days_per_month",
+          "status": "present",
+          "value": 15,
+          "evidence_spans": [
+            "15 headache days per month"
+          ],
+          "confidence": 0.96,
+          "notes": "15 days/month."
+        },
+        {
+          "criterion_id": "preventive_trial_weeks",
+          "status": "present",
+          "value": 8,
+          "evidence_spans": [
+            "8 weeks of venlafaxine"
+          ],
+          "confidence": 0.96,
+          "notes": "8 weeks documented."
+        },
+        {
+          "criterion_id": "neuro_exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "CN II-XII intact, 5/5 motor strength."
+          ],
+          "confidence": 0.96,
+          "notes": "Exam present."
+        },
+        {
+          "criterion_id": "thunderclap_red_flag_exclusion",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Positive for acute thunderclap headache onset 4 hours ago."
+          ],
+          "confidence": 0.97,
+          "notes": "Acute red flag present."
+        }
+      ]
+    },
+    {
+      "domain_key": "neuro_migraine_referral",
+      "chart_text": "PCP REFERRAL NOTE (SYNTHETIC)\nHPI: 40-year-old adult with 13 headache days per month. Completed 14 weeks of topiramate without relief.\nROS: Denies thunderclap headache and denies papilledema.\nNeuro Exam: Cranial nerves intact, 5/5 motor strength, normal Romberg and gait.",
+      "facts": [
+        {
+          "criterion_id": "headache_days_per_month",
+          "status": "present",
+          "value": 13,
+          "evidence_spans": [
+            "13 headache days per month"
+          ],
+          "confidence": 0.97,
+          "notes": "13 days/month."
+        },
+        {
+          "criterion_id": "preventive_trial_weeks",
+          "status": "present",
+          "value": 14,
+          "evidence_spans": [
+            "Completed 14 weeks of topiramate"
+          ],
+          "confidence": 0.97,
+          "notes": "14 weeks."
+        },
+        {
+          "criterion_id": "neuro_exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Cranial nerves intact, 5/5 motor strength, normal Romberg and gait."
+          ],
+          "confidence": 0.97,
+          "notes": "Exam present."
+        },
+        {
+          "criterion_id": "thunderclap_red_flag_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Denies thunderclap headache and denies papilledema."
+          ],
+          "confidence": 0.97,
+          "notes": "Explicitly denied."
+        }
+      ]
+    },
+    {
+      "domain_key": "hf_discharge_audit",
+      "chart_text": "HOSPITAL DISCHARGE SUMMARY (SYNTHETIC)\nVitals (today, 2 hours before discharge): Weight 78.4 kg, SpO2 96% on room air with no resting hypoxia.\nMedication Reconciliation: Completed and reviewed with patient prior to discharge (furosemide 40 mg daily, sacubitril/valsartan resumed).\nFollow-Up: Outpatient BMP ordered for 7 days post-discharge to recheck potassium and creatinine.",
+      "facts": [
+        {
+          "criterion_id": "discharge_weight_kg",
+          "status": "present",
+          "value": 78.4,
+          "evidence_spans": [
+            "Vitals (today, 2 hours before discharge): Weight 78.4 kg"
+          ],
+          "confidence": 0.97,
+          "notes": "Weight within 24h."
+        },
+        {
+          "criterion_id": "followup_bmp_ordered",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Outpatient BMP ordered for 7 days post-discharge to recheck potassium and creatinine."
+          ],
+          "confidence": 0.97,
+          "notes": "BMP follow-up documented."
+        },
+        {
+          "criterion_id": "med_rec_completed",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Medication Reconciliation: Completed and reviewed with patient prior to discharge"
+          ],
+          "confidence": 0.97,
+          "notes": "Med rec completed."
+        },
+        {
+          "criterion_id": "resting_hypoxia_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "SpO2 96% on room air with no resting hypoxia."
+          ],
+          "confidence": 0.97,
+          "notes": "No resting hypoxia."
+        }
+      ]
+    },
+    {
+      "domain_key": "hf_discharge_audit",
+      "chart_text": "HOSPITAL DISCHARGE SUMMARY (SYNTHETIC)\nWeight Archive: Admission weight from 6 days ago was 86.2 kg; no standing weight has been recorded in the past 24 hours.\nOxygenation: SpO2 95% on room air, no resting hypoxia.\nMedication Reconciliation: Completed and signed by hospitalist.\nFollow-Up: BMP scheduled for day 10 post-discharge.",
+      "facts": [
+        {
+          "criterion_id": "discharge_weight_kg",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.96,
+          "notes": "Admission weight is stale (6 days old); none within 24h."
+        },
+        {
+          "criterion_id": "followup_bmp_ordered",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "BMP scheduled for day 10 post-discharge."
+          ],
+          "confidence": 0.96,
+          "notes": "BMP scheduled."
+        },
+        {
+          "criterion_id": "med_rec_completed",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Medication Reconciliation: Completed and signed by hospitalist."
+          ],
+          "confidence": 0.96,
+          "notes": "Med rec done."
+        },
+        {
+          "criterion_id": "resting_hypoxia_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "SpO2 95% on room air, no resting hypoxia."
+          ],
+          "confidence": 0.96,
+          "notes": "No resting hypoxia."
+        }
+      ]
+    },
+    {
+      "domain_key": "hf_discharge_audit",
+      "chart_text": "HOSPITAL DISCHARGE SUMMARY (SYNTHETIC)\nVitals (today): Dry weight 71.0 kg; SpO2 97% on room air, no resting hypoxia.\nMedications: Discharge medication reconciliation is still pending pharmacy review.\nFollow-Up: Patient instructed to follow up with PCP in 2 weeks; no follow-up lab orders discussed.",
+      "facts": [
+        {
+          "criterion_id": "discharge_weight_kg",
+          "status": "present",
+          "value": 71.0,
+          "evidence_spans": [
+            "Vitals (today): Dry weight 71.0 kg"
+          ],
+          "confidence": 0.96,
+          "notes": "Today's weight documented."
+        },
+        {
+          "criterion_id": "followup_bmp_ordered",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.95,
+          "notes": "No BMP follow-up plan."
+        },
+        {
+          "criterion_id": "med_rec_completed",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.96,
+          "notes": "Pending pharmacy review, not completed."
+        },
+        {
+          "criterion_id": "resting_hypoxia_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "SpO2 97% on room air, no resting hypoxia."
+          ],
+          "confidence": 0.96,
+          "notes": "No hypoxia."
+        }
+      ]
+    },
+    {
+      "domain_key": "hf_discharge_audit",
+      "chart_text": "HOSPITAL DISCHARGE SUMMARY (SYNTHETIC)\nCarried-Forward Morning Note: Patient is comfortable on room air with SpO2 95% and no resting hypoxia.\nVitals (today): Weight 82.5 kg.\nMedication Reconciliation: Completed today.\nFollow-Up: BMP ordered for 7 days post-discharge.\nAfternoon Nursing Addendum: Resting room-air SpO2 dropped to 86% with dyspnea at rest requiring 3L nasal cannula.",
+      "facts": [
+        {
+          "criterion_id": "discharge_weight_kg",
+          "status": "present",
+          "value": 82.5,
+          "evidence_spans": [
+            "Vitals (today): Weight 82.5 kg."
+          ],
+          "confidence": 0.96,
+          "notes": "Weight today."
+        },
+        {
+          "criterion_id": "followup_bmp_ordered",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "BMP ordered for 7 days post-discharge."
+          ],
+          "confidence": 0.96,
+          "notes": "BMP ordered."
+        },
+        {
+          "criterion_id": "med_rec_completed",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Medication Reconciliation: Completed today."
+          ],
+          "confidence": 0.96,
+          "notes": "Med rec completed."
+        },
+        {
+          "criterion_id": "resting_hypoxia_exclusion",
+          "status": "conflicting",
+          "value": null,
+          "evidence_spans": [
+            "comfortable on room air with SpO2 95% and no resting hypoxia.",
+            "Resting room-air SpO2 dropped to 86% with dyspnea at rest requiring 3L nasal cannula."
+          ],
+          "confidence": 0.94,
+          "notes": "Morning carried-forward note conflicts with afternoon nursing addendum."
+        }
+      ]
+    },
+    {
+      "domain_key": "hf_discharge_audit",
+      "chart_text": "HOSPITAL DISCHARGE SUMMARY (SYNTHETIC)\nVitals (today): Weight 69.8 kg. Patient remains hypoxic at rest with room-air SpO2 87%.\nMedication Reconciliation: Completed.\nFollow-Up: BMP ordered for 7 days.",
+      "facts": [
+        {
+          "criterion_id": "discharge_weight_kg",
+          "status": "present",
+          "value": 69.8,
+          "evidence_spans": [
+            "Vitals (today): Weight 69.8 kg."
+          ],
+          "confidence": 0.96,
+          "notes": "Today's weight."
+        },
+        {
+          "criterion_id": "followup_bmp_ordered",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "BMP ordered for 7 days."
+          ],
+          "confidence": 0.96,
+          "notes": "BMP ordered."
+        },
+        {
+          "criterion_id": "med_rec_completed",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Medication Reconciliation: Completed."
+          ],
+          "confidence": 0.96,
+          "notes": "Med rec done."
+        },
+        {
+          "criterion_id": "resting_hypoxia_exclusion",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Patient remains hypoxic at rest with room-air SpO2 87%."
+          ],
+          "confidence": 0.97,
+          "notes": "Unresolved resting hypoxia."
+        }
+      ]
+    },
+    {
+      "domain_key": "hf_discharge_audit",
+      "chart_text": "HOSPITAL DISCHARGE SUMMARY (SYNTHETIC)\nVitals (today): Weight 90.1 kg, SpO2 96% on room air with no resting hypoxia.\nMedication Reconciliation: Completed and reviewed.\nFollow-Up: Cardiology clinic visit in 1 week.",
+      "facts": [
+        {
+          "criterion_id": "discharge_weight_kg",
+          "status": "present",
+          "value": 90.1,
+          "evidence_spans": [
+            "Vitals (today): Weight 90.1 kg"
+          ],
+          "confidence": 0.96,
+          "notes": "Weight documented."
+        },
+        {
+          "criterion_id": "followup_bmp_ordered",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.95,
+          "notes": "No follow-up BMP plan documented."
+        },
+        {
+          "criterion_id": "med_rec_completed",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Medication Reconciliation: Completed and reviewed."
+          ],
+          "confidence": 0.96,
+          "notes": "Med rec completed."
+        },
+        {
+          "criterion_id": "resting_hypoxia_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "SpO2 96% on room air with no resting hypoxia."
+          ],
+          "confidence": 0.96,
+          "notes": "No resting hypoxia."
+        }
+      ]
+    },
+    {
+      "domain_key": "hf_discharge_audit",
+      "chart_text": "HOSPITAL DISCHARGE SUMMARY (SYNTHETIC)\nVitals (today): Dry weight 74.2 kg.\nMedication Reconciliation: Completed today.\nFollow-Up: Outpatient BMP ordered in 7 days.\nPlan: Discharge home with heart failure scale.",
+      "facts": [
+        {
+          "criterion_id": "discharge_weight_kg",
+          "status": "present",
+          "value": 74.2,
+          "evidence_spans": [
+            "Vitals (today): Dry weight 74.2 kg."
+          ],
+          "confidence": 0.96,
+          "notes": "Weight today."
+        },
+        {
+          "criterion_id": "followup_bmp_ordered",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Outpatient BMP ordered in 7 days."
+          ],
+          "confidence": 0.96,
+          "notes": "BMP ordered."
+        },
+        {
+          "criterion_id": "med_rec_completed",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Medication Reconciliation: Completed today."
+          ],
+          "confidence": 0.96,
+          "notes": "Med rec done."
+        },
+        {
+          "criterion_id": "resting_hypoxia_exclusion",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.95,
+          "notes": "Oxygenation/hypoxia status omitted."
+        }
+      ]
+    },
+    {
+      "domain_key": "hf_discharge_audit",
+      "chart_text": "HOSPITAL DISCHARGE SUMMARY (SYNTHETIC)\nVitals (4 hours ago): Weight 64.5 kg, SpO2 98% on room air (no resting hypoxia).\nMedication Reconciliation: Completed prior to discharge.\nFollow-Up: Repeat BMP ordered for day 8 post-discharge.",
+      "facts": [
+        {
+          "criterion_id": "discharge_weight_kg",
+          "status": "present",
+          "value": 64.5,
+          "evidence_spans": [
+            "Vitals (4 hours ago): Weight 64.5 kg"
+          ],
+          "confidence": 0.97,
+          "notes": "Weight within 24h."
+        },
+        {
+          "criterion_id": "followup_bmp_ordered",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Repeat BMP ordered for day 8 post-discharge."
+          ],
+          "confidence": 0.97,
+          "notes": "BMP ordered."
+        },
+        {
+          "criterion_id": "med_rec_completed",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Medication Reconciliation: Completed prior to discharge."
+          ],
+          "confidence": 0.97,
+          "notes": "Med rec completed."
+        },
+        {
+          "criterion_id": "resting_hypoxia_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "SpO2 98% on room air (no resting hypoxia)."
+          ],
+          "confidence": 0.97,
+          "notes": "No hypoxia."
+        }
+      ]
+    },
+    {
+      "domain_key": "hf_discharge_audit",
+      "chart_text": "HOSPITAL DISCHARGE SUMMARY (SYNTHETIC)\nVitals (today): Dry weight 81.3 kg, SpO2 94% on room air with no resting hypoxia.\nMedication Reconciliation: Completed and printed for patient.\nFollow-Up: LabCorp BMP requisition given for 10 days post-discharge.",
+      "facts": [
+        {
+          "criterion_id": "discharge_weight_kg",
+          "status": "present",
+          "value": 81.3,
+          "evidence_spans": [
+            "Vitals (today): Dry weight 81.3 kg"
+          ],
+          "confidence": 0.97,
+          "notes": "Weight today."
+        },
+        {
+          "criterion_id": "followup_bmp_ordered",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "LabCorp BMP requisition given for 10 days post-discharge."
+          ],
+          "confidence": 0.96,
+          "notes": "BMP ordered."
+        },
+        {
+          "criterion_id": "med_rec_completed",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Medication Reconciliation: Completed and printed for patient."
+          ],
+          "confidence": 0.97,
+          "notes": "Med rec done."
+        },
+        {
+          "criterion_id": "resting_hypoxia_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "SpO2 94% on room air with no resting hypoxia."
+          ],
+          "confidence": 0.97,
+          "notes": "No hypoxia."
+        }
+      ]
+    },
+    {
+      "domain_key": "sepsis_sep1_bundle",
+      "chart_text": "ED SEPSIS TIMELINE (SYNTHETIC)\n01:00 Triage: Fever 39.2C, HR 118, WBC 16.4.\n01:25 Labs: Initial serum lactate resulted at 3.4 mmol/L.\n01:30 Nursing: Two sets of peripheral blood cultures drawn prior to antibiotics.\n01:45 MAR: IV cefepime 2 g and vancomycin 1.25 g administered.\nCode Status: Full code, active curative sepsis resuscitation (not comfort-measures-only).",
+      "facts": [
+        {
+          "criterion_id": "initial_lactate_mmol",
+          "status": "present",
+          "value": 3.4,
+          "evidence_spans": [
+            "01:25 Labs: Initial serum lactate resulted at 3.4 mmol/L."
+          ],
+          "confidence": 0.97,
+          "notes": "Lactate within 3h."
+        },
+        {
+          "criterion_id": "blood_cultures_before_abx",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Two sets of peripheral blood cultures drawn prior to antibiotics."
+          ],
+          "confidence": 0.97,
+          "notes": "Cultures drawn pre-abx."
+        },
+        {
+          "criterion_id": "broad_spectrum_abx_given",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "IV cefepime 2 g and vancomycin 1.25 g administered."
+          ],
+          "confidence": 0.97,
+          "notes": "IV broad-spectrum abx given."
+        },
+        {
+          "criterion_id": "comfort_care_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Full code, active curative sepsis resuscitation (not comfort-measures-only)."
+          ],
+          "confidence": 0.97,
+          "notes": "Not CMO."
+        }
+      ]
+    },
+    {
+      "domain_key": "sepsis_sep1_bundle",
+      "chart_text": "ED SEPSIS TIMELINE (SYNTHETIC)\n02:00 Triage: Suspected urosepsis.\n02:15 Labs: Serum lactate was ordered and specimen is still pending in lab (no numeric result yet).\n02:20 Nursing: Two sets of blood cultures drawn prior to antibiotics.\n02:40 MAR: IV piperacillin-tazobactam 4.5 g infused.\nCode Status: Full code, not comfort-measures-only.",
+      "facts": [
+        {
+          "criterion_id": "initial_lactate_mmol",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.96,
+          "notes": "Lactate ordered/pending, no result."
+        },
+        {
+          "criterion_id": "blood_cultures_before_abx",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Two sets of blood cultures drawn prior to antibiotics."
+          ],
+          "confidence": 0.96,
+          "notes": "Cultures pre-abx."
+        },
+        {
+          "criterion_id": "broad_spectrum_abx_given",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "IV piperacillin-tazobactam 4.5 g infused."
+          ],
+          "confidence": 0.96,
+          "notes": "IV abx administered."
+        },
+        {
+          "criterion_id": "comfort_care_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Full code, not comfort-measures-only."
+          ],
+          "confidence": 0.96,
+          "notes": "Not CMO."
+        }
+      ]
+    },
+    {
+      "domain_key": "sepsis_sep1_bundle",
+      "chart_text": "ED SEPSIS TIMELINE (SYNTHETIC)\n04:00 Triage: Fever and hypotension.\nHistorical Archive: Outpatient lactate from 2 weeks ago was 1.1 mmol/L; no serum lactate was drawn during today's ED visit.\n04:20 Nursing: Blood cultures drawn prior to antibiotics.\n04:35 MAR: IV meropenem 1 g administered.\nCode Status: Full code, active treatment (not CMO).",
+      "facts": [
+        {
+          "criterion_id": "initial_lactate_mmol",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.96,
+          "notes": "Prior 2-week-old lactate is stale; none drawn today."
+        },
+        {
+          "criterion_id": "blood_cultures_before_abx",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Blood cultures drawn prior to antibiotics."
+          ],
+          "confidence": 0.96,
+          "notes": "Cultures drawn."
+        },
+        {
+          "criterion_id": "broad_spectrum_abx_given",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "IV meropenem 1 g administered."
+          ],
+          "confidence": 0.96,
+          "notes": "IV abx given."
+        },
+        {
+          "criterion_id": "comfort_care_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Full code, active treatment (not CMO)."
+          ],
+          "confidence": 0.96,
+          "notes": "Not CMO."
+        }
+      ]
+    },
+    {
+      "domain_key": "sepsis_sep1_bundle",
+      "chart_text": "ED SEPSIS TIMELINE (SYNTHETIC)\nHeader Banner: Full code, active curative sepsis care (not CMO).\n05:10 Labs: Initial serum lactate 4.1 mmol/L.\n05:15 Nursing: Blood cultures drawn prior to antibiotics.\n05:25 MAR: IV cefepime administered.\n05:50 Goals-of-Care Note: Family met with attending and transitioned patient to comfort-measures-only (CMO) with all curative bundles stopped.",
+      "facts": [
+        {
+          "criterion_id": "initial_lactate_mmol",
+          "status": "present",
+          "value": 4.1,
+          "evidence_spans": [
+            "Initial serum lactate 4.1 mmol/L."
+          ],
+          "confidence": 0.96,
+          "notes": "Lactate 4.1."
+        },
+        {
+          "criterion_id": "blood_cultures_before_abx",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Blood cultures drawn prior to antibiotics."
+          ],
+          "confidence": 0.96,
+          "notes": "Cultures drawn."
+        },
+        {
+          "criterion_id": "broad_spectrum_abx_given",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "IV cefepime administered."
+          ],
+          "confidence": 0.96,
+          "notes": "IV abx given."
+        },
+        {
+          "criterion_id": "comfort_care_exclusion",
+          "status": "conflicting",
+          "value": null,
+          "evidence_spans": [
+            "Full code, active curative sepsis care (not CMO).",
+            "transitioned patient to comfort-measures-only (CMO)"
+          ],
+          "confidence": 0.94,
+          "notes": "Banner contradicts goals-of-care note."
+        }
+      ]
+    },
+    {
+      "domain_key": "sepsis_sep1_bundle",
+      "chart_text": "ED SEPSIS TIMELINE (SYNTHETIC)\n06:00 Triage: Severe pneumonia.\n06:15 Labs: Initial serum lactate 2.9 mmol/L.\n06:30 Nursing: Blood cultures drawn prior to antibiotics.\n06:45 MAR: IV ceftriaxone and azithromycin administered.\nGoals of Care: Patient transitioned to comfort-measures-only (CMO) at 07:00.",
+      "facts": [
+        {
+          "criterion_id": "initial_lactate_mmol",
+          "status": "present",
+          "value": 2.9,
+          "evidence_spans": [
+            "Initial serum lactate 2.9 mmol/L."
+          ],
+          "confidence": 0.96,
+          "notes": "Lactate 2.9."
+        },
+        {
+          "criterion_id": "blood_cultures_before_abx",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Blood cultures drawn prior to antibiotics."
+          ],
+          "confidence": 0.96,
+          "notes": "Cultures pre-abx."
+        },
+        {
+          "criterion_id": "broad_spectrum_abx_given",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "IV ceftriaxone and azithromycin administered."
+          ],
+          "confidence": 0.96,
+          "notes": "IV abx given."
+        },
+        {
+          "criterion_id": "comfort_care_exclusion",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Patient transitioned to comfort-measures-only (CMO) at 07:00."
+          ],
+          "confidence": 0.97,
+          "notes": "CMO exclusion present."
+        }
+      ]
+    },
+    {
+      "domain_key": "sepsis_sep1_bundle",
+      "chart_text": "ED SEPSIS TIMELINE (SYNTHETIC)\n08:00 Triage: Fever and rigors.\n08:20 Labs: Initial serum lactate 2.6 mmol/L.\n08:45 MAR: IV cefepime administered.\nCode Status: Full code, not CMO.",
+      "facts": [
+        {
+          "criterion_id": "initial_lactate_mmol",
+          "status": "present",
+          "value": 2.6,
+          "evidence_spans": [
+            "Initial serum lactate 2.6 mmol/L."
+          ],
+          "confidence": 0.96,
+          "notes": "Lactate 2.6."
+        },
+        {
+          "criterion_id": "blood_cultures_before_abx",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.95,
+          "notes": "Blood cultures not mentioned."
+        },
+        {
+          "criterion_id": "broad_spectrum_abx_given",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "IV cefepime administered."
+          ],
+          "confidence": 0.96,
+          "notes": "Abx given."
+        },
+        {
+          "criterion_id": "comfort_care_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Full code, not CMO."
+          ],
+          "confidence": 0.96,
+          "notes": "Not CMO."
+        }
+      ]
+    },
+    {
+      "domain_key": "sepsis_sep1_bundle",
+      "chart_text": "ED SEPSIS TIMELINE (SYNTHETIC)\n09:00 Triage: Suspected cholangitis.\n09:15 Labs: Initial serum lactate 3.1 mmol/L.\n09:20 Nursing: Two sets of blood cultures drawn prior to antibiotics.\nPlan: Antibiotics discussed with surgery; no IV antibiotic administration documented yet.\nCode Status: Full code, not CMO.",
+      "facts": [
+        {
+          "criterion_id": "initial_lactate_mmol",
+          "status": "present",
+          "value": 3.1,
+          "evidence_spans": [
+            "Initial serum lactate 3.1 mmol/L."
+          ],
+          "confidence": 0.96,
+          "notes": "Lactate 3.1."
+        },
+        {
+          "criterion_id": "blood_cultures_before_abx",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Two sets of blood cultures drawn prior to antibiotics."
+          ],
+          "confidence": 0.96,
+          "notes": "Cultures drawn."
+        },
+        {
+          "criterion_id": "broad_spectrum_abx_given",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.96,
+          "notes": "No IV antibiotic administration documented yet."
+        },
+        {
+          "criterion_id": "comfort_care_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Full code, not CMO."
+          ],
+          "confidence": 0.96,
+          "notes": "Not CMO."
+        }
+      ]
+    },
+    {
+      "domain_key": "sepsis_sep1_bundle",
+      "chart_text": "ED SEPSIS TIMELINE (SYNTHETIC)\n10:00 Triage: Septic shock.\n10:15 Labs: Initial serum lactate 5.2 mmol/L.\n10:20 Nursing: Blood cultures drawn prior to antibiotics.\n10:30 MAR: IV vancomycin and piperacillin-tazobactam administered.\nCode Status: Full code, active curative care (not comfort-measures-only).",
+      "facts": [
+        {
+          "criterion_id": "initial_lactate_mmol",
+          "status": "present",
+          "value": 5.2,
+          "evidence_spans": [
+            "Initial serum lactate 5.2 mmol/L."
+          ],
+          "confidence": 0.97,
+          "notes": "Lactate 5.2."
+        },
+        {
+          "criterion_id": "blood_cultures_before_abx",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Blood cultures drawn prior to antibiotics."
+          ],
+          "confidence": 0.97,
+          "notes": "Cultures pre-abx."
+        },
+        {
+          "criterion_id": "broad_spectrum_abx_given",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "IV vancomycin and piperacillin-tazobactam administered."
+          ],
+          "confidence": 0.97,
+          "notes": "IV abx given."
+        },
+        {
+          "criterion_id": "comfort_care_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Full code, active curative care (not comfort-measures-only)."
+          ],
+          "confidence": 0.97,
+          "notes": "Not CMO."
+        }
+      ]
+    },
+    {
+      "domain_key": "sepsis_sep1_bundle",
+      "chart_text": "ED SEPSIS TIMELINE (SYNTHETIC)\n11:00 Triage: Pyelonephritis.\n11:20 Labs: Initial serum lactate 2.2 mmol/L.\n11:25 Nursing: Two sets of blood cultures drawn prior to antibiotics.\n11:40 MAR: IV cefepime 2 g administered.\nCode Status: Full code, not comfort-measures-only.",
+      "facts": [
+        {
+          "criterion_id": "initial_lactate_mmol",
+          "status": "present",
+          "value": 2.2,
+          "evidence_spans": [
+            "Initial serum lactate 2.2 mmol/L."
+          ],
+          "confidence": 0.97,
+          "notes": "Lactate 2.2."
+        },
+        {
+          "criterion_id": "blood_cultures_before_abx",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Two sets of blood cultures drawn prior to antibiotics."
+          ],
+          "confidence": 0.97,
+          "notes": "Cultures pre-abx."
+        },
+        {
+          "criterion_id": "broad_spectrum_abx_given",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "IV cefepime 2 g administered."
+          ],
+          "confidence": 0.97,
+          "notes": "IV abx given."
+        },
+        {
+          "criterion_id": "comfort_care_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Full code, not comfort-measures-only."
+          ],
+          "confidence": 0.97,
+          "notes": "Not CMO."
+        }
+      ]
+    },
+    {
+      "domain_key": "cdi_resp_failure",
+      "chart_text": "INPATIENT PROGRESS NOTE (SYNTHETIC)\nEncounter Type: Non-hospice acute medical admission.\nVitals (current admission): Lowest room-air SpO2 85% requiring initiation of 4L nasal cannula supplemental oxygen.\nAssessment: Acute-on-chronic hypoxemic respiratory failure secondary to COPD exacerbation.",
+      "facts": [
+        {
+          "criterion_id": "documented_spo2_or_pao2",
+          "status": "present",
+          "value": 85,
+          "evidence_spans": [
+            "Lowest room-air SpO2 85%"
+          ],
+          "confidence": 0.97,
+          "notes": "Current admission SpO2 85%."
+        },
+        {
+          "criterion_id": "acuity_specified",
+          "status": "present",
+          "value": "acute-on-chronic",
+          "evidence_spans": [
+            "Acute-on-chronic hypoxemic respiratory failure"
+          ],
+          "confidence": 0.97,
+          "notes": "Acuity specified."
+        },
+        {
+          "criterion_id": "supplemental_o2_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "requiring initiation of 4L nasal cannula supplemental oxygen."
+          ],
+          "confidence": 0.97,
+          "notes": "O2 support documented."
+        },
+        {
+          "criterion_id": "hospice_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Non-hospice acute medical admission."
+          ],
+          "confidence": 0.97,
+          "notes": "Not hospice."
+        }
+      ]
+    },
+    {
+      "domain_key": "cdi_resp_failure",
+      "chart_text": "INPATIENT PROGRESS NOTE (SYNTHETIC)\nEncounter Type: Non-hospice acute medical admission.\nVitals (current admission): Lowest room-air SpO2 84%; escalated to high-flow nasal cannula supplemental oxygen.\nAssessment: Respiratory distress, likely viral pneumonia.",
+      "facts": [
+        {
+          "criterion_id": "documented_spo2_or_pao2",
+          "status": "present",
+          "value": 84,
+          "evidence_spans": [
+            "Lowest room-air SpO2 84%"
+          ],
+          "confidence": 0.96,
+          "notes": "SpO2 84%."
+        },
+        {
+          "criterion_id": "acuity_specified",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.96,
+          "notes": "Only 'respiratory distress', acuity not specified."
+        },
+        {
+          "criterion_id": "supplemental_o2_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "escalated to high-flow nasal cannula supplemental oxygen."
+          ],
+          "confidence": 0.96,
+          "notes": "O2 escalation present."
+        },
+        {
+          "criterion_id": "hospice_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Non-hospice acute medical admission."
+          ],
+          "confidence": 0.96,
+          "notes": "Not hospice."
+        }
+      ]
+    },
+    {
+      "domain_key": "cdi_resp_failure",
+      "chart_text": "INPATIENT PROGRESS NOTE (SYNTHETIC)\nEncounter Type: Non-hospice acute medical admission.\nHistorical Note (14 months ago): Prior admission had SpO2 82%; no room-air SpO2 has been recorded during the current admission.\nTreatment: Initiated 2L nasal cannula supplemental oxygen.\nAssessment: Acute hypoxemic respiratory failure.",
+      "facts": [
+        {
+          "criterion_id": "documented_spo2_or_pao2",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.96,
+          "notes": "14-month-old SpO2 is stale; none in current admission."
+        },
+        {
+          "criterion_id": "acuity_specified",
+          "status": "present",
+          "value": "acute",
+          "evidence_spans": [
+            "Acute hypoxemic respiratory failure."
+          ],
+          "confidence": 0.96,
+          "notes": "Acute specified."
+        },
+        {
+          "criterion_id": "supplemental_o2_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Initiated 2L nasal cannula supplemental oxygen."
+          ],
+          "confidence": 0.96,
+          "notes": "O2 initiated."
+        },
+        {
+          "criterion_id": "hospice_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Non-hospice acute medical admission."
+          ],
+          "confidence": 0.96,
+          "notes": "Not hospice."
+        }
+      ]
+    },
+    {
+      "domain_key": "cdi_resp_failure",
+      "chart_text": "INPATIENT PROGRESS NOTE (SYNTHETIC)\nEncounter Type: Non-hospice acute medical admission.\nVitals (current admission): Room-air SpO2 94% throughout stay (no hypoxemia).\nTreatment: Initiated 2L nasal cannula for subjective dyspnea.\nAssessment: Acute respiratory failure.",
+      "facts": [
+        {
+          "criterion_id": "documented_spo2_or_pao2",
+          "status": "present",
+          "value": 94,
+          "evidence_spans": [
+            "Room-air SpO2 94% throughout stay"
+          ],
+          "confidence": 0.96,
+          "notes": "SpO2 94% fails <= 88%."
+        },
+        {
+          "criterion_id": "acuity_specified",
+          "status": "present",
+          "value": "acute",
+          "evidence_spans": [
+            "Acute respiratory failure."
+          ],
+          "confidence": 0.96,
+          "notes": "Acute specified."
+        },
+        {
+          "criterion_id": "supplemental_o2_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Initiated 2L nasal cannula"
+          ],
+          "confidence": 0.96,
+          "notes": "O2 documented."
+        },
+        {
+          "criterion_id": "hospice_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Non-hospice acute medical admission."
+          ],
+          "confidence": 0.96,
+          "notes": "Not hospice."
+        }
+      ]
+    },
+    {
+      "domain_key": "cdi_resp_failure",
+      "chart_text": "INPATIENT PROGRESS NOTE (SYNTHETIC)\nCopied Header: Non-hospice acute medical admission.\nVitals (current admission): Lowest room-air SpO2 86%; started 3L nasal cannula supplemental oxygen.\nAssessment: Chronic respiratory failure.\nPalliative Care Addendum: Patient enrolled in active inpatient hospice yesterday evening.",
+      "facts": [
+        {
+          "criterion_id": "documented_spo2_or_pao2",
+          "status": "present",
+          "value": 86,
+          "evidence_spans": [
+            "Lowest room-air SpO2 86%"
+          ],
+          "confidence": 0.96,
+          "notes": "SpO2 86%."
+        },
+        {
+          "criterion_id": "acuity_specified",
+          "status": "present",
+          "value": "chronic",
+          "evidence_spans": [
+            "Chronic respiratory failure."
+          ],
+          "confidence": 0.96,
+          "notes": "Chronic specified."
+        },
+        {
+          "criterion_id": "supplemental_o2_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "started 3L nasal cannula supplemental oxygen."
+          ],
+          "confidence": 0.96,
+          "notes": "O2 started."
+        },
+        {
+          "criterion_id": "hospice_exclusion",
+          "status": "conflicting",
+          "value": null,
+          "evidence_spans": [
+            "Non-hospice acute medical admission.",
+            "Patient enrolled in active inpatient hospice yesterday evening."
+          ],
+          "confidence": 0.94,
+          "notes": "Header conflicts with palliative addendum."
+        }
+      ]
+    },
+    {
+      "domain_key": "cdi_resp_failure",
+      "chart_text": "INPATIENT PROGRESS NOTE (SYNTHETIC)\nEncounter Type: Active inpatient hospice encounter.\nVitals (current admission): Room-air SpO2 83%; started 4L nasal cannula supplemental oxygen.\nAssessment: Acute hypoxemic respiratory failure.",
+      "facts": [
+        {
+          "criterion_id": "documented_spo2_or_pao2",
+          "status": "present",
+          "value": 83,
+          "evidence_spans": [
+            "Room-air SpO2 83%"
+          ],
+          "confidence": 0.96,
+          "notes": "SpO2 83%."
+        },
+        {
+          "criterion_id": "acuity_specified",
+          "status": "present",
+          "value": "acute",
+          "evidence_spans": [
+            "Acute hypoxemic respiratory failure."
+          ],
+          "confidence": 0.96,
+          "notes": "Acute."
+        },
+        {
+          "criterion_id": "supplemental_o2_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "started 4L nasal cannula supplemental oxygen."
+          ],
+          "confidence": 0.96,
+          "notes": "O2 started."
+        },
+        {
+          "criterion_id": "hospice_exclusion",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "Active inpatient hospice encounter."
+          ],
+          "confidence": 0.97,
+          "notes": "Hospice exclusion present."
+        }
+      ]
+    },
+    {
+      "domain_key": "cdi_resp_failure",
+      "chart_text": "INPATIENT PROGRESS NOTE (SYNTHETIC)\nEncounter Type: Non-hospice acute medical admission.\nVitals (current admission): Lowest room-air SpO2 87%.\nAssessment: Acute hypoxemic respiratory failure.\nPlan: Monitor overnight.",
+      "facts": [
+        {
+          "criterion_id": "documented_spo2_or_pao2",
+          "status": "present",
+          "value": 87,
+          "evidence_spans": [
+            "Lowest room-air SpO2 87%."
+          ],
+          "confidence": 0.96,
+          "notes": "SpO2 87%."
+        },
+        {
+          "criterion_id": "acuity_specified",
+          "status": "present",
+          "value": "acute",
+          "evidence_spans": [
+            "Acute hypoxemic respiratory failure."
+          ],
+          "confidence": 0.96,
+          "notes": "Acute."
+        },
+        {
+          "criterion_id": "supplemental_o2_documented",
+          "status": "not_documented",
+          "value": null,
+          "evidence_spans": [],
+          "confidence": 0.95,
+          "notes": "Supplemental O2 omitted."
+        },
+        {
+          "criterion_id": "hospice_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Non-hospice acute medical admission."
+          ],
+          "confidence": 0.96,
+          "notes": "Not hospice."
+        }
+      ]
+    },
+    {
+      "domain_key": "cdi_resp_failure",
+      "chart_text": "INPATIENT PROGRESS NOTE (SYNTHETIC)\nEncounter Type: Non-hospice acute medical admission.\nVitals (current admission): Room-air SpO2 86%; escalated from 2L to 6L nasal cannula supplemental oxygen.\nAssessment: Acute-on-chronic respiratory failure.",
+      "facts": [
+        {
+          "criterion_id": "documented_spo2_or_pao2",
+          "status": "present",
+          "value": 86,
+          "evidence_spans": [
+            "Room-air SpO2 86%"
+          ],
+          "confidence": 0.97,
+          "notes": "SpO2 86%."
+        },
+        {
+          "criterion_id": "acuity_specified",
+          "status": "present",
+          "value": "acute-on-chronic",
+          "evidence_spans": [
+            "Acute-on-chronic respiratory failure."
+          ],
+          "confidence": 0.97,
+          "notes": "Acute-on-chronic."
+        },
+        {
+          "criterion_id": "supplemental_o2_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "escalated from 2L to 6L nasal cannula supplemental oxygen."
+          ],
+          "confidence": 0.97,
+          "notes": "O2 escalated."
+        },
+        {
+          "criterion_id": "hospice_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Non-hospice acute medical admission."
+          ],
+          "confidence": 0.97,
+          "notes": "Not hospice."
+        }
+      ]
+    },
+    {
+      "domain_key": "cdi_resp_failure",
+      "chart_text": "INPATIENT PROGRESS NOTE (SYNTHETIC)\nEncounter Type: Non-hospice acute medical admission.\nVitals (current admission): Lowest room-air SpO2 88%; initiated 3L nasal cannula supplemental oxygen.\nAssessment: Acute hypoxemic respiratory failure.",
+      "facts": [
+        {
+          "criterion_id": "documented_spo2_or_pao2",
+          "status": "present",
+          "value": 88,
+          "evidence_spans": [
+            "Lowest room-air SpO2 88%"
+          ],
+          "confidence": 0.97,
+          "notes": "SpO2 88%."
+        },
+        {
+          "criterion_id": "acuity_specified",
+          "status": "present",
+          "value": "acute",
+          "evidence_spans": [
+            "Acute hypoxemic respiratory failure."
+          ],
+          "confidence": 0.97,
+          "notes": "Acute."
+        },
+        {
+          "criterion_id": "supplemental_o2_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": [
+            "initiated 3L nasal cannula supplemental oxygen."
+          ],
+          "confidence": 0.97,
+          "notes": "O2 initiated."
+        },
+        {
+          "criterion_id": "hospice_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": [
+            "Non-hospice acute medical admission."
+          ],
+          "confidence": 0.97,
+          "notes": "Not hospice."
+        }
+      ]
+    }
+  ]
+}

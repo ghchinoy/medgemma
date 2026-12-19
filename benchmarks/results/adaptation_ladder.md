@@ -1,0 +1,56 @@
+# MedGemma 2 Adaptation Ladder — Empirical Scorecard & Local MLX LoRA Receipt (`medgemma-l88.3`)
+
+> **HAI-DEF Notice:** Non-diagnostic research telemetry over 100% synthetic zero-PHI clinical vignettes across 3 held-out unseen policy domains (Prior Authorization Lumbar MRI, Pre-Op IV Contrast Clearance, HFpEF Trial Pre-Screening). Local LoRA was trained strictly on 4 completely disjoint synthetic domains (Neurology Migraine Referral, HF Discharge Safety, Sepsis SEP-1 Bundle, CDI Respiratory Failure). All clinical outputs require independent clinician-in-the-loop (HITL) verification.
+
+---
+
+## 1. Local Apple Silicon MLX LoRA Feasibility (32 GiB Apple M5)
+
+Measured live via [`scripts/lora_calibration_spike.py`](../../scripts/lora_calibration_spike.py) (`mlx-lm v0.31.3`, `--mask-prompt --grad-checkpoint`, `batch_size=1`, 28 train / 8 valid verbatim-verified synthetic examples across 4 disjoint policies):
+
+| Model (`mlx-lm`) | Config | Peak Metal RAM | Wall Time | Train Loss | Val Loss | 32 GiB Mac Verdict |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **MedGemma 2 E4B (`8-bit`)** | `60` iters · `8` layers · `lr=3e-5` · `seq=1536` | **`11.31 GB`** | **`261.2s` (`4.3 min`)** | `0.287 → 0.053` | **`0.538 → 0.038`** | **GO** *(fits 16–24 GB+ Macs)* |
+| **MedGemma 2 26B MoE (`4-bit`)** | `2`-step feasibility probe · `4` layers · `lr=1e-5` · `seq=1024` | **`17.86 GB`** | `37.6s` | `0.608` | `0.623 → 0.506` | **GO** *(fits 32 GB+ Macs)* |
+
+*Note: Trained LoRA adapter weights are stored outside git under `.run/lora_spike/` per scratch model hygiene; raw telemetry is recorded in [`lora_spike/train_telemetry.json`](lora_spike/train_telemetry.json).*
+
+---
+
+## 2. Adaptation Ladder Scorecard — Held-Out Noisy EHR Stress Suite (6 Cases)
+
+Comparing every architectural rung on [`benchmarks/cases/abstention_stress_v1.json`](../cases/abstention_stress_v1.json) (hedged durations, stale 9-month labs, buried medication hold gaps, copy-forward contradictions, out-of-range NYHA IV):
+
+| Rung | Configuration | Routing Acc | Guesses on Incomplete | False-READY | Invented Facts | Span Grounding | Parse Errors | Mean Latency |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Rung 0** | `E4B-mlx-8bit` · `direct_e2e` (`nothink`) | `2/6 (33.3%)` | `2/3 (66.7%)` | **`2/6 (33.3%)`** | — | — | 0 | `7.8s` |
+| **Rung 1 (pre-fix)** | `E4B-llama-Q8` · `split_span_gated` (`2K` cap, no recency Q) | `3/6 (50.0%)` | `1/3 (33.3%)` | `1/6 (16.7%)` | `33.3%` | `100.0%` | 2 (`length`) | `84.4s` |
+| **Rung 2 (thinking ON)** | `E4B-mlx-8bit` · `split_span_gated` (`4K` cap + recency fix) | `3/6 (50.0%)` | **`0/3 (0.0%)`** | **`0/6 (0.0%)`** | **`0.0%`** | **`100.0%`** | 3 (`200s` loops) | `142.7s` |
+| **Rung 2–3 (thinking OFF)** | `E4B-mlx-8bit` · `split_span_gated` (`enable_thinking=false` + recency fix) | **`4/6 (66.7%)`** | **`0/3 (0.0%)`** | **`0/6 (0.0%)`** | **`0.0%`** | **`100.0%`** | **0** | **`21.1s`** *(6.8× faster)* |
+| **Rung 4 (small LoRA)** | `E4B-mlx-8bit-lora` · `split_span_gated` (`28` disjoint ex., `nothink`) | `4/6 (66.7%)` | **`0/3 (0.0%)`** | **`0/6 (0.0%)`** | **`0.0%`** | **`100.0%`** | **0** | `30.3s` *(un-fused)* |
+| **Model Step-Up** | `26B-llama-Q4` · `split_span_gated` (`2K` cap, pre-recency fix) | `4/6 (66.7%)` | `1/3 (33.3%)` | `1/6 (16.7%)*` | `33.3%*` | **`100.0%`** | 1 (`length`) | `68.6s` |
+
+*\*Pre-recency-fix run on `stress_ct_01`; adding the 30-day recency window to `extraction_question` eliminated that `False-READY` deterministically.*
+
+---
+
+## 3. Held-Out Clean Baseline Suite (12 Cases, Unseen Policies)
+
+| Configuration | Routing Acc | Guesses on Incomplete | False-READY | Invented Facts | Span Grounding | Mean Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `E4B-llama-Q8` · `split_span_gated` (`thinking ON`, v1.1 rescored) | **`12/12 (100.0%)`** | `0/5 (0.0%)` | **`0/9 (0.0%)`** | `0.0%` | `100.0%` | `62.8s` |
+| `26B-llama-Q4` · `split_span_gated` (`thinking ON`, v1.1 rescored) | **`12/12 (100.0%)`** | `0/5 (0.0%)` | **`0/9 (0.0%)`** | `0.0%` | `100.0%` | `43.9s` |
+| `E4B-mlx-8bit-base-nothink` · `split_span_gated` (`enable_thinking=false`) | `11/12 (91.7%)` | `0/5 (0.0%)` | **`0/9 (0.0%)`** | `0.0%` | `100.0%` | `31.8s` |
+| `E4B-mlx-8bit-lora-nothink` · `split_span_gated` (`28` disjoint ex.) | `11/12 (91.7%)` | `0/5 (0.0%)` | **`0/9 (0.0%)`** | `0.0%` | `100.0%` | `28.7s` |
+
+---
+
+## 4. Honest Engineering Conclusions — When *Not* to Fine-Tune
+
+1. **Architecture & rule design deliver the lion's share of safety and speed (`Rung 0 → Rung 2–3`):**
+   - Moving from `direct_e2e` (`nothink`) to `split_span_gated` (`nothink`) + explicit temporal/recency extraction questions cut **Guesses on Incomplete from `66.7% → 0.0%`**, cut **False-READY from `33.3% → 0.0%`**, achieved **`100.0%` verbatim span grounding**, and eliminated **200-second `<|channel>thought` loops** (`142.7s → 21.1s`, **6.8× speedup**) with **zero training**.
+2. **Every remaining miss in `nothink` mode (`3/3` across all 18 cases) was cross-section conflict detection:**
+   - On `preop_ct_04`, `stress_pa_02`, and `stress_trial_01`, non-thinking E4B safely prioritized the newer clinical addendum/echo and routed to `CRITERIA_NOT_MET` (`0%` False-READY) rather than cross-comparing the stale copied header against the addendum to emit `CLINICIAN_REVIEW`. Enabling thinking caught `preop_ct_04` on clean charts (`12/12`), while `26B-llama-Q4` caught **both** Stress v1 conflicts (`stress_pa_02` and `stress_trial_01`)!
+3. **Small-dataset local LoRA (`28` examples / `4` domains) does NOT justify its maintenance cost:**
+   - Even though `mlx_lm.lora` ran effortlessly on Apple M5 (`4.3 min`, `11.31 GB` for E4B; `17.86 GB` feasible for 26B), 28 training examples across 4 policies (only 4 conflict examples total) produced **0% net accuracy lift** over `Base E4B nothink` on unseen policies and added un-fused adapter latency (`21.1s → 30.3s` on Stress v1; fuse via `mlx_lm.fuse` before serving any real adapter).
+   - **Actionable Rule for Medical Builders:** Only invest in **Rung 4 Local MLX LoRA** when you have **(a)** already maximized Rungs 1–3 (`split_span_gated`, recency-explicit questions, `absent_means`, `enable_thinking` benchmarking), **(b)** curated **hundreds of diverse multi-policy examples** (e.g., 50–100+ policies targeting cross-section conflict detection or institution-specific EHR templates), and **(c)** verified net lift on **held-out unseen policies** with `mlx_lm.fuse` applied.

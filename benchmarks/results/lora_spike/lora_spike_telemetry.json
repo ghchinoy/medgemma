@@ -1,0 +1,14 @@
+{
+  "timestamp_utc": "20261219T202046Z",
+  "dataset": {
+    "train": 28,
+    "valid": 8
+  },
+  "eval_receipts": {
+    "base_e4b_4k_stress": "benchmarks/results/lora_spike/stress/eval_abstention_E4B-mlx-8bit-base-4k_20261219T201335Z.json",
+    "base_e4b_nothink_stress": "benchmarks/results/lora_spike/stress/eval_abstention_E4B-mlx-8bit-base-nothink_20261219T202341Z.json",
+    "lora_e4b_nothink_stress": "benchmarks/results/lora_spike/stress/eval_abstention_E4B-mlx-8bit-lora-nothink_20261219T202756Z.json",
+    "base_e4b_nothink_baseline": "benchmarks/results/lora_spike/baseline/eval_abstention_E4B-mlx-8bit-base-nothink_20261219T203609Z.json",
+    "lora_e4b_nothink_baseline": "benchmarks/results/lora_spike/baseline/eval_abstention_E4B-mlx-8bit-lora-nothink_20261219T204335Z.json"
+  }
+}

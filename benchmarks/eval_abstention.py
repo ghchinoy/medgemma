@@ -414,7 +414,7 @@ def run_live_suite(
     console = Console()
     suite = load_abstention_suite(cases_path)
     checklists = load_builtin_checklists()
-    client = MedGemmaClient(base_url=base_url, model=model, timeout=180.0)
+    client = MedGemmaClient(base_url=base_url, model=model, timeout=420.0)
 
     cases = suite["cases"]
     if case_filter:

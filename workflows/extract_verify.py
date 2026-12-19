@@ -53,6 +53,7 @@ TriageDecision = Literal[
     "MISSING_REQUIRED_FACTS",
     "CRITERIA_NOT_MET",
     "CLINICIAN_REVIEW",
+    "PARSE_ERROR",
 ]
 
 EXTRACTOR_SYSTEM_PROMPT = (
@@ -656,6 +657,9 @@ def run_split_extraction(
     facts, parse_error = parse_extracted_facts(res.content, checklist)
     raw_result = evaluate_checklist(checklist, chart_text, facts, enforce_span_gate=False)
     gated_result = evaluate_checklist(checklist, chart_text, facts, enforce_span_gate=True)
+    if parse_error is not None:
+        raw_result.decision = "PARSE_ERROR"
+        gated_result.decision = "PARSE_ERROR"
 
     return {
         "parse_error": parse_error,

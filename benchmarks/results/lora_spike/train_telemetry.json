@@ -1,0 +1,47 @@
+{
+  "timestamp_utc": "20261219T194350Z",
+  "host": "Apple M5 (32 GiB unified RAM)",
+  "dataset": {
+    "train": 28,
+    "valid": 8,
+    "disjoint_training_domains": [
+      "neuro_migraine_referral",
+      "hf_discharge_audit",
+      "sepsis_sep1_bundle",
+      "cdi_resp_failure"
+    ],
+    "held_out_eval_domains": [
+      "prior_auth_lumbar_mri_v1",
+      "preop_iv_contrast_v1",
+      "trial_prescreen_hfpef_v1"
+    ]
+  },
+  "e4b_train": {
+    "model": "nativ-community/medgemma-2-E4B-it-8bit",
+    "returncode": 0,
+    "wall_s": 261.18,
+    "iters": 60,
+    "num_layers": 8,
+    "learning_rate": 3e-05,
+    "max_seq_length": 1536,
+    "peak_mem_gb": 11.311,
+    "initial_train_loss": 0.287,
+    "final_train_loss": 0.053,
+    "initial_val_loss": 0.538,
+    "final_val_loss": 0.038
+  },
+  "probe_26b_feasibility": {
+    "model": "nativ-community/medgemma-2-26B-A4B-it-4bit",
+    "returncode": 0,
+    "wall_s": 37.59,
+    "iters": 2,
+    "num_layers": 4,
+    "learning_rate": 1e-05,
+    "max_seq_length": 1024,
+    "peak_mem_gb": 17.855,
+    "initial_train_loss": 0.608,
+    "final_train_loss": 0.608,
+    "initial_val_loss": 0.623,
+    "final_val_loss": 0.506
+  }
+}
