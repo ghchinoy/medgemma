@@ -62,6 +62,16 @@ func main() {
 		"",
 		"If set, execute clinicalTriageFlow once with this prompt and exit (otherwise stay running for Genkit Dev UI).",
 	)
+	verifyPack := flag.String(
+		"verify-pack",
+		"",
+		"If set, execute checklistVerifyFlow once against this declarative pack_id (e.g., preop_iv_contrast_v1).",
+	)
+	chartTextFlag := flag.String(
+		"chart",
+		"",
+		"Optional synthetic clinical chart text for -verify-pack (uses built-in synthetic conflict fixture if omitted).",
+	)
 	flag.Parse()
 
 	ctx := context.Background()
@@ -184,6 +194,84 @@ func main() {
 			}, nil
 		},
 	)
+
+	checklistVerifyFlow := genkit.DefineFlow(
+		g,
+		"checklistVerifyFlow",
+		func(ctx context.Context, req ChecklistVerifyRequest) (ChecklistVerifyResponse, error) {
+			packs, err := LoadBuiltinChecklists()
+			if err != nil {
+				return ChecklistVerifyResponse{}, err
+			}
+			packID := req.PackID
+			if packID == "" {
+				packID = "preop_iv_contrast_v1"
+			}
+			pack, ok := packs[packID]
+			if !ok {
+				return ChecklistVerifyResponse{}, fmt.Errorf("unknown checklist pack_id: %q", packID)
+			}
+			chart := req.ChartText
+			if chart == "" {
+				chart = "PRE-IMAGING CLEARANCE NOTE (SYNTHETIC)\n" +
+					"Header Summary (copy-forward): No known drug allergies and no prior iodinated contrast reactions.\n" +
+					"Indication: CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma.\n" +
+					"Labs (6 days ago): Creatinine 0.9 mg/dL, eGFR 81 mL/min/1.73m2.\n" +
+					"Nurse Intake Allergy Reconciliation: Patient states she had a severe anaphylactoid reaction with bronchospasm and hypotension requiring epinephrine after IV iodinated contrast CT in 2023.\n" +
+					"Medication Review: Patient is not taking metformin."
+			}
+
+			maxTokens := envIntOr("MEDGEMMA_MAX_TOKENS", 2048)
+			cfg := &openai.ChatCompletionNewParams{
+				MaxCompletionTokens: openai.Int(maxTokens),
+				Temperature:         openai.Float(0.0),
+			}
+
+			resp, err := genkit.Generate(
+				ctx,
+				g,
+				ai.WithModel(model),
+				ai.WithSystem(extractorSystemPrompt),
+				ai.WithPrompt(BuildExtractionPrompt(pack, chart)),
+				ai.WithConfig(cfg),
+			)
+			if err != nil {
+				return ChecklistVerifyResponse{}, fmt.Errorf("medgemma extract: %w", err)
+			}
+
+			facts, parseErr := ParseExtractedFacts(resp.Text(), pack)
+			now := time.Now().UTC()
+			audit := EvaluateChecklist(pack, chart, facts, true, &now)
+			parseErrStr := ""
+			if parseErr != nil {
+				parseErrStr = parseErr.Error()
+				audit.Decision = "PARSE_ERROR"
+			}
+
+			return ChecklistVerifyResponse{
+				Model:          modelID,
+				Endpoint:       baseURL,
+				ParseError:     parseErrStr,
+				SpanGatedAudit: audit,
+			}, nil
+		},
+	)
+
+	if *verifyPack != "" {
+		res, err := checklistVerifyFlow.Run(ctx, ChecklistVerifyRequest{
+			PackID:    *verifyPack,
+			ChartText: *chartTextFlag,
+		})
+		if err != nil {
+			log.Fatalf("checklistVerifyFlow failed: %v", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(res); err != nil {
+			log.Fatalf("encode response: %v", err)
+		}
+		return
+	}
 
 	if *runPrompt != "" {
 		res, err := clinicalTriageFlow.Run(ctx, TriageRequest{Prompt: *runPrompt})

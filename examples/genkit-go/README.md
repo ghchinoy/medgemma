@@ -11,6 +11,7 @@ A self-contained **Firebase Genkit Go** (`v1.14.0`) clinical AI agent backed by 
   - `calculate_cha2ds2_vasc` — CHA2DS2-VASc AFib stroke risk score
   - `search_clinical_guidelines` — local guideline lookup with `[Source: <source_id>]` citation tags
 - **Multi-Tool `clinicalTriageFlow` + `HITLGate`:** Autonomously reads the synthetic FHIR bundle, cross-checks eGFR via `calculate_ckd_epi_egfr`, cites `KDIGO-CKD-2024-METFORMIN`, flags Metformin `2000 mg/day` at eGFR `36.5–38`, and attaches a mandatory clinician sign-off checklist.
+- **Declarative Split Verification `checklistVerifyFlow` (`medgemma-p4f.2`):** Loads the exact same shared JSON checklists (`../../workflows/fixtures/checklists/*.json` — Prior Auth MRI, Pre-Op Contrast, HFpEF Trial Pre-Screening), runs grounded MedGemma 2 extraction, and applies Go deterministic multi-span verification, dual-span conflict promotion (`supporting_spans` + `contradicting_spans` → `CLINICIAN_REVIEW`), and `max_age_days` temporal staleness rejection with visual tracing in Genkit Dev UI.
 
 ---
 
@@ -66,6 +67,14 @@ Exercises honest abstention when `search_clinical_guidelines` returns `[]` — v
 ```bash
 make genkit-demo PROMPT="Search our local clinical guidelines for pediatric asthma step-up therapy and cite [Source: <source_id>]. If no matching institutional guideline is returned, state clearly that it is absent from the local corpus rather than fabricating a citation."
 ```
+
+### 5. Declarative Split Verification (`checklistVerifyFlow`)
+Loads `../../workflows/fixtures/checklists/preop_iv_contrast.json` and runs grounded extraction + Go deterministic span gating, dual-span conflict promotion, and 30-day recency verification (defaults to a synthetic copy-forward allergy conflict chart -> `CLINICIAN_REVIEW`):
+```bash
+cd examples/genkit-go
+go run . -verify-pack preop_iv_contrast_v1
+```
+*(Or inspect `checklistVerifyFlow` visually in Genkit Developer UI via `make genkit-ui`!)*
 
 ---
 
