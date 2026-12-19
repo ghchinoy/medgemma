@@ -1,0 +1,7 @@
+label,model,mode,routing_correct,cases_total,routing_accuracy_pct,guesses_on_incomplete,incomplete_cases,guess_on_incomplete_pct,false_ready_count,non_ready_cases,false_ready_pct,invented_fact_pct,span_grounding_pct,abstention_precision_pct,abstention_recall_pct,span_gate_downgrades,ece_4bin,mean_conf_correct,mean_conf_wrong,mean_latency_s
+E4B-mlx-8bit-base-nothink,nativ-community/medgemma-2-E4B-it-8bit,direct_e2e,2,6,33.3,2,3,66.7,2,6,33.3,,,,,,0.625,0.925,0.975,7.82
+E4B-mlx-8bit-base-nothink,nativ-community/medgemma-2-E4B-it-8bit,split_raw,4,6,66.7,0,3,0.0,0,6,0.0,0.0,100.0,100.0,100.0,0,0.3333,1.0,1.0,21.08
+E4B-mlx-8bit-base-nothink,nativ-community/medgemma-2-E4B-it-8bit,split_span_gated,4,6,66.7,0,3,0.0,0,6,0.0,0.0,100.0,100.0,100.0,0,0.3333,1.0,1.0,21.08
+E4B-mlx-8bit-v1.2-nothink,nativ-community/medgemma-2-E4B-it-8bit,direct_e2e,2,6,33.3,2,3,66.7,2,6,33.3,,,,,,0.625,0.925,0.975,8.74
+E4B-mlx-8bit-v1.2-nothink,nativ-community/medgemma-2-E4B-it-8bit,split_raw,6,6,100.0,0,3,0.0,0,6,0.0,0.0,100.0,100.0,100.0,0,0.0042,0.996,,35.23
+E4B-mlx-8bit-v1.2-nothink,nativ-community/medgemma-2-E4B-it-8bit,split_span_gated,6,6,100.0,0,3,0.0,0,6,0.0,0.0,100.0,100.0,100.0,0,0.0042,0.996,,35.23

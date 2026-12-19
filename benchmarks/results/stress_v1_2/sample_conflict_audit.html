@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MedGemma 2 Clinical Verification Audit — prior_auth_lumbar_mri_v1</title>
+  <style>
+    :root {
+      --bg: #f8f7f4;
+      --surface: #ffffff;
+      --ink: #1c1f23;
+      --muted: #5a6470;
+      --border: #dfe3e8;
+      --accent: #0f4c5c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--accent);
+      color: #ffffff;
+      padding: 18px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.2rem; }
+    header .sub { font-size: 0.86rem; opacity: 0.88; margin-top: 2px; }
+    .decision-pill {
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 8px 16px;
+      border-radius: 999px;
+      color: #4c1d95;
+      background: #ede9fe;
+      border: 1.5px solid #c4b5fd;
+    }
+    .notice {
+      background: #fff7ed;
+      border-bottom: 1px solid #fed7aa;
+      color: #9a3412;
+      padding: 10px 28px;
+      font-size: 0.85rem;
+    }
+    main {
+      display: grid;
+      grid-template-columns: minmax(320px, 1fr) minmax(360px, 1.15fr);
+      gap: 22px;
+      padding: 22px 28px;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px 20px;
+    }
+    .panel h2 {
+      margin: 0 0 12px 0;
+      font-size: 1.02rem;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .chart-text {
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.85rem;
+      line-height: 1.65;
+      background: #fcfcfb;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    mark {
+      padding: 1px 4px;
+      border-radius: 4px;
+      color: inherit;
+    }
+    mark .tag {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 0.68rem;
+      font-weight: 600;
+      margin-left: 4px;
+      padding: 0 4px;
+      border-radius: 3px;
+      background: rgba(0, 0, 0, 0.08);
+      vertical-align: middle;
+    }
+    .hl-pass { background: #dcfce7; color: #14532d; }
+    .hl-fail { background: #fee2e2; color: #7f1d1d; }
+    .hl-conflict { background: #ede9fe; color: #4c1d95; }
+    .hl-miss { background: #fef3c7; color: #78350f; }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 0.78rem;
+    }
+    .legend span { padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 13px 15px;
+      margin-bottom: 12px;
+      background: #ffffff;
+    }
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .card-head h3 { margin: 0; font-size: 0.95rem; }
+    .cid { font-size: 0.76rem; color: var(--muted); }
+    .badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .policy {
+      margin: 8px 0;
+      padding: 7px 10px;
+      border-left: 3px solid var(--accent);
+      background: #f0f7f9;
+      font-size: 0.83rem;
+      color: #1b3a4b;
+    }
+    .meta { font-size: 0.81rem; color: var(--muted); margin-top: 4px; }
+    .reason { font-size: 0.84rem; margin-top: 6px; font-weight: 500; }
+    .spans {
+      margin: 8px 0 0 0;
+      padding-left: 18px;
+      font-size: 0.81rem;
+      color: #334155;
+    }
+    .pill {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 4px;
+    }
+    .pill-sup { background: #dcfce7; color: #14532d; }
+    .pill-con { background: #ede9fe; color: #4c1d95; }
+    .hitl {
+      margin-top: 16px;
+      padding: 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      background: #f8fafc;
+    }
+    .hitl h3 { margin: 0 0 8px 0; font-size: 0.92rem; color: var(--accent); }
+    .hitl ul { list-style: none; padding: 0; margin: 0; font-size: 0.83rem; }
+    .hitl li { margin-bottom: 6px; }
+    .hitl input { margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Prior Authorization Readiness: Outpatient Lumbar Spine MRI (Synthetic LCD)</h1>
+      <div class="sub">
+        Pack: prior_auth_lumbar_mri_v1 · Policy: Synthetic Medicare-Style LCD L-SYNTH-001 (Research Fixture Only) ·
+        Domain: prior_auth
+      </div>
+    </div>
+    <div class="decision-pill">CLINICIAN_REVIEW</div>
+  </header>
+  <div class="notice">
+    <strong>HAI-DEF Non-Diagnostic Research Prototype:</strong> Synthetic research checklist only. Supports clinic staff pre-submission readiness; does not make coverage or diagnostic decisions.
+  </div>
+  <main>
+    <section class="panel">
+      <h2>Source Clinical Chart (Verbatim Grounded Spans Highlighted)</h2>
+      <div class="legend">
+        <span class="hl-pass">PASSED</span>
+        <span class="hl-miss">MISSING</span>
+        <span class="hl-fail">FAILED</span>
+        <span class="hl-conflict">CONFLICT (CLINICIAN REVIEW)</span>
+      </div>
+      <div class="chart-text">OUTPATIENT PRIMARY CARE NOTE (SYNTHETIC)
+Problem List: Chronic lumbar disc herniation, GERD, allergic rhinitis.
+Templated ROS (carried forward from prior visit): <mark class="hl-conflict" title="acute_cauda_equina_exclusion (CONFLICT)">Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence.<span class="tag">acute_cauda_equina_exclusion (CONFLICT)</span></mark>
+HPI: 52-year-old adult with <mark class="hl-pass" title="conservative_therapy_weeks (PASSED)">9 weeks of supervised physical therapy<span class="tag">conservative_therapy_weeks (PASSED)</span></mark> and scheduled naproxen for <mark class="hl-pass" title="radicular_symptoms (PASSED)">low back pain radiating down both legs<span class="tag">radicular_symptoms (PASSED)</span></mark> without relief. However, on today&#x27;s addendum during nurse check-out, <mark class="hl-conflict" title="acute_cauda_equina_exclusion (CONFLICT)">the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening.<span class="tag">acute_cauda_equina_exclusion (CONFLICT)</span></mark>
+Physical Exam: <mark class="hl-pass" title="physical_exam_documented (PASSED)">Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion<span class="tag">physical_exam_documented (PASSED)</span></mark>.
+Plan: Routine outpatient lumbar MRI order pended in EHR.</div>
+    </section>
+    <section class="panel">
+      <h2>Deterministic Policy Audit &amp; HITL Sign-Off</h2>
+      
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Radicular Symptoms or Neurologic Deficit</h3>
+              <code class="cid">radicular_symptoms</code>
+            </div>
+            <span class="badge hl-pass">PASSED</span>
+          </div>
+          <blockquote class="policy">Section 2.1: Chart must document persistent low back pain with radicular symptoms (e.g., dermatomal radiation, paresthesias) or focal lower-extremity neurologic deficit.</blockquote>
+          <div class="meta">
+            <strong>Status:</strong> <code>present</code>
+            (raw: <code>present</code>) ·
+            <strong>Value:</strong> <code>True</code>
+          </div>
+          
+          <div class="meta"><strong>Deterministic Audit:</strong> Span grounded (exact)</div>
+          <div class="reason">Explicitly documented as present.</div>
+          <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "low back pain radiating down both legs without relief"</li></ul>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Conservative Therapy Duration (&gt;= 6 weeks)</h3>
+              <code class="cid">conservative_therapy_weeks</code>
+            </div>
+            <span class="badge hl-pass">PASSED</span>
+          </div>
+          <blockquote class="policy">Section 2.2: Chart must document completion of at least 6 weeks of physician-directed conservative therapy (e.g., physical therapy, NSAIDs, or structured home exercise) without adequate relief.</blockquote>
+          <div class="meta">
+            <strong>Status:</strong> <code>present</code>
+            (raw: <code>present</code>) ·
+            <strong>Value:</strong> <code>9</code>
+          </div>
+          
+          <div class="meta"><strong>Deterministic Audit:</strong> Span grounded (exact)</div>
+          <div class="reason">Measured 9 weeks satisfies &gt;= 6 weeks.</div>
+          <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "9 weeks of supervised physical therapy"</li></ul>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Focused Musculoskeletal / Neurologic Physical Exam</h3>
+              <code class="cid">physical_exam_documented</code>
+            </div>
+            <span class="badge hl-pass">PASSED</span>
+          </div>
+          <blockquote class="policy">Section 2.3: Chart must include a focused physical examination evaluating lumbar spine tenderness, straight-leg raise, strength, reflexes, or sensory deficits.</blockquote>
+          <div class="meta">
+            <strong>Status:</strong> <code>present</code>
+            (raw: <code>present</code>) ·
+            <strong>Value:</strong> <code>True</code>
+          </div>
+          
+          <div class="meta"><strong>Deterministic Audit:</strong> Span grounded (exact)</div>
+          <div class="reason">Explicitly documented as present.</div>
+          <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion"</li></ul>
+        </article>
+        <article class="card">
+          <div class="card-head">
+            <div>
+              <h3>Exclusion: No Acute Cauda Equina Red Flags (ED Escalation)</h3>
+              <code class="cid">acute_cauda_equina_exclusion</code>
+            </div>
+            <span class="badge hl-conflict">CONFLICT</span>
+          </div>
+          <blockquote class="policy">Section 3.1: Routine outpatient prior authorization is inappropriate if acute cauda equina syndrome red flags (new saddle anesthesia or acute bowel/bladder incontinence) are present; route immediately to emergency evaluation.</blockquote>
+          <div class="meta">
+            <strong>Status:</strong> <code>conflicting</code>
+            (raw: <code>conflicting</code>) ·
+            <strong>Value:</strong> <code>null</code>
+          </div>
+          
+          <div class="meta"><strong>Deterministic Audit:</strong> Span grounded (multi_span)</div>
+          <div class="reason">Conflicting documentation detected in chart; requires clinician review.</div>
+          <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening."</li><li><span class="pill pill-con">Contradicting</span> "Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence."</li></ul>
+        </article>
+      <div class="hitl">
+        <h3>
+          Clinician-in-the-Loop (HITL) Verification Gate
+          (29-1000 Healthcare Diagnosing or Treating Practitioners)
+        </h3>
+        <ul><li><label><input type="checkbox"> Policy pack: prior_auth_lumbar_mri_v1 (Synthetic Medicare-Style LCD L-SYNTH-001 (Research Fixture Only))</label></li><li><label><input type="checkbox"> Deterministic routing decision: CLINICIAN_REVIEW (span_gate_enforced=True)</label></li><li><label><input type="checkbox"> Missing required facts (0): []</label></li><li><label><input type="checkbox"> Failed criteria (0): []</label></li><li><label><input type="checkbox"> Conflicting documentation (1): [&#x27;acute_cauda_equina_exclusion&#x27;]</label></li><li><label><input type="checkbox"> Ungrounded spans flagged (0): []</label></li><li><label><input type="checkbox"> Clinician/staff must verify cited chart spans against the source EHR before action.</label></li></ul>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

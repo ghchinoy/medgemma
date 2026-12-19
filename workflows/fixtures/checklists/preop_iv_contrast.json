@@ -16,7 +16,8 @@
         "operator": "gte",
         "threshold": 30,
         "unit": "mL/min/1.73m2",
-        "absent_means": "missing"
+        "absent_means": "missing",
+        "max_age_days": 30
       },
       "required": true
     },

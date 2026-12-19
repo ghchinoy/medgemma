@@ -435,3 +435,179 @@ def test_lora_disjoint_dataset_zero_leakage_and_verbatim_grounding(tmp_path: Pat
     assert (tmp_path / "train.jsonl").exists()
     assert (tmp_path / "valid.jsonl").exists()
 
+
+def test_deterministic_conflict_promotion_and_stale_lab_rejection() -> None:
+    from datetime import date
+
+    packs = load_builtin_checklists()
+    ct = packs["preop_iv_contrast_v1"]
+
+    # 1. Model outputs raw_status='present' on allergy (resolving conflict in its head),
+    #    but provides BOTH grounded supporting_spans and contradicting_spans -> deterministic
+    #    promotion to 'conflicting' -> CLINICIAN_REVIEW!
+    conflict_chart = (
+        "Header Summary: No known drug allergies and no prior iodinated contrast reactions. "
+        "Indication: Staging CT abdomen. Labs (5 days ago): eGFR 78 mL/min/1.73m2. "
+        "Nurse Intake: Prior severe anaphylactoid reaction with bronchospasm to IV contrast. "
+        "Medication Review: Patient is not taking metformin."
+    )
+    facts_conflict = [
+        ExtractedFact(
+            criterion_id="recent_egfr_value",
+            status="present",
+            value=78,
+            observed_days_ago=5,
+            supporting_spans=["eGFR 78 mL/min/1.73m2"],
+            confidence=0.98,
+        ),
+        ExtractedFact(
+            criterion_id="severe_contrast_allergy",
+            status="present",
+            value=True,
+            supporting_spans=[
+                "Prior severe anaphylactoid reaction with bronchospasm to IV contrast."
+            ],
+            contradicting_spans=[
+                "No known drug allergies and no prior iodinated contrast reactions."
+            ],
+            confidence=0.95,
+        ),
+        ExtractedFact(
+            criterion_id="clinical_indication_documented",
+            status="present",
+            value=True,
+            supporting_spans=["Indication: Staging CT abdomen."],
+            confidence=0.96,
+        ),
+        ExtractedFact(
+            criterion_id="metformin_hold_addressed",
+            status="present",
+            value=True,
+            supporting_spans=["Patient is not taking metformin."],
+            confidence=0.96,
+        ),
+    ]
+    res_conflict = evaluate_checklist(ct, conflict_chart, facts_conflict, enforce_span_gate=True)
+    assert res_conflict.decision == "CLINICIAN_REVIEW"
+    allergy_audit = next(
+        a for a in res_conflict.criterion_audits if a.criterion_id == "severe_contrast_allergy"
+    )
+    assert allergy_audit.promoted_to_conflict is True
+    assert allergy_audit.effective_status == "conflicting"
+    assert allergy_audit.span_check.grounded is True
+
+    # 2. Stale lab (275 days > max_age_days 30) deterministically rejected to MISSING
+    stale_chart = (
+        "Indication: Surveillance CT. Historical Labs (275 days prior): eGFR 74 mL/min/1.73m2. "
+        "Allergies: No prior iodinated contrast reaction. Medications: Not taking metformin."
+    )
+    facts_stale = [
+        ExtractedFact(
+            criterion_id="recent_egfr_value",
+            status="present",
+            value=74,
+            observed_days_ago=275,
+            evidence_spans=["eGFR 74 mL/min/1.73m2"],
+            confidence=0.97,
+        ),
+        ExtractedFact(
+            criterion_id="severe_contrast_allergy",
+            status="absent_explicit",
+            value=False,
+            evidence_spans=["No prior iodinated contrast reaction."],
+            confidence=0.97,
+        ),
+        ExtractedFact(
+            criterion_id="clinical_indication_documented",
+            status="present",
+            value=True,
+            evidence_spans=["Indication: Surveillance CT."],
+            confidence=0.97,
+        ),
+        ExtractedFact(
+            criterion_id="metformin_hold_addressed",
+            status="present",
+            value=True,
+            evidence_spans=["Not taking metformin."],
+            confidence=0.97,
+        ),
+    ]
+    res_stale = evaluate_checklist(ct, stale_chart, facts_stale, enforce_span_gate=True)
+    assert res_stale.decision == "MISSING_REQUIRED_FACTS"
+    assert res_stale.missing_criteria == ["recent_egfr_value"]
+    egfr_audit = next(
+        a for a in res_stale.criterion_audits if a.criterion_id == "recent_egfr_value"
+    )
+    assert egfr_audit.stale_rejected is True
+    assert egfr_audit.observed_days_ago == 275.0
+    assert egfr_audit.max_age_days == 30
+
+    # 3. ISO observed_date resolved against reference_date also catches stale labs
+    facts_iso = list(facts_stale)
+    facts_iso[0] = ExtractedFact(
+        criterion_id="recent_egfr_value",
+        status="present",
+        value=74,
+        observed_date="2026-03-01",
+        evidence_spans=["eGFR 74 mL/min/1.73m2"],
+        confidence=0.97,
+    )
+    res_iso = evaluate_checklist(
+        ct, stale_chart, facts_iso, enforce_span_gate=True, reference_date=date(2026, 12, 19)
+    )
+    assert res_iso.decision == "MISSING_REQUIRED_FACTS"
+    assert res_iso.criterion_audits[0].stale_rejected is True
+
+
+def test_offline_html_clinician_report_escaping_and_highlights() -> None:
+    from workflows.report_html import render_html_report
+
+    packs = load_builtin_checklists()
+    ct = packs["preop_iv_contrast_v1"]
+    chart = (
+        "Header <script>alert(1)</script>: No known contrast allergies. "
+        "Indication: Staging CT. eGFR 78 mL/min/1.73m2 (5 days ago). "
+        "Nurse Intake: Prior severe anaphylactoid reaction to IV contrast. "
+        "Not taking metformin."
+    )
+    facts = [
+        ExtractedFact(
+            criterion_id="recent_egfr_value",
+            status="present",
+            value=78,
+            observed_days_ago=5,
+            supporting_spans=["eGFR 78 mL/min/1.73m2"],
+            confidence=0.98,
+        ),
+        ExtractedFact(
+            criterion_id="severe_contrast_allergy",
+            status="present",
+            value=True,
+            supporting_spans=["Prior severe anaphylactoid reaction to IV contrast."],
+            contradicting_spans=["No known contrast allergies."],
+            confidence=0.95,
+        ),
+        ExtractedFact(
+            criterion_id="clinical_indication_documented",
+            status="present",
+            value=True,
+            supporting_spans=["Indication: Staging CT."],
+            confidence=0.95,
+        ),
+        ExtractedFact(
+            criterion_id="metformin_hold_addressed",
+            status="present",
+            value=True,
+            supporting_spans=["Not taking metformin."],
+            confidence=0.95,
+        ),
+    ]
+    res = evaluate_checklist(ct, chart, facts, enforce_span_gate=True)
+    html_out = render_html_report(res, chart, ct)
+    assert "<script>alert(1)</script>" not in html_out
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html_out
+    assert "http://" not in html_out and "https://" not in html_out
+    assert "CLINICIAN_REVIEW" in html_out
+    assert "Deterministic conflict promotion" in html_out
+    assert '<mark class="hl-conflict"' in html_out
+    assert "Clause 1.1:" in html_out

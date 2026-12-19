@@ -28,6 +28,7 @@ import argparse
 import json
 import re
 import sys
+from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
@@ -71,12 +72,20 @@ EXTRACTOR_SYSTEM_PROMPT = (
     "without results, OR explicitly noted as not performed / not available in today's chart "
     "(e.g., 'no physical exam was performed today', 'no recent eGFR is available'). "
     "NEVER guess, assume, or infer unstated facts.\n"
-    "4. Use status='conflicting' whenever two parts of the same chart contradict each other "
-    "about the fact.\n"
+    "4. ALWAYS scan the entire chart (headers, templated ROS, HPI, labs, and later addenda) "
+    "for contradictions. Copy quotes showing the fact/condition is present into "
+    "'supporting_spans' and quotes denying it or reporting a conflicting value into "
+    "'contradicting_spans'. Whenever two sections of the same chart disagree (even if one "
+    "is an older copy-forward header and another is a newer addendum/report), put BOTH exact "
+    "quotes into supporting_spans and contradicting_spans and set status='conflicting'.\n"
     "5. Whenever status is NOT 'not_documented', copy verbatim substring(s) directly from the "
-    "chart into 'evidence_spans' (a list of exact quotes; include BOTH contradictory quotes "
-    "for 'conflicting'). When status is 'not_documented', set evidence_spans to [].\n"
-    "6. Return ONLY valid JSON matching the requested schema."
+    "chart into 'evidence_spans' (and supporting_spans/contradicting_spans). Never paraphrase. "
+    "When status is 'not_documented', set evidence_spans to [].\n"
+    "6. If a criterion specifies a recency window (max_age_days) and a measurement's age in "
+    "days is stated (e.g., '10 days ago', '9 months ago (275 days prior)'), extract the numeric "
+    "'observed_days_ago' (e.g., 10 or 275) or ISO 'observed_date' so the rule engine can check "
+    "recency deterministically.\n"
+    "7. Return ONLY valid JSON matching the requested schema."
 )
 
 DIRECT_DECIDER_SYSTEM_PROMPT = (
@@ -94,6 +103,7 @@ class RuleSpec(BaseModel):
     allowed_values: list[str] = Field(default_factory=list)
     unit: str | None = None
     absent_means: Literal["fail", "missing"] = "fail"
+    max_age_days: int | None = None
 
 
 class CriterionSpec(BaseModel):
@@ -122,6 +132,10 @@ class ExtractedFact(BaseModel):
     value: Any = None
     evidence_span: str = ""
     evidence_spans: list[str] = Field(default_factory=list)
+    supporting_spans: list[str] = Field(default_factory=list)
+    contradicting_spans: list[str] = Field(default_factory=list)
+    observed_days_ago: float | None = None
+    observed_date: str | None = None
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
     notes: str = ""
 
@@ -150,9 +164,15 @@ class CriterionAudit(BaseModel):
     raw_status: FactStatus
     effective_status: FactStatus
     extracted_value: Any = None
+    observed_days_ago: float | None = None
+    max_age_days: int | None = None
     confidence: float
     span_check: SpanCheckResult
+    grounded_supporting_spans: list[str] = Field(default_factory=list)
+    grounded_contradicting_spans: list[str] = Field(default_factory=list)
     downgraded_by_span_gate: bool = False
+    promoted_to_conflict: bool = False
+    stale_rejected: bool = False
     outcome: CriterionOutcome
     reason: str
 
@@ -389,14 +409,44 @@ def _evaluate_rule(
     return "MISSING", f"Unsupported rule operator: {rule.operator}"
 
 
+def _resolve_age_days(
+    fact: ExtractedFact,
+    reference_date: date | None = None,
+) -> float | None:
+    """Resolve measurement age in days from explicit observed_days_ago or ISO observed_date."""
+    if fact.observed_days_ago is not None:
+        return float(fact.observed_days_ago)
+    if fact.observed_date and reference_date is not None:
+        try:
+            obs = date.fromisoformat(fact.observed_date.strip()[:10])
+            return float((reference_date - obs).days)
+        except ValueError:
+            return None
+    return None
+
+
+def _grounded_list(chart_text: str, spans: list[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for s in spans:
+        chk = verify_evidence_span(chart_text, s)
+        if chk.grounded:
+            norm = _normalize_ws(chk.span)
+            if norm not in seen:
+                seen.add(norm)
+                out.append(chk.span)
+    return out
+
+
 def evaluate_checklist(
     checklist: ChecklistSpec,
     chart_text: str,
     extracted_facts: dict[str, ExtractedFact] | list[ExtractedFact],
     *,
     enforce_span_gate: bool = True,
+    reference_date: date | None = None,
 ) -> VerificationResult:
-    """Deterministically verify spans and apply declarative checklist rules."""
+    """Deterministically verify spans, conflicts, recency windows, and checklist rules."""
     fact_map: dict[str, ExtractedFact]
     if isinstance(extracted_facts, list):
         fact_map = {f.criterion_id: f for f in extracted_facts}
@@ -422,22 +472,69 @@ def evaluate_checklist(
                 notes="Omitted from extractor output; treated as not_documented.",
             )
 
+        grounded_sup = _grounded_list(chart_text, fact.supporting_spans)
+        grounded_con = _grounded_list(chart_text, fact.contradicting_spans)
+
+        combined_spans = list(fact.evidence_spans)
+        if not combined_spans:
+            combined_spans = [*fact.supporting_spans, *fact.contradicting_spans]
+
         span_check = verify_evidence_span(
             chart_text,
             fact.evidence_span,
-            spans=fact.evidence_spans or None,
+            spans=combined_spans or None,
         )
         effective_status: FactStatus = fact.status
         downgraded = False
+        promoted_conflict = False
+        stale_rejected = False
+        age_days = _resolve_age_days(fact, reference_date=reference_date)
 
-        if fact.status != "not_documented" and not span_check.grounded:
+        # 1. Deterministic cross-section conflict promotion:
+        # If BOTH supporting and contradicting quotes ground distinctly in the chart,
+        # promote to 'conflicting' -> CLINICIAN_REVIEW regardless of raw_status.
+        sup_norms = {_normalize_ws(s) for s in grounded_sup}
+        con_norms = {_normalize_ws(s) for s in grounded_con}
+        if grounded_sup and grounded_con and (sup_norms != con_norms):
+            if effective_status != "conflicting":
+                promoted_conflict = True
+            effective_status = "conflicting"
+            # Re-verify span_check over the grounded pair so conflict provenance is grounded
+            span_check = verify_evidence_span(
+                chart_text,
+                spans=[*grounded_sup, *grounded_con],
+            )
+
+        # 2. Deterministic verbatim-span gate
+        if effective_status != "not_documented" and not span_check.grounded:
             ungrounded_ids.append(crit.criterion_id)
-            if enforce_span_gate and fact.status in {"present", "absent_explicit"}:
+            if enforce_span_gate and effective_status in {"present", "absent_explicit"}:
                 effective_status = "not_documented"
                 downgraded = True
 
+        # 3. Deterministic temporal / recency gate (RuleSpec.max_age_days)
+        if (
+            crit.rule.max_age_days is not None
+            and effective_status == "present"
+            and age_days is not None
+            and age_days > crit.rule.max_age_days
+        ):
+            effective_status = "not_documented"
+            stale_rejected = True
+
         outcome, reason = _evaluate_rule(crit, effective_status, fact.value)
-        if downgraded:
+        if promoted_conflict:
+            reason = (
+                "Deterministic conflict detector promoted criterion to 'conflicting' "
+                f"(grounded supporting={len(grounded_sup)}, "
+                f"contradicting={len(grounded_con)})."
+            )
+        elif stale_rejected:
+            reason = (
+                f"Stale measurement rejected deterministically ({age_days:g} days old > "
+                f"max allowed {crit.rule.max_age_days} days)."
+            )
+        elif downgraded:
             reason = (
                 f"Span gate downgraded raw '{fact.status}' to 'not_documented' "
                 f"(ungrounded span: {span_check.match_type})."
@@ -461,9 +558,15 @@ def evaluate_checklist(
                 raw_status=fact.status,
                 effective_status=effective_status,
                 extracted_value=fact.value,
+                observed_days_ago=age_days,
+                max_age_days=crit.rule.max_age_days,
                 confidence=fact.confidence,
                 span_check=span_check,
+                grounded_supporting_spans=grounded_sup,
+                grounded_contradicting_spans=grounded_con,
                 downgraded_by_span_gate=downgraded,
+                promoted_to_conflict=promoted_conflict,
+                stale_rejected=stale_rejected,
                 outcome=outcome,
                 reason=reason,
             )
@@ -537,9 +640,14 @@ def build_extraction_prompt(checklist: ChecklistSpec, chart_text: str) -> str:
     """Build the grounded fact-extraction prompt for MedGemma 2."""
     criteria_lines = []
     for c in checklist.criteria:
+        recency_line = (
+            f"\n  max_age_days: {c.rule.max_age_days} (extract observed_days_ago if age is stated)"
+            if c.rule.max_age_days is not None
+            else ""
+        )
         criteria_lines.append(
             f'- criterion_id: "{c.criterion_id}"\n'
-            f"  expected_type: {c.expected_type}\n"
+            f"  expected_type: {c.expected_type}{recency_line}\n"
             f"  question: {c.extraction_question}"
         )
     criteria_block = "\n".join(criteria_lines)
@@ -555,15 +663,20 @@ def build_extraction_prompt(checklist: ChecklistSpec, chart_text: str) -> str:
         '      "criterion_id": "<id>",\n'
         '      "status": "present" | "absent_explicit" | "not_documented" | "conflicting",\n'
         '      "value": <boolean | number | string | null>,\n'
-        '      "evidence_spans": ["<verbatim quote from chart (include both for conflicting)>"],\n'
+        '      "observed_days_ago": <number | null>,\n'
+        '      "evidence_spans": ["<verbatim quote(s) from chart>"],\n'
+        '      "supporting_spans": ["<verbatim quote(s) showing fact/condition is present>"],\n'
+        '      "contradicting_spans": ["<verbatim quote(s) denying or contradicting it>"],\n'
         '      "confidence": <float 0.0 to 1.0>,\n'
         '      "notes": "<brief note>"\n'
         "    }\n"
         "  ]\n"
         "}\n"
-        "Remember: if a fact is omitted, ordered/pending, or explicitly noted as not performed / "
-        "not available in today's chart, set status='not_documented', value=null, and "
-        "evidence_spans=[]."
+        "Remember: scan BOTH earlier copied headers/ROS AND later addenda/reports. If two "
+        "sections disagree about the same criterion, include BOTH exact quotes in "
+        "supporting_spans and contradicting_spans and set status='conflicting'. If omitted, "
+        "ordered/pending, stale, or not performed today, set status='not_documented', "
+        "value=null, and empty span lists []."
     )
 
 
@@ -613,15 +726,30 @@ def parse_extracted_facts(
         status: FactStatus = raw_status if raw_status in valid_statuses else "not_documented"  # type: ignore[assignment]
         conf_val = _coerce_float(item.get("confidence"))
         conf = max(0.0, min(1.0, conf_val)) if conf_val is not None else 0.5
-        raw_spans = item.get("evidence_spans")
-        spans_list: list[str] = []
-        if isinstance(raw_spans, list):
-            spans_list = [str(s).strip() for s in raw_spans if s is not None and str(s).strip()]
+
+        def _str_list(val: Any) -> list[str]:
+            if isinstance(val, list):
+                return [str(s).strip() for s in val if s is not None and str(s).strip()]
+            if isinstance(val, str) and val.strip():
+                return [val.strip()]
+            return []
+
+        spans_list = _str_list(item.get("evidence_spans"))
+        sup_list = _str_list(item.get("supporting_spans"))
+        con_list = _str_list(item.get("contradicting_spans"))
         single_span = str(item.get("evidence_span") or "").strip()
+
+        if not spans_list and (sup_list or con_list):
+            spans_list = [*sup_list, *con_list]
         if not single_span and spans_list:
             single_span = " ... ".join(spans_list)
         elif single_span and not spans_list:
             spans_list = [single_span]
+
+        obs_days = _coerce_float(item.get("observed_days_ago"))
+        raw_obs_date = item.get("observed_date")
+        obs_date = str(raw_obs_date).strip() if raw_obs_date else None
+
         parsed.append(
             ExtractedFact(
                 criterion_id=cid,
@@ -629,6 +757,10 @@ def parse_extracted_facts(
                 value=item.get("value"),
                 evidence_span=single_span,
                 evidence_spans=spans_list,
+                supporting_spans=sup_list,
+                contradicting_spans=con_list,
+                observed_days_ago=obs_days,
+                observed_date=obs_date,
                 confidence=conf,
                 notes=str(item.get("notes") or ""),
             )
@@ -743,6 +875,10 @@ def main() -> int:
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--max-tokens", type=int, default=2048)
+    parser.add_argument(
+        "--html-report",
+        help="Optional path to write a standalone offline HTML clinician audit report.",
+    )
     args = parser.parse_args()
 
     checklist = load_checklist(args.checklist)
@@ -761,6 +897,16 @@ def main() -> int:
     client = MedGemmaClient(base_url=args.base_url, model=args.model)
     out = run_split_extraction(client, checklist, chart_text, max_tokens=args.max_tokens)
     print(json.dumps(out["split_span_gated"], indent=2))
+    if args.html_report:
+        from workflows.report_html import render_html_report
+
+        gated_model = VerificationResult.model_validate(out["split_span_gated"])
+        report_path = Path(args.html_report)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_text(
+            render_html_report(gated_model, chart_text, checklist),
+            encoding="utf-8",
+        )
     return 0 if out["parse_error"] is None else 1
 
 
