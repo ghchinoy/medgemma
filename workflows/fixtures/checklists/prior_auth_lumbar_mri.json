@@ -37,7 +37,8 @@
       "extraction_question": "Does the chart document a focused lumbar/lower-extremity physical or neurologic exam (e.g., straight-leg raise, motor strength, reflexes, or sensation)?",
       "expected_type": "boolean",
       "rule": {
-        "operator": "must_be_present"
+        "operator": "must_be_present",
+        "absent_means": "missing"
       },
       "required": true
     },

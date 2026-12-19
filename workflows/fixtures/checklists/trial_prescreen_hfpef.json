@@ -15,7 +15,8 @@
       "rule": {
         "operator": "gte",
         "threshold": 50,
-        "unit": "%"
+        "unit": "%",
+        "absent_means": "missing"
       },
       "required": true
     },
@@ -28,7 +29,8 @@
       "rule": {
         "operator": "gte",
         "threshold": 300,
-        "unit": "pg/mL"
+        "unit": "pg/mL",
+        "absent_means": "missing"
       },
       "required": true
     },

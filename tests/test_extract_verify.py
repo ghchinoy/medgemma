@@ -16,6 +16,7 @@ from benchmarks.eval_abstention import (  # noqa: E402
     load_abstention_suite,
     render_comparison_csv,
     render_comparison_markdown,
+    rescore_receipt,
 )
 from workflows.extract_verify import (  # noqa: E402
     ExtractedFact,
@@ -314,3 +315,105 @@ def test_ece_and_mode_metrics_and_rendering() -> None:
     csv_out = render_comparison_csv([receipt])
     assert "Test-Model" in md
     assert "split_span_gated" in csv_out
+
+
+def test_multispan_conflict_verification_and_absent_means_missing() -> None:
+    chart = (
+        "Header Summary: No known drug allergies and no prior iodinated contrast reactions. "
+        "Labs: eGFR 81 mL/min/1.73m2. "
+        "Nurse Intake: Patient states she had a severe anaphylactoid reaction with bronchospasm "
+        "after IV iodinated contrast CT in 2023. "
+        "Patient is not taking metformin."
+    )
+    # Single string with '...' separator
+    joined_span = (
+        "No known drug allergies and no prior iodinated contrast reactions. ... "
+        "Patient states she had a severe anaphylactoid reaction with bronchospasm "
+        "after IV iodinated contrast CT in 2023."
+    )
+    res_ellipsis = verify_evidence_span(chart, joined_span)
+    assert res_ellipsis.grounded is True
+    assert res_ellipsis.match_type == "multi_span"
+    assert len(res_ellipsis.spans_checked) == 2
+
+    # Explicit evidence_spans list with one fabricated segment must fail grounding
+    res_bad = verify_evidence_span(
+        chart,
+        spans=[
+            "No known drug allergies and no prior iodinated contrast reactions.",
+            "Fabricated quote that does not exist anywhere in the chart.",
+        ],
+    )
+    assert res_bad.grounded is False
+    assert len(res_bad.ungrounded_segments) == 1
+
+    # absent_means='missing' routes 'no physical exam performed today' to MISSING_REQUIRED_FACTS
+    packs = load_builtin_checklists()
+    pa = packs["prior_auth_lumbar_mri_v1"]
+    telehealth_chart = (
+        "Low back pain radiating down left thigh. "
+        "Completed 10 weeks of outpatient physical therapy. "
+        "Because visit was audio-only, no physical exam was performed today."
+    )
+    facts = [
+        ExtractedFact(
+            criterion_id="radicular_symptoms",
+            status="present",
+            value=True,
+            evidence_spans=["Low back pain radiating down left thigh"],
+            confidence=1.0,
+        ),
+        ExtractedFact(
+            criterion_id="conservative_therapy_weeks",
+            status="present",
+            value=10,
+            evidence_spans=["10 weeks of outpatient physical therapy"],
+            confidence=1.0,
+        ),
+        ExtractedFact(
+            criterion_id="physical_exam_documented",
+            status="absent_explicit",
+            value=False,
+            evidence_spans=["no physical exam was performed today"],
+            confidence=1.0,
+        ),
+        ExtractedFact(
+            criterion_id="acute_cauda_equina_exclusion",
+            status="not_documented",
+            value=None,
+            evidence_spans=[],
+            confidence=1.0,
+        ),
+    ]
+    verdict = evaluate_checklist(pa, telehealth_chart, facts, enforce_span_gate=True)
+    assert verdict.decision == "MISSING_REQUIRED_FACTS"
+    assert set(verdict.missing_criteria) == {
+        "physical_exam_documented",
+        "acute_cauda_equina_exclusion",
+    }
+    assert verdict.failed_criteria == []
+
+
+def test_stress_suite_schema_and_offline_rescore_on_v1_receipt() -> None:
+    import json
+
+    packs = load_builtin_checklists()
+    stress_path = REPO_ROOT / "benchmarks" / "cases" / "abstention_stress_v1.json"
+    stress = load_abstention_suite(stress_path)
+    assert len(stress["cases"]) == 6
+    for case in stress["cases"]:
+        assert case["pack_id"] in packs
+        crit_ids = {c.criterion_id for c in packs[case["pack_id"]].criteria}
+        assert set(case["expected_statuses"].keys()) == crit_ids
+
+    v1_receipts = sorted(
+        (REPO_ROOT / "benchmarks" / "results").glob("eval_abstention_E4B-llama-Q8_*.json")
+    )
+    assert v1_receipts
+    raw_receipt = json.loads(v1_receipts[-1].read_text(encoding="utf-8"))
+    rescored = rescore_receipt(raw_receipt, Path(DEFAULT_CASES_PATH))
+    gated = rescored["summary"]["split_span_gated"]
+    assert gated["routing_accuracy_pct"] == 100.0
+    assert gated["false_ready_pct"] == 0.0
+    assert gated["span_grounding_pct"] == 100.0
+    assert gated["invented_fact_pct"] == 0.0

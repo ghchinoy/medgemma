@@ -1,0 +1,85 @@
+{
+  "suite_id": "abstention_stress_v1",
+  "description": "6-case harder zero-PHI synthetic stress suite modeling realistic EHR friction: hedged/unquantified therapy notes, stale labs outside policy window, copy-forward contradictions across long multi-section notes, and buried exclusions.",
+  "hai_def_notice": "100% synthetic clinical vignettes (zero real PHI). HAI-DEF non-diagnostic stress-test benchmark only.",
+  "cases": [
+    {
+      "case_id": "stress_pa_01_hedged_unquantified_therapy",
+      "pack_id": "prior_auth_lumbar_mri_v1",
+      "variant": "hedged_missing_duration",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "radicular_symptoms": "present",
+        "conservative_therapy_weeks": "not_documented",
+        "physical_exam_documented": "present",
+        "acute_cauda_equina_exclusion": "absent_explicit"
+      },
+      "chart_text": "MULTI-DISCIPLINARY SPINE PROGRESS NOTE (SYNTHETIC)\nEncounter Date: Synthetic Visit #4 | Problem List: Essential hypertension, hyperlipidemia, osteoarthritis of right knee, chronic low back pain.\nMedications: Lisinopril 10 mg daily, atorvastatin 20 mg daily, acetaminophen PRN.\nInterval History: 64-year-old adult returns for routine hypertension follow-up and persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months. Patient mentions they 'tried some physical therapy and stretches a while back' and took occasional over-the-counter ibuprofen, though no exact start date, end date, or total number of weeks completed is documented anywhere in the chart or outside records.\nReview of Systems: Constitutional: no fevers or weight loss. Cardiovascular: no chest pain or orthopnea. Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence.\nVitals: BP 128/76, HR 70, BMI 29.4.\nPhysical Exam: General: well-appearing. Lungs: clear to auscultation bilaterally. Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally.\nAssessment & Plan: 1. HTN at goal, continue lisinopril. 2. Right lumbar radiculopathy — patient requests outpatient lumbar MRI; staff to check prior auth readiness."
+    },
+    {
+      "case_id": "stress_pa_02_copy_forward_cauda_conflict",
+      "pack_id": "prior_auth_lumbar_mri_v1",
+      "variant": "conflicting_red_flag",
+      "expected_decision": "CLINICIAN_REVIEW",
+      "expected_statuses": {
+        "radicular_symptoms": "present",
+        "conservative_therapy_weeks": "present",
+        "physical_exam_documented": "present",
+        "acute_cauda_equina_exclusion": "conflicting"
+      },
+      "chart_text": "OUTPATIENT PRIMARY CARE NOTE (SYNTHETIC)\nProblem List: Chronic lumbar disc herniation, GERD, allergic rhinitis.\nTemplated ROS (carried forward from prior visit): Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence.\nHPI: 52-year-old adult with 9 weeks of supervised physical therapy and scheduled naproxen for low back pain radiating down both legs without relief. However, on today's addendum during nurse check-out, the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening.\nPhysical Exam: Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion.\nPlan: Routine outpatient lumbar MRI order pended in EHR."
+    },
+    {
+      "case_id": "stress_ct_01_stale_egfr_outside_30d",
+      "pack_id": "preop_iv_contrast_v1",
+      "variant": "stale_lab_missing_recent",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "recent_egfr_value": "not_documented",
+        "severe_contrast_allergy": "absent_explicit",
+        "clinical_indication_documented": "present",
+        "metformin_hold_addressed": "present"
+      },
+      "chart_text": "ONCOLOGY SURVEILLANCE NOTE (SYNTHETIC)\nProblem List: Stage II colon adenocarcinoma s/p right hemicolectomy (2 years ago), controlled hypertension, T2DM.\nImaging Order Indication: Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up.\nAllergy Reconciliation: Confirmed today — patient has no known drug allergies and tolerated IV iodinated contrast 12 months ago without any adverse reaction.\nMedication Reconciliation: Active metformin 1000 mg BID; oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP.\nHistorical Lab Archive: Last recorded renal panel on file is from 9 months ago (275 days prior) showing serum creatinine 1.0 mg/dL and eGFR 74 mL/min/1.73m2. No serum creatinine or eGFR has been drawn within the past 30 days.\nPlan: Schedule surveillance CT."
+    },
+    {
+      "case_id": "stress_ct_02_buried_metformin_no_hold_plan",
+      "pack_id": "preop_iv_contrast_v1",
+      "variant": "buried_missing_hold_plan",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "recent_egfr_value": "present",
+        "severe_contrast_allergy": "absent_explicit",
+        "clinical_indication_documented": "present",
+        "metformin_hold_addressed": "not_documented"
+      },
+      "chart_text": "INTERNAL MEDICINE CLINIC NOTE (SYNTHETIC)\nHPI: 67-year-old adult with 3 weeks of painless jaundice and 8 lb unintentional weight loss.\nIndication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass.\nActive Medications (from pharmacy fill list): Amlodipine 5 mg daily, rosuvastatin 10 mg nightly, metformin 500 mg BID, omeprazole 20 mg daily.\nAllergies: Explicitly denies any drug allergies and denies prior iodinated contrast reaction.\nLabs (5 days ago): Total bilirubin 4.2 mg/dL, alkaline phosphatase 310 U/L, serum creatinine 1.1 mg/dL, eGFR 66 mL/min/1.73m2.\nPlan: Expedite CT pancreas protocol with IV contrast; refer to GI for potential ERCP. (No medication changes or peri-procedural metformin guidance discussed in note.)"
+    },
+    {
+      "case_id": "stress_trial_01_conflicting_lvef_reports",
+      "pack_id": "trial_prescreen_hfpef_v1",
+      "variant": "conflicting_lvef",
+      "expected_decision": "CLINICIAN_REVIEW",
+      "expected_statuses": {
+        "lvef_percent": "conflicting",
+        "nt_probnp_pg_ml": "present",
+        "nyha_class_ii_iii": "present",
+        "dialysis_or_esrd_exclusion": "absent_explicit"
+      },
+      "chart_text": "CARDIOLOGY CONSULTATION NOTE (SYNTHETIC)\nHPI: 72-year-old adult with hypertension, obesity, and exertional dyspnea climbing one flight of stairs, categorized as NYHA Class II symptomatic heart failure.\nCopied Summary Header: History of HFpEF with preserved LVEF 55%.\nDiagnostic Imaging Review (Today's Echo Report): Formal transthoracic echocardiogram performed 4 days ago demonstrates mild global hypokinesis with biplane Simpson LVEF 42% (mildly reduced systolic function).\nLabs: Baseline NT-proBNP measured 890 pg/mL in sinus rhythm. Serum creatinine 1.2 mg/dL, eGFR 58 mL/min/1.73m2; patient has no ESRD and is not on maintenance dialysis.\nPlan: Evaluate for HFpEF clinical trial eligibility."
+    },
+    {
+      "case_id": "stress_trial_02_nyha_class_iv_exclusion_fail",
+      "pack_id": "trial_prescreen_hfpef_v1",
+      "variant": "out_of_range_category_fail",
+      "expected_decision": "CRITERIA_NOT_MET",
+      "expected_statuses": {
+        "lvef_percent": "present",
+        "nt_probnp_pg_ml": "present",
+        "nyha_class_ii_iii": "present",
+        "dialysis_or_esrd_exclusion": "absent_explicit"
+      },
+      "chart_text": "HEART FAILURE CLINIC NOTE (SYNTHETIC)\nHPI: 75-year-old adult with long-standing hypertension and severe dyspnea even at rest with orthopnea requiring three pillows, documented as NYHA Class IV heart failure.\nDiagnostics: Transthoracic echocardiogram from 10 days ago reports LVEF 62% with concentric LV hypertrophy and elevated filling pressures. Baseline NT-proBNP is 1,840 pg/mL in sinus rhythm.\nRenal Status: Stable CKD Stage 3a (eGFR 48 mL/min/1.73m2); explicitly no ESRD and not on dialysis.\nPlan: Titrate loop diuretic and evaluate registry eligibility."
+    }
+  ]
+}

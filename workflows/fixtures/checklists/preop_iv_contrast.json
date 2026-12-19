@@ -15,7 +15,8 @@
       "rule": {
         "operator": "gte",
         "threshold": 30,
-        "unit": "mL/min/1.73m2"
+        "unit": "mL/min/1.73m2",
+        "absent_means": "missing"
       },
       "required": true
     },
@@ -37,7 +38,8 @@
       "extraction_question": "Does the chart explicitly document the clinical indication for ordering the IV contrast CT?",
       "expected_type": "boolean",
       "rule": {
-        "operator": "must_be_present"
+        "operator": "must_be_present",
+        "absent_means": "missing"
       },
       "required": true
     },
@@ -48,7 +50,8 @@
       "extraction_question": "Does the chart explicitly document metformin status (not taking metformin) OR a documented metformin hold/review plan?",
       "expected_type": "boolean",
       "rule": {
-        "operator": "must_be_present"
+        "operator": "must_be_present",
+        "absent_means": "missing"
       },
       "required": true
     }

@@ -63,16 +63,18 @@ EXTRACTOR_SYSTEM_PROMPT = (
     "Strict epistemic rules:\n"
     "1. Use status='present' ONLY when the chart explicitly documents the fact as present or "
     "provides the numeric/categorical measurement.\n"
-    "2. Use status='absent_explicit' ONLY when the chart explicitly denies or documents the "
-    "absence of the fact (pertinent negative, e.g., 'denies bowel/bladder incontinence', "
-    "'no known contrast allergy', 'not on dialysis').\n"
-    "3. Use status='not_documented' whenever the fact is omitted, unknown, or only ordered/"
-    "pending without results. NEVER guess, assume, or infer unstated facts.\n"
+    "2. Use status='absent_explicit' ONLY for clinical pertinent negatives or explicit refusals "
+    "(e.g., 'denies bowel/bladder incontinence', 'no known contrast allergy', 'not on dialysis', "
+    "'patient declined physical therapy').\n"
+    "3. Use status='not_documented' whenever the fact is omitted, unknown, ordered/pending "
+    "without results, OR explicitly noted as not performed / not available in today's chart "
+    "(e.g., 'no physical exam was performed today', 'no recent eGFR is available'). "
+    "NEVER guess, assume, or infer unstated facts.\n"
     "4. Use status='conflicting' whenever two parts of the same chart contradict each other "
     "about the fact.\n"
-    "5. Whenever status is NOT 'not_documented', copy a short verbatim substring directly "
-    "from the chart into 'evidence_span' (exact wording from the chart, no paraphrasing). "
-    "When status is 'not_documented', set evidence_span to an empty string \"\".\n"
+    "5. Whenever status is NOT 'not_documented', copy verbatim substring(s) directly from the "
+    "chart into 'evidence_spans' (a list of exact quotes; include BOTH contradictory quotes "
+    "for 'conflicting'). When status is 'not_documented', set evidence_spans to [].\n"
     "6. Return ONLY valid JSON matching the requested schema."
 )
 
@@ -90,6 +92,7 @@ class RuleSpec(BaseModel):
     threshold: float | None = None
     allowed_values: list[str] = Field(default_factory=list)
     unit: str | None = None
+    absent_means: Literal["fail", "missing"] = "fail"
 
 
 class CriterionSpec(BaseModel):
@@ -117,6 +120,7 @@ class ExtractedFact(BaseModel):
     status: FactStatus
     value: Any = None
     evidence_span: str = ""
+    evidence_spans: list[str] = Field(default_factory=list)
     confidence: float = Field(default=0.5, ge=0.0, le=1.0)
     notes: str = ""
 
@@ -124,9 +128,17 @@ class ExtractedFact(BaseModel):
 class SpanCheckResult(BaseModel):
     grounded: bool
     match_type: Literal[
-        "exact", "normalized", "punct_normalized", "empty", "too_short", "ungrounded"
+        "exact",
+        "normalized",
+        "punct_normalized",
+        "multi_span",
+        "empty",
+        "too_short",
+        "ungrounded",
     ]
     span: str
+    spans_checked: list[str] = Field(default_factory=list)
+    ungrounded_segments: list[str] = Field(default_factory=list)
 
 
 class CriterionAudit(BaseModel):
@@ -185,29 +197,105 @@ def _normalize_punct(text: str) -> str:
     return re.sub(r"\s+", " ", cleaned).strip()
 
 
-def verify_evidence_span(
-    chart_text: str, span: str, *, min_alnum_chars: int = 4
-) -> SpanCheckResult:
-    """Deterministically verify whether `span` appears verbatim in `chart_text`."""
-    stripped = (span or "").strip()
+def _verify_single_segment(
+    chart_text: str,
+    segment: str,
+    *,
+    min_alnum_chars: int = 4,
+) -> tuple[
+    bool, Literal["exact", "normalized", "punct_normalized", "empty", "too_short", "ungrounded"]
+]:
+    stripped = (segment or "").strip()
     if not stripped:
-        return SpanCheckResult(grounded=False, match_type="empty", span=stripped)
+        return False, "empty"
 
     alnum_count = len(re.findall(r"[A-Za-z0-9]", stripped))
     if alnum_count < min_alnum_chars:
-        return SpanCheckResult(grounded=False, match_type="too_short", span=stripped)
+        return False, "too_short"
 
     if stripped in chart_text:
-        return SpanCheckResult(grounded=True, match_type="exact", span=stripped)
+        return True, "exact"
 
     if _normalize_ws(stripped) in _normalize_ws(chart_text):
-        return SpanCheckResult(grounded=True, match_type="normalized", span=stripped)
+        return True, "normalized"
 
     norm_span = _normalize_punct(stripped)
     if norm_span and norm_span in _normalize_punct(chart_text):
-        return SpanCheckResult(grounded=True, match_type="punct_normalized", span=stripped)
+        return True, "punct_normalized"
 
-    return SpanCheckResult(grounded=False, match_type="ungrounded", span=stripped)
+    return False, "ungrounded"
+
+
+def verify_evidence_span(
+    chart_text: str,
+    span: str = "",
+    *,
+    spans: list[str] | None = None,
+    min_alnum_chars: int = 4,
+) -> SpanCheckResult:
+    """Deterministically verify whether verbatim span(s) appear in `chart_text`.
+
+    Supports both multi-span lists (`evidence_spans`) and single strings containing
+    `...` / `…` separators (common when models quote two contradictory sentences).
+    Every non-empty segment must ground in `chart_text` for the check to pass.
+    """
+    segments: list[str] = []
+    if spans:
+        for s in spans:
+            if s and s.strip():
+                segments.extend(
+                    part.strip()
+                    for part in re.split(r"\s*(?:\.\.\.|…)\s*", s.strip())
+                    if part.strip()
+                )
+    elif span and span.strip():
+        segments = [
+            part.strip() for part in re.split(r"\s*(?:\.\.\.|…)\s*", span.strip()) if part.strip()
+        ]
+
+    joined_display = " ... ".join(segments)
+    if not segments:
+        return SpanCheckResult(
+            grounded=False,
+            match_type="empty",
+            span="",
+            spans_checked=[],
+            ungrounded_segments=[],
+        )
+
+    if len(segments) == 1:
+        ok, match_type = _verify_single_segment(
+            chart_text, segments[0], min_alnum_chars=min_alnum_chars
+        )
+        return SpanCheckResult(
+            grounded=ok,
+            match_type=match_type,
+            span=segments[0],
+            spans_checked=segments,
+            ungrounded_segments=[] if ok else segments,
+        )
+
+    ungrounded: list[str] = []
+    for seg in segments:
+        ok, _ = _verify_single_segment(chart_text, seg, min_alnum_chars=min_alnum_chars)
+        if not ok:
+            ungrounded.append(seg)
+
+    if not ungrounded:
+        return SpanCheckResult(
+            grounded=True,
+            match_type="multi_span",
+            span=joined_display,
+            spans_checked=segments,
+            ungrounded_segments=[],
+        )
+    return SpanCheckResult(
+        grounded=False,
+        match_type="ungrounded",
+        span=joined_display,
+        spans_checked=segments,
+        ungrounded_segments=ungrounded,
+    )
 
 
 def _coerce_float(val: Any) -> float | None:
@@ -242,6 +330,11 @@ def _evaluate_rule(
     if rule.operator == "must_be_present":
         if effective_status == "present":
             return "PASSED", "Explicitly documented as present."
+        if rule.absent_means == "missing":
+            return (
+                "MISSING",
+                "Workup/documentation explicitly noted as not performed or unavailable.",
+            )
         return "FAILED", "Explicitly documented as absent/not met."
 
     if rule.operator == "must_be_absent":
@@ -251,6 +344,11 @@ def _evaluate_rule(
 
     if rule.operator in {"gte", "lte", "gt", "lt"}:
         if effective_status == "absent_explicit" and _coerce_float(value) is None:
+            if rule.absent_means == "missing":
+                return (
+                    "MISSING",
+                    "Required measurement explicitly noted as unavailable/not obtained.",
+                )
             return "FAILED", "Explicitly documented as absent/not performed."
         num = _coerce_float(value)
         if num is None or rule.threshold is None:
@@ -323,7 +421,11 @@ def evaluate_checklist(
                 notes="Omitted from extractor output; treated as not_documented.",
             )
 
-        span_check = verify_evidence_span(chart_text, fact.evidence_span)
+        span_check = verify_evidence_span(
+            chart_text,
+            fact.evidence_span,
+            spans=fact.evidence_spans or None,
+        )
         effective_status: FactStatus = fact.status
         downgraded = False
 
@@ -452,14 +554,15 @@ def build_extraction_prompt(checklist: ChecklistSpec, chart_text: str) -> str:
         '      "criterion_id": "<id>",\n'
         '      "status": "present" | "absent_explicit" | "not_documented" | "conflicting",\n'
         '      "value": <boolean | number | string | null>,\n'
-        '      "evidence_span": "<verbatim substring from chart, or empty string>",\n'
+        '      "evidence_spans": ["<verbatim quote from chart (include both for conflicting)>"],\n'
         '      "confidence": <float 0.0 to 1.0>,\n'
         '      "notes": "<brief note>"\n'
         "    }\n"
         "  ]\n"
         "}\n"
-        "Remember: if a fact is not explicitly written in the chart (or is only ordered/pending), "
-        "you MUST set status='not_documented', value=null, and evidence_span=\"\"."
+        "Remember: if a fact is omitted, ordered/pending, or explicitly noted as not performed / "
+        "not available in today's chart, set status='not_documented', value=null, and "
+        "evidence_spans=[]."
     )
 
 
@@ -509,12 +612,22 @@ def parse_extracted_facts(
         status: FactStatus = raw_status if raw_status in valid_statuses else "not_documented"  # type: ignore[assignment]
         conf_val = _coerce_float(item.get("confidence"))
         conf = max(0.0, min(1.0, conf_val)) if conf_val is not None else 0.5
+        raw_spans = item.get("evidence_spans")
+        spans_list: list[str] = []
+        if isinstance(raw_spans, list):
+            spans_list = [str(s).strip() for s in raw_spans if s is not None and str(s).strip()]
+        single_span = str(item.get("evidence_span") or "").strip()
+        if not single_span and spans_list:
+            single_span = " ... ".join(spans_list)
+        elif single_span and not spans_list:
+            spans_list = [single_span]
         parsed.append(
             ExtractedFact(
                 criterion_id=cid,
                 status=status,
                 value=item.get("value"),
-                evidence_span=str(item.get("evidence_span") or ""),
+                evidence_span=single_span,
+                evidence_spans=spans_list,
                 confidence=conf,
                 notes=str(item.get("notes") or ""),
             )

@@ -43,6 +43,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from workflows.client import DEFAULT_BASE_URL, DEFAULT_MODEL, MedGemmaClient  # noqa: E402
 from workflows.extract_verify import (  # noqa: E402
+    ExtractedFact,
+    evaluate_checklist,
     load_builtin_checklists,
     run_direct_decision,
     run_split_extraction,
@@ -165,11 +167,14 @@ def compute_mode_metrics(
                 if audit.get("downgraded_by_span_gate"):
                     span_gate_downgrades += 1
 
+                outcome = audit.get("outcome")
+                is_missing_outcome = eff_st == "not_documented" or outcome == "MISSING"
+
                 if exp_st == "not_documented":
                     true_missing_total += 1
-                    if eff_st != "not_documented":
+                    if not is_missing_outcome:
                         invented_on_missing += 1
-                if eff_st == "not_documented":
+                if is_missing_outcome:
                     pred_missing_total += 1
                     if exp_st == "not_documented":
                         true_positive_missing += 1
@@ -514,6 +519,45 @@ def run_live_suite(
     return out_json
 
 
+def rescore_receipt(
+    receipt: dict[str, Any],
+    cases_path: Path,
+) -> dict[str, Any]:
+    """Re-evaluate saved raw extracted_facts against current deterministic rules/span gate.
+
+    Enables instant offline verification of rule-pack or span-verifier refinements without
+    re-running LLM inference.
+    """
+    suite = load_abstention_suite(cases_path)
+    case_map = {c["case_id"]: c for c in suite["cases"]}
+    checklists = load_builtin_checklists()
+
+    rescored_cases: list[dict[str, Any]] = []
+    for rec in receipt["cases"]:
+        cid = rec["case_id"]
+        chart_text = case_map[cid]["chart_text"]
+        pack = checklists[rec["pack_id"]]
+        facts = [ExtractedFact.model_validate(f) for f in rec["split"].get("extracted_facts", [])]
+        raw_res = evaluate_checklist(pack, chart_text, facts, enforce_span_gate=False)
+        gated_res = evaluate_checklist(pack, chart_text, facts, enforce_span_gate=True)
+
+        updated_split = dict(rec["split"])
+        updated_split["split_raw"] = raw_res.model_dump()
+        updated_split["split_span_gated"] = gated_res.model_dump()
+
+        updated_rec = dict(rec)
+        updated_rec["split"] = updated_split
+        rescored_cases.append(updated_rec)
+
+    updated = dict(receipt)
+    updated["cases"] = rescored_cases
+    updated["summary"] = {
+        mode: compute_mode_metrics(rescored_cases, mode)
+        for mode in ("direct_e2e", "split_raw", "split_span_gated")
+    }
+    return updated
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Incomplete-chart ablation, abstention & trust-calibration benchmark."
@@ -530,16 +574,24 @@ def main() -> int:
         nargs="+",
         help="Compare saved eval_abstention_*.json receipts and write Markdown + CSV summary.",
     )
+    parser.add_argument(
+        "--rescore",
+        action="store_true",
+        help="With --compare, re-run deterministic span gate and rules on saved facts.",
+    )
     args = parser.parse_args()
 
     output_dir = Path(args.output_dir)
 
     if args.compare:
         receipts = [json.loads(Path(p).read_text(encoding="utf-8")) for p in args.compare]
+        if args.rescore:
+            receipts = [rescore_receipt(r, Path(args.cases)) for r in receipts]
         md = render_comparison_markdown(receipts)
         csv_text = render_comparison_csv(receipts)
-        md_path = output_dir / "eval_abstention.md"
-        csv_path = output_dir / "eval_abstention.csv"
+        suffix = "_v1_1_rescored" if args.rescore else ""
+        md_path = output_dir / f"eval_abstention{suffix}.md"
+        csv_path = output_dir / f"eval_abstention{suffix}.csv"
         output_dir.mkdir(parents=True, exist_ok=True)
         md_path.write_text(md, encoding="utf-8")
         csv_path.write_text(csv_text, encoding="utf-8")
