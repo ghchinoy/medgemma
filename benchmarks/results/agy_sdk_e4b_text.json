@@ -1,0 +1,18 @@
+{
+  "timestamp_utc": "2026-12-19T15:17:49.382584+00:00",
+  "runtime": "google-antigravity + LiteRTAgentConfig (litert-lm-nightly)",
+  "model": "medgemma-2-e4b-it",
+  "backend": "gpu",
+  "vision_backend": "gpu",
+  "enable_speculative_decoding": false,
+  "modality": "text",
+  "image_name": null,
+  "latency_s": 42.773,
+  "passed": true,
+  "answer_preview": "Here is a concise summary of key renal dosing considerations for metformin in chronic kidney disease (CKD), focusing on eGFR thresholds:\n\n*   **eGFR \u2265 45 ml/min/1.73 $m^2$**: Metformin is generally considered safe for use with no mandated dose adjustment. However, clinicians should still monitor for signs of renal impairment.\n*   **eGFR between 30 and 45 ml/min/1.73 $m^2$**: Dose reduction is often recommended. Metformin is typically used with caution in this range, with close monitoring for potential adverse effects.\n*   **eGFR < 30 ml/min/1.73 $m^2$ (or GFR < 25 ml/min/1.73 $m^2$)**: Metformin is generally contraindicated. The risk of metformin-associated lactic acidosis (MALA) increases significantly in patients with severely impaired renal function.\n\n***\n\n**Clinician Verification Remin",
+  "hitl_gate": {
+    "requires_clinician_signoff": true,
+    "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+    "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification required."
+  }
+}

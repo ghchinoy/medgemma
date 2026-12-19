@@ -1,0 +1,18 @@
+{
+  "timestamp_utc": "2026-12-19T15:18:43.870931+00:00",
+  "runtime": "google-antigravity + LiteRTAgentConfig (litert-lm-nightly)",
+  "model": "medgemma-2-e4b-it",
+  "backend": "gpu",
+  "vision_backend": "gpu",
+  "enable_speculative_decoding": false,
+  "modality": "multimodal",
+  "image_name": "cxr_pa.png",
+  "latency_s": 54.146,
+  "passed": true,
+  "answer_preview": "Based on the chest X-ray, here are the key visible anatomic structures and notable findings:\n\n*   **Clear Lung Fields**: The lung parenchyma appears normal without focal opacities, consolidation, or pleural effusions.\n*   **Normal Cardiac Silhouette**: The heart size is within normal limits, and the mediastinal structures are unremarkable.\n*   **Symmetrical Skeletal Structures**: The ribs, clavicles, and spine appear intact with no visible acute fractures or dislocations.\n\n**Clinician Verification Reminder:** This analysis is preliminary and non-diagnostic. Please verify these findings with a qualified clinician before any patient care action.",
+  "hitl_gate": {
+    "requires_clinician_signoff": true,
+    "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+    "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification required."
+  }
+}

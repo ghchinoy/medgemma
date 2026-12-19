@@ -15,17 +15,21 @@ Help calibrate [`scripts/preflight.py --recommend`](../scripts/preflight.py) acr
 | **Apple M3 / M4 · 16–24 GiB** | Wanted (`litert-lm`, `Q8_0`, `mlx-lm`) | Wanted (`mlx-lm` 4-bit tight RAM) | **Needed** |
 | **Apple M3 / M4 / M5 Pro · 36–48 GiB** | Measured (`M4 Pro 48 GiB`, [`bench_e4b.md`](../benchmarks/results/m4-pro-48gb/bench_e4b.md)) | Measured (`M4 Pro 48 GiB`: `mlx` 4-bit, `Q4_K_M`, `Q6_K`, [`feasibility_26b.md`](../benchmarks/results/m4-pro-48gb/feasibility_26b.md)); M3/M5 Pro & `mlx` 6-bit welcome | **Measured (M4 Pro)** |
 | **Apple M2 / M3 / M4 Max / Ultra · 64–128+ GiB** | Wanted (`bfloat16` E4B) | Wanted (`8-bit` / `Q8_0` / `bfloat16` 26B) | **Needed** |
-| **Orchestrators & Vision Backends** | Measured (`LocalMgr :4891` E4B); Wanted (`mlx-vlm`) | Measured (`LocalMgr :4891` 26B MLX/GGUF + 26B `mmproj` 4/4 imaging) | **Partial** |
+| **Orchestrators & Vision Backends** | Measured (`LocalMgr :4891` E4B, `Antigravity SDK` E4B text+CXR); Wanted (`mlx-vlm`) | Measured (`LocalMgr :4891` 26B MLX/GGUF + 26B `mmproj` 4/4 imaging) | **Partial** |
+| **Apple Core AI (ANE · macOS 27.0+)** | Wanted (`litert-lm >= 0.21` `--backend=npu` + `ai-edge-litert-sdk-apple-coreai`) | Watchlist *(no 26B `.litertlm` yet)* | **Needed (OS 27+)** |
+| **NVIDIA RTX (Windows / Linux)** | Wanted (`litert-lm >= 0.21` TensorRT-RTX 1.7 + MTP when drafter ships) | Watchlist *(no 26B `.litertlm` yet)* | **Needed** |
+| **Intel Core Ultra NPU (OpenVINO)** | Wanted (`litert-lm >= 0.21` OpenVINO NPU) | Watchlist *(no 26B `.litertlm` yet)* | **Needed** |
 
 ---
 
 ## Priority Call-to-Action: What to Benchmark Next
 
-With both **Apple M5 (32 GiB)** and **Apple M4 Pro (48 GiB)** now measured, the three highest-leverage blind spots for calibrating [`scripts/preflight.py --recommend`](../scripts/preflight.py) are:
+With both **Apple M5 (32 GiB)** and **Apple M4 Pro (48 GiB)** now measured, the four highest-leverage blind spots for calibrating [`scripts/preflight.py --recommend`](../scripts/preflight.py) are:
 
 1. **Priority 1 — Low-RAM Floor (`M1 / M2 · 8–16 GiB`) + `turbo-fieldfare` `.gturbo`:** Zero measured data yet below 32 GiB — especially real `tok/s` and `memory_pressure` for `litert-lm` E4B on 8–16 GiB laptops and live `.gturbo` SSD-streaming of 26B MoE.
 2. **Priority 2 — The `24 GiB` Squeeze Boundary (`M3 / M4 · 16–24 GiB`):** Verify whether 26B `mlx-lm` 4-bit (`14.44 GB`) stays swap-free under realistic desktop headroom or whether `--recommend` should default 24 GiB Macs to E4B.
 3. **Priority 3 — High-Memory Precision Ceiling (`64–128+ GiB` Max/Ultra) & `mlx-vlm`:** Measure `26B Q8_0` (`~25.0 GiB`) / `bfloat16` E4B (`~18 GB`) to evaluate local near-lossless clinical fidelity vs. Vertex AI, and fill the remaining unmeasured vision backend (`mlx-vlm`).
+4. **Priority 4 — LiteRT-LM v0.21 Desktop Accelerators (`macOS 27.0+` Core AI ANE, TensorRT-RTX, OpenVINO NPU):** See [`docs/litert_v021_agy_report.md`](litert_v021_agy_report.md) — `litert-lm-nightly 0.21.0` delivered a **~2.0–2.1× GPU speedup** on M5 (`macOS 26.7.3`), while `ai-edge-litert-sdk-apple-coreai` requires `macOS 27.0+` (`macosx_27_0_arm64`) and `--speculative-decoding=on` awaits an MTP-enabled MedGemma 2 E4B `.litertlm` checkpoint.
 
 ### Disk Space Budgets & Staging for Tight SSDs
 

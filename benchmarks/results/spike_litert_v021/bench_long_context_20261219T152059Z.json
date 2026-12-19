@@ -1,0 +1,95 @@
+{
+  "benchmark": "medgemma-a51.2-long-context-ttft",
+  "timestamp_utc": "2026-12-19T15:20:59.876643+00:00",
+  "host": {
+    "cpu": "Apple M5",
+    "os": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+    "unified_ram_gib": 32.0
+  },
+  "max_tokens": 256,
+  "fixtures": [
+    {
+      "tier": "short",
+      "target_tokens": 100,
+      "approx_tokens": 109,
+      "char_count": 437,
+      "word_count": 60,
+      "sha256": "a5fb4693b9b37e6c6c0b1013f0683ca5e736ebf427e8fa3b08d0bb405080b31d",
+      "handoff_question": "Clinical Handoff Question (Non-Diagnostic; Clinician Verification Required):\nSummarize in 4 concise bullets (<120 words): active risks, renal/lab trends, medications to verify with the attending clinician, and priority follow-ups."
+    },
+    {
+      "tier": "medium",
+      "target_tokens": 2000,
+      "approx_tokens": 2080,
+      "char_count": 8318,
+      "word_count": 1132,
+      "sha256": "2e34272fa0396a575b7d4ffe7cbd963e964a3afe40c3e0f71144e19b58391c13",
+      "handoff_question": "Clinical Handoff Question (Non-Diagnostic; Clinician Verification Required):\nSummarize in 4 concise bullets (<120 words): active risks, renal/lab trends, medications to verify with the attending clinician, and priority follow-ups."
+    },
+    {
+      "tier": "long",
+      "target_tokens": 4000,
+      "approx_tokens": 4050,
+      "char_count": 16201,
+      "word_count": 2207,
+      "sha256": "6aefa1efe7e4c0f86c8169736e95d665c2391a06a41e2f3f4852f179b818cbb8",
+      "handoff_question": "Clinical Handoff Question (Non-Diagnostic; Clinician Verification Required):\nSummarize in 4 concise bullets (<120 words): active risks, renal/lab trends, medications to verify with the attending clinician, and priority follow-ups."
+    }
+  ],
+  "rows": [
+    {
+      "runtime": "litert-e4b",
+      "model": "medgemma-2-e4b-it",
+      "tier": "short",
+      "target_tokens": 100,
+      "approx_prompt_tokens": 109,
+      "prompt_tokens": 241,
+      "completion_tokens": 256,
+      "ttft_s": null,
+      "total_latency_s": 17.6084,
+      "prefill_tok_s": null,
+      "decode_tok_s": null,
+      "peak_ram_gb": 6.35,
+      "memory_pressure_before": 76,
+      "memory_pressure_after": 75,
+      "status": "WARN",
+      "notes": ""
+    },
+    {
+      "runtime": "litert-e4b",
+      "model": "medgemma-2-e4b-it",
+      "tier": "medium",
+      "target_tokens": 2000,
+      "approx_prompt_tokens": 2080,
+      "prompt_tokens": 3052,
+      "completion_tokens": 256,
+      "ttft_s": null,
+      "total_latency_s": 21.3187,
+      "prefill_tok_s": null,
+      "decode_tok_s": null,
+      "peak_ram_gb": 6.95,
+      "memory_pressure_before": 75,
+      "memory_pressure_after": 72,
+      "status": "WARN",
+      "notes": ""
+    },
+    {
+      "runtime": "litert-e4b",
+      "model": "medgemma-2-e4b-it",
+      "tier": "long",
+      "target_tokens": 4000,
+      "approx_prompt_tokens": 4050,
+      "prompt_tokens": null,
+      "completion_tokens": null,
+      "ttft_s": null,
+      "total_latency_s": 0.4654,
+      "prefill_tok_s": null,
+      "decode_tok_s": null,
+      "peak_ram_gb": 6.99,
+      "memory_pressure_before": 72,
+      "memory_pressure_after": 72,
+      "status": "WARN",
+      "notes": ""
+    }
+  ]
+}

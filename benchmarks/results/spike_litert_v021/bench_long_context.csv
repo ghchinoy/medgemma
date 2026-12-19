@@ -1,0 +1,4 @@
+runtime,model,tier,target_tokens,approx_prompt_tokens,prompt_tokens,completion_tokens,ttft_s,total_latency_s,prefill_tok_s,decode_tok_s,peak_ram_gb,memory_pressure_before,memory_pressure_after,status,notes
+litert-e4b,medgemma-2-e4b-it,short,100,109,241,256,,17.6084,,,6.35,76,75,WARN,
+litert-e4b,medgemma-2-e4b-it,medium,2000,2080,3052,256,,21.3187,,,6.95,75,72,WARN,
+litert-e4b,medgemma-2-e4b-it,long,4000,4050,,,,0.4654,,,6.99,72,72,WARN,
