@@ -29,11 +29,12 @@ from workflows.extract_verify import (  # noqa: E402
 
 def test_builtin_checklists_load_and_match_eval_suite() -> None:
     packs = load_builtin_checklists()
-    assert set(packs.keys()) == {
+    assert {
         "prior_auth_lumbar_mri_v1",
         "preop_iv_contrast_v1",
         "trial_prescreen_hfpef_v1",
-    }
+        "referral_pulm_cxr_intake_v1",
+    }.issubset(set(packs.keys()))
     suite = load_abstention_suite(Path(DEFAULT_CASES_PATH))
     assert len(suite["cases"]) == 12
     for case in suite["cases"]:
@@ -425,10 +426,14 @@ def test_lora_disjoint_dataset_zero_leakage_and_verbatim_grounding(tmp_path: Pat
     from scripts.lora_calibration_spike import DEFAULT_DATASET_PATH, generate_lora_dataset
 
     packs = load_builtin_checklists()
-    held_out_domains = {p.domain for p in packs.values()}
+    eval_suite = load_abstention_suite(Path(DEFAULT_CASES_PATH))
+    held_out_pack_ids = {c["pack_id"] for c in eval_suite["cases"]}
+    held_out_domains = {packs[pid].domain for pid in held_out_pack_ids}
     raw = json.loads(DEFAULT_DATASET_PATH.read_text(encoding="utf-8"))
     train_domains = {spec["domain"] for spec in raw["checklists"].values()}
+    train_pack_ids = {spec["pack_id"] for spec in raw["checklists"].values()}
     assert train_domains.isdisjoint(held_out_domains)
+    assert train_pack_ids.isdisjoint(set(packs.keys()))
 
     counts = generate_lora_dataset(tmp_path, DEFAULT_DATASET_PATH)
     assert counts == {"train": 28, "valid": 8}

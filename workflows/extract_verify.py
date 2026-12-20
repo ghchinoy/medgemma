@@ -30,7 +30,7 @@ import re
 import sys
 from datetime import date
 from pathlib import Path
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -38,12 +38,13 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from workflows.client import (  # noqa: E402
-    DEFAULT_BASE_URL,
-    DEFAULT_MODEL,
-    MedGemmaClient,
-)
 from workflows.clinical_calc import HITLGate  # noqa: E402
+
+if TYPE_CHECKING:
+    from workflows.client import MedGemmaClient
+
+DEFAULT_BASE_URL = "http://127.0.0.1:9379/v1"
+DEFAULT_MODEL = "medgemma-2-e4b-it"
 
 CHECKLISTS_DIR = Path(__file__).resolve().parent / "fixtures" / "checklists"
 
@@ -893,6 +894,8 @@ def main() -> int:
             "strength, intact bilateral patellar reflexes. Patient explicitly denies saddle "
             "anesthesia and denies any bowel or bladder incontinence."
         )
+
+    from workflows.client import MedGemmaClient
 
     client = MedGemmaClient(base_url=args.base_url, model=args.model)
     out = run_split_extraction(client, checklist, chart_text, max_tokens=args.max_tokens)

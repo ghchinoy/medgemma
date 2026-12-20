@@ -17,19 +17,25 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field
+
+if TYPE_CHECKING:
+    from workflows.client import MedGemmaClient
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from workflows.client import (  # noqa: E402
-    CLINICAL_SYSTEM_GUARDRAIL,
-    DEFAULT_BASE_URL,
-    DEFAULT_MODEL,
-    MedGemmaClient,
+DEFAULT_BASE_URL = "http://127.0.0.1:9379/v1"
+DEFAULT_MODEL = "medgemma-2-e4b-it"
+CLINICAL_SYSTEM_GUARDRAIL = (
+    "You are MedGemma 2, a clinical AI research and development assistant operating "
+    "under clinician oversight. Your outputs are preliminary, non-diagnostic, and must "
+    "be independently verified by a qualified clinician before any patient care action. "
+    "Be concise, structured, and call provided deterministic tools when calculations "
+    "or guideline lookups are needed."
 )
 
 
@@ -261,6 +267,8 @@ def main() -> int:
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--vignette", default=DEFAULT_VIGNETTE)
     args = parser.parse_args()
+
+    from workflows.client import MedGemmaClient
 
     client = MedGemmaClient(base_url=args.base_url, model=args.model)
     out = run_workflow(client, args.vignette)

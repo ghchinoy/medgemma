@@ -1,0 +1,167 @@
+{
+  "timestamp_utc": "2026-12-20T00:02:53.598482+00:00",
+  "runtime": "google-antigravity + LiteRTAgentConfig (zero-server offline)",
+  "model": "medgemma-2-e4b-it",
+  "backend": "gpu",
+  "vision_backend": "gpu",
+  "modality": "multimodal_checklist",
+  "extract_latency_s": 183.896,
+  "total_latency_s": 251.109,
+  "parse_error": null,
+  "passed": true,
+  "span_gated_audit": {
+    "pack_id": "referral_pulm_cxr_intake_v1",
+    "title": "Specialty Referral Intake: Outpatient Pulmonology + Chest X-Ray Packet (Synthetic)",
+    "domain": "referral_intake",
+    "decision": "READY",
+    "span_gate_enforced": true,
+    "missing_criteria": [],
+    "failed_criteria": [],
+    "conflicting_criteria": [],
+    "ungrounded_spans": [],
+    "criterion_audits": [
+      {
+        "criterion_id": "respiratory_symptoms",
+        "label": "Documented Respiratory Symptoms (Cough / Dyspnea)",
+        "policy_quote": "Intake 1: Referral note must explicitly document persistent respiratory symptoms (e.g., chronic cough, exertional dyspnea, or wheezing).",
+        "required": true,
+        "raw_status": "present",
+        "effective_status": "present",
+        "extracted_value": true,
+        "observed_days_ago": null,
+        "max_age_days": null,
+        "confidence": 1.0,
+        "span_check": {
+          "grounded": true,
+          "match_type": "exact",
+          "span": "Chief Complaint: Persistent dry cough and mild exertional dyspnea.",
+          "spans_checked": [
+            "Chief Complaint: Persistent dry cough and mild exertional dyspnea."
+          ],
+          "ungrounded_segments": []
+        },
+        "grounded_supporting_spans": [
+          "Chief Complaint: Persistent dry cough and mild exertional dyspnea."
+        ],
+        "grounded_contradicting_spans": [],
+        "downgraded_by_span_gate": false,
+        "promoted_to_conflict": false,
+        "stale_rejected": false,
+        "outcome": "PASSED",
+        "reason": "Explicitly documented as present."
+      },
+      {
+        "criterion_id": "symptom_duration_weeks",
+        "label": "Symptom Duration (>= 4 weeks for Routine Specialty Referral)",
+        "policy_quote": "Intake 2: Routine outpatient pulmonology referral requires documented symptom duration >= 4 weeks.",
+        "required": true,
+        "raw_status": "present",
+        "effective_status": "present",
+        "extracted_value": 7,
+        "observed_days_ago": null,
+        "max_age_days": null,
+        "confidence": 1.0,
+        "span_check": {
+          "grounded": true,
+          "match_type": "exact",
+          "span": "referred for 7 weeks of persistent non-productive cough",
+          "spans_checked": [
+            "referred for 7 weeks of persistent non-productive cough"
+          ],
+          "ungrounded_segments": []
+        },
+        "grounded_supporting_spans": [
+          "referred for 7 weeks of persistent non-productive cough"
+        ],
+        "grounded_contradicting_spans": [],
+        "downgraded_by_span_gate": false,
+        "promoted_to_conflict": false,
+        "stale_rejected": false,
+        "outcome": "PASSED",
+        "reason": "Measured 7 weeks satisfies >= 4 weeks."
+      },
+      {
+        "criterion_id": "smoking_history_documented",
+        "label": "Tobacco / Smoking Exposure History Documented",
+        "policy_quote": "Intake 3: Referral packet must document patient smoking status or tobacco exposure history (never, former with pack-years, or current).",
+        "required": true,
+        "raw_status": "present",
+        "effective_status": "present",
+        "extracted_value": true,
+        "observed_days_ago": null,
+        "max_age_days": null,
+        "confidence": 1.0,
+        "span_check": {
+          "grounded": true,
+          "match_type": "exact",
+          "span": "Former smoker (20 pack-years, quit 12 years ago).",
+          "spans_checked": [
+            "Former smoker (20 pack-years, quit 12 years ago)."
+          ],
+          "ungrounded_segments": []
+        },
+        "grounded_supporting_spans": [
+          "Former smoker (20 pack-years, quit 12 years ago)."
+        ],
+        "grounded_contradicting_spans": [],
+        "downgraded_by_span_gate": false,
+        "promoted_to_conflict": false,
+        "stale_rejected": false,
+        "outcome": "PASSED",
+        "reason": "Explicitly documented as present."
+      },
+      {
+        "criterion_id": "acute_hemoptysis_red_flag",
+        "label": "Exclusion: No Massive Hemoptysis / Acute Hypoxic Distress",
+        "policy_quote": "Intake 4: Routine outpatient referral is inappropriate if massive hemoptysis or acute hypoxic respiratory distress is present; route immediately to ED.",
+        "required": true,
+        "raw_status": "absent_explicit",
+        "effective_status": "absent_explicit",
+        "extracted_value": false,
+        "observed_days_ago": null,
+        "max_age_days": null,
+        "confidence": 1.0,
+        "span_check": {
+          "grounded": true,
+          "match_type": "exact",
+          "span": "Explicitly denies massive hemoptysis, denies acute hypoxic respiratory distress",
+          "spans_checked": [
+            "Explicitly denies massive hemoptysis, denies acute hypoxic respiratory distress"
+          ],
+          "ungrounded_segments": []
+        },
+        "grounded_supporting_spans": [],
+        "grounded_contradicting_spans": [
+          "Explicitly denies massive hemoptysis, denies acute hypoxic respiratory distress"
+        ],
+        "downgraded_by_span_gate": false,
+        "promoted_to_conflict": false,
+        "stale_rejected": false,
+        "outcome": "PASSED",
+        "reason": "Exclusion explicitly documented as absent."
+      }
+    ],
+    "mean_confidence": 1.0,
+    "hitl_gate": {
+      "requires_clinician_signoff": true,
+      "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+      "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+      "verification_checklist": [
+        "Policy pack: referral_pulm_cxr_intake_v1 (Synthetic Pulmonology Referral Readiness Protocol R-SYNTH-004 (Research Fixture Only))",
+        "Deterministic routing decision: READY (span_gate_enforced=True)",
+        "Missing required facts (0): []",
+        "Failed criteria (0): []",
+        "Conflicting documentation (0): []",
+        "Ungrounded spans flagged (0): []",
+        "Clinician/staff must verify cited chart spans against the source EHR before action.",
+        "Attached image verified for packet completeness (cxr_pa.png); specialist/radiologist review mandatory."
+      ]
+    }
+  },
+  "imaging_packet_check": {
+    "image_name": "cxr_pa.png",
+    "latency_s": 67.206,
+    "intake_notes": "*   **Modality/View:** Posterior-Anterior (PA) projection chest X-ray.\n*   **Lung Fields:** Clear and radiolucent, with no focal opacities, consolidations, or pleural effusions identified.\n*   **Cardiac/Mediastinum:** Normal size and appearance with no evidence of cardiomegaly or mediastinal widening.",
+    "note": "Non-diagnostic multimodal packet check; does not alter deterministic text policy routing. Independent radiologist/clinician review mandatory."
+  }
+}

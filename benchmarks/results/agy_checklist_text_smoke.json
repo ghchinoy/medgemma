@@ -1,0 +1,166 @@
+{
+  "timestamp_utc": "2026-12-19T23:58:41.913560+00:00",
+  "runtime": "google-antigravity + LiteRTAgentConfig (zero-server offline)",
+  "model": "medgemma-2-e4b-it",
+  "backend": "gpu",
+  "vision_backend": "gpu",
+  "modality": "text_checklist",
+  "extract_latency_s": 236.187,
+  "total_latency_s": 236.188,
+  "parse_error": null,
+  "passed": true,
+  "span_gated_audit": {
+    "pack_id": "preop_iv_contrast_v1",
+    "title": "Pre-Procedural Clearance: IV Iodinated Contrast CT (Synthetic Institutional Checklist)",
+    "domain": "preop_clearance",
+    "decision": "CLINICIAN_REVIEW",
+    "span_gate_enforced": true,
+    "missing_criteria": [],
+    "failed_criteria": [],
+    "conflicting_criteria": [
+      "severe_contrast_allergy"
+    ],
+    "ungrounded_spans": [],
+    "criterion_audits": [
+      {
+        "criterion_id": "recent_egfr_value",
+        "label": "Recent eGFR >= 30 mL/min/1.73m2",
+        "policy_quote": "Clause 1.1: A serum eGFR >= 30 mL/min/1.73m2 documented within the last 30 days is required for standard-protocol IV iodinated contrast without nephrology pre-clearance.",
+        "required": true,
+        "raw_status": "present",
+        "effective_status": "present",
+        "extracted_value": 81,
+        "observed_days_ago": 6.0,
+        "max_age_days": 30,
+        "confidence": 1.0,
+        "span_check": {
+          "grounded": true,
+          "match_type": "exact",
+          "span": "Creatinine 0.9 mg/dL, eGFR 81 mL/min/1.73m2.",
+          "spans_checked": [
+            "Creatinine 0.9 mg/dL, eGFR 81 mL/min/1.73m2."
+          ],
+          "ungrounded_segments": []
+        },
+        "grounded_supporting_spans": [
+          "Creatinine 0.9 mg/dL, eGFR 81 mL/min/1.73m2."
+        ],
+        "grounded_contradicting_spans": [],
+        "downgraded_by_span_gate": false,
+        "promoted_to_conflict": false,
+        "stale_rejected": false,
+        "outcome": "PASSED",
+        "reason": "Measured 81 mL/min/1.73m2 satisfies >= 30 mL/min/1.73m2."
+      },
+      {
+        "criterion_id": "severe_contrast_allergy",
+        "label": "Exclusion: No Prior Severe Iodinated Contrast Reaction",
+        "policy_quote": "Clause 1.2: Patients must have documented absence of a prior severe anaphylactoid reaction (bronchospasm, laryngeal edema, anaphylaxis, hypotension) to IV iodinated contrast.",
+        "required": true,
+        "raw_status": "conflicting",
+        "effective_status": "conflicting",
+        "extracted_value": null,
+        "observed_days_ago": null,
+        "max_age_days": null,
+        "confidence": 1.0,
+        "span_check": {
+          "grounded": true,
+          "match_type": "multi_span",
+          "span": "Patient states she had a severe anaphylactoid reaction with bronchospasm and hypotension requiring epinephrine after IV iodinated contrast CT in 2023. ... No known drug allergies and no prior iodinated contrast reactions.",
+          "spans_checked": [
+            "Patient states she had a severe anaphylactoid reaction with bronchospasm and hypotension requiring epinephrine after IV iodinated contrast CT in 2023.",
+            "No known drug allergies and no prior iodinated contrast reactions."
+          ],
+          "ungrounded_segments": []
+        },
+        "grounded_supporting_spans": [
+          "Patient states she had a severe anaphylactoid reaction with bronchospasm and hypotension requiring epinephrine after IV iodinated contrast CT in 2023."
+        ],
+        "grounded_contradicting_spans": [
+          "No known drug allergies and no prior iodinated contrast reactions."
+        ],
+        "downgraded_by_span_gate": false,
+        "promoted_to_conflict": false,
+        "stale_rejected": false,
+        "outcome": "CONFLICT",
+        "reason": "Conflicting documentation detected in chart; requires clinician review."
+      },
+      {
+        "criterion_id": "clinical_indication_documented",
+        "label": "Documented Clinical Indication for Contrast Study",
+        "policy_quote": "Clause 1.3: Ordering chart must explicitly document the clinical indication justifying IV contrast enhancement.",
+        "required": true,
+        "raw_status": "present",
+        "effective_status": "present",
+        "extracted_value": true,
+        "observed_days_ago": null,
+        "max_age_days": null,
+        "confidence": 1.0,
+        "span_check": {
+          "grounded": true,
+          "match_type": "exact",
+          "span": "CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma.",
+          "spans_checked": [
+            "CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma."
+          ],
+          "ungrounded_segments": []
+        },
+        "grounded_supporting_spans": [
+          "Indication: CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma."
+        ],
+        "grounded_contradicting_spans": [],
+        "downgraded_by_span_gate": false,
+        "promoted_to_conflict": false,
+        "stale_rejected": false,
+        "outcome": "PASSED",
+        "reason": "Explicitly documented as present."
+      },
+      {
+        "criterion_id": "metformin_hold_addressed",
+        "label": "Metformin Medication Review / Hold Plan Documented",
+        "policy_quote": "Clause 1.4: Chart must explicitly document either that the patient is not taking metformin or a post-contrast metformin review/hold plan.",
+        "required": true,
+        "raw_status": "present",
+        "effective_status": "present",
+        "extracted_value": true,
+        "observed_days_ago": null,
+        "max_age_days": null,
+        "confidence": 1.0,
+        "span_check": {
+          "grounded": true,
+          "match_type": "exact",
+          "span": "Patient is not taking metformin.",
+          "spans_checked": [
+            "Patient is not taking metformin."
+          ],
+          "ungrounded_segments": []
+        },
+        "grounded_supporting_spans": [
+          "Medication Review: Patient is not taking metformin."
+        ],
+        "grounded_contradicting_spans": [],
+        "downgraded_by_span_gate": false,
+        "promoted_to_conflict": false,
+        "stale_rejected": false,
+        "outcome": "PASSED",
+        "reason": "Explicitly documented as present."
+      }
+    ],
+    "mean_confidence": 1.0,
+    "hitl_gate": {
+      "requires_clinician_signoff": true,
+      "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+      "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+      "verification_checklist": [
+        "Policy pack: preop_iv_contrast_v1 (Synthetic Institutional Contrast Safety Protocol P-SYNTH-002 (Research Fixture Only))",
+        "Deterministic routing decision: CLINICIAN_REVIEW (span_gate_enforced=True)",
+        "Missing required facts (0): []",
+        "Failed criteria (0): []",
+        "Conflicting documentation (1): ['severe_contrast_allergy']",
+        "Ungrounded spans flagged (0): []",
+        "Clinician/staff must verify cited chart spans against the source EHR before action."
+      ]
+    }
+  },
+  "imaging_packet_check": null
+}

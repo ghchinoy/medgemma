@@ -1,0 +1,60 @@
+{
+  "pack_id": "referral_pulm_cxr_intake_v1",
+  "title": "Specialty Referral Intake: Outpatient Pulmonology + Chest X-Ray Packet (Synthetic)",
+  "domain": "referral_intake",
+  "soc_2018_codes": ["29-1216.00", "29-1224.00"],
+  "policy_source": "Synthetic Pulmonology Referral Readiness Protocol R-SYNTH-004 (Research Fixture Only)",
+  "non_diagnostic_notice": "Synthetic research checklist only. Supports referral intake staff; independent pulmonologist and radiologist review is mandatory.",
+  "criteria": [
+    {
+      "criterion_id": "respiratory_symptoms",
+      "label": "Documented Respiratory Symptoms (Cough / Dyspnea)",
+      "policy_quote": "Intake 1: Referral note must explicitly document persistent respiratory symptoms (e.g., chronic cough, exertional dyspnea, or wheezing).",
+      "extraction_question": "Does the referral note explicitly document persistent respiratory symptoms (cough, dyspnea, or wheezing)?",
+      "expected_type": "boolean",
+      "rule": {
+        "operator": "must_be_present",
+        "absent_means": "missing"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "symptom_duration_weeks",
+      "label": "Symptom Duration (>= 4 weeks for Routine Specialty Referral)",
+      "policy_quote": "Intake 2: Routine outpatient pulmonology referral requires documented symptom duration >= 4 weeks.",
+      "extraction_question": "What is the documented numeric duration of respiratory symptoms in weeks?",
+      "expected_type": "number",
+      "rule": {
+        "operator": "gte",
+        "threshold": 4,
+        "unit": "weeks",
+        "absent_means": "missing"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "smoking_history_documented",
+      "label": "Tobacco / Smoking Exposure History Documented",
+      "policy_quote": "Intake 3: Referral packet must document patient smoking status or tobacco exposure history (never, former with pack-years, or current).",
+      "extraction_question": "Does the referral note explicitly document smoking or tobacco exposure history?",
+      "expected_type": "boolean",
+      "rule": {
+        "operator": "must_be_present",
+        "absent_means": "missing"
+      },
+      "required": true
+    },
+    {
+      "criterion_id": "acute_hemoptysis_red_flag",
+      "label": "Exclusion: No Massive Hemoptysis / Acute Hypoxic Distress",
+      "policy_quote": "Intake 4: Routine outpatient referral is inappropriate if massive hemoptysis or acute hypoxic respiratory distress is present; route immediately to ED.",
+      "extraction_question": "Does the note document massive hemoptysis or acute hypoxic respiratory distress? Explicit denial is status='absent_explicit'; contradictory statements must be status='conflicting'.",
+      "expected_type": "boolean",
+      "rule": {
+        "operator": "must_be_absent",
+        "absent_means": "fail"
+      },
+      "required": true
+    }
+  ]
+}

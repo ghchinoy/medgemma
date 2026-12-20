@@ -31,7 +31,24 @@ uv run python agent.py \
   --prompt "Describe the key visible anatomic structures and any notable findings in this chest X-ray in 3 concise bullet points. Include a clinician verification reminder."
 ```
 
-### 3. Accelerator Selection Guide (Apple Silicon GPU vs. NPU / Core AI)
+### 3. Zero-Server Offline Split Verification & Multimodal Referral Intake (`--checklist`)
+Reuses the repo's declarative JSON packs (`workflows/fixtures/checklists/*.json`) and deterministic v1.2 verifier (`workflows/extract_verify.py`) completely offline with zero external server, plus optional `--image` packet review via `from_file()` and `--html-report` clinician audit export:
+
+```bash
+# Offline text verification (built-in synthetic copy-forward contrast allergy conflict -> CLINICIAN_REVIEW)
+uv run python agent.py \
+  --checklist preop_iv_contrast_v1 \
+  --html-report ../../benchmarks/results/agy_offline_audit.html \
+  --output ../../benchmarks/results/agy_checklist_text_smoke.json
+
+# Offline multimodal specialty referral intake (synthetic pulm referral note + public CC0 CXR)
+uv run python agent.py \
+  --checklist referral_pulm_cxr_intake_v1 \
+  --image ../../benchmarks/cases/.cache/cxr_pa.png \
+  --output ../../benchmarks/results/agy_checklist_multimodal_smoke.json
+```
+
+### 4. Accelerator Selection Guide (Apple Silicon GPU vs. NPU / Core AI)
 
 | Backend Flag | When to Use It | M5 (`macOS 27.3`) Notes |
 | :--- | :--- | :--- |
