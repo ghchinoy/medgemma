@@ -51,6 +51,8 @@ GGUF_MMPROJ_FILE = "mmproj-medgemma-2-E4B-it-Q8_0.gguf"
 MLX_E4B_REPO = "nativ-community/medgemma-2-E4B-it-8bit"
 LITERT_MODEL_ID = "medgemma-2-e4b-it"
 LOCALMGR_BASE = "http://127.0.0.1:4891/v1"
+DEFAULT_VISION_MAX_TOKENS = 3072
+_LOOPBACK_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def _run_cmd(cmd: list[str], timeout: int = 120) -> tuple[int, str, str]:
@@ -96,7 +98,45 @@ def encode_data_url(image_path: Path) -> str:
     return f"data:{mime};base64,{b64}"
 
 
-def _openai_post(url: str, payload: dict[str, Any], timeout: float = 120.0) -> tuple[dict, float]:
+def build_litert_vision_payload(
+    *,
+    model_id: str,
+    data_url: str,
+    prompt: str,
+    max_tokens: int = DEFAULT_VISION_MAX_TOKENS,
+) -> dict[str, Any]:
+    """Build an OpenAI-compatible multimodal payload (Gemma 4 order: image_url before text).
+
+    Uses max_tokens >= 3072 by default because multimodal + <|channel>thought reasoning
+    consumed ~2,032 output tokens on a 4.1 MB PA CXR in Caduceus live field tests.
+    """
+    return {
+        "model": model_id,
+        "messages": [
+            {"role": "system", "content": CLINICAL_SYSTEM_GUARDRAIL},
+            {
+                "role": "user",
+                "content": [
+                    {"type": "image_url", "image_url": {"url": data_url}},
+                    {"type": "text", "text": prompt},
+                ],
+            },
+        ],
+        "temperature": 0.0,
+        "max_tokens": max_tokens,
+    }
+
+
+def classify_completion_status(content: str, finish_reason: str | None) -> str:
+    """Return PASS for non-empty complete output, WARN if empty or truncated at max_tokens."""
+    if not content.strip():
+        return "WARN"
+    if finish_reason == "length":
+        return "WARN"
+    return "PASS"
+
+
+def _openai_post(url: str, payload: dict[str, Any], timeout: float = 180.0) -> tuple[dict, float]:
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
         url,
@@ -105,7 +145,7 @@ def _openai_post(url: str, payload: dict[str, Any], timeout: float = 120.0) -> t
         method="POST",
     )
     t0 = time.perf_counter()
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with _LOOPBACK_OPENER.open(req, timeout=timeout) as resp:
         body = json.loads(resp.read().decode("utf-8"))
     return body, round(time.perf_counter() - t0, 3)
 
@@ -114,12 +154,14 @@ def bench_litert(
     cases: dict[str, Any],
     img_paths: dict[str, Path],
     port: int = 9389,
-    max_tokens: int = 1024,
+    max_tokens: int = 2048,
+    vision_max_tokens: int = DEFAULT_VISION_MAX_TOKENS,
+    vision_mode: str = "both",
 ) -> list[dict[str, Any]]:
-    """Benchmark LiteRT-LM: `litert-lm serve` for text, `litert-lm run --attachment` for vision."""
+    """Benchmark LiteRT-LM across `litert-lm serve` (text + OpenAI image_url) and CLI vision."""
     rows: list[dict[str, Any]] = []
 
-    # 1. Text cases via litert-lm serve (warm engine across text prompts)
+    # 1. Warm `litert-lm serve` for text cases and OpenAI `image_url` multimodal cases
     srv = subprocess.Popen(
         ["litert-lm", "serve", "--host", "127.0.0.1", "--port", str(port)],
         stdout=subprocess.PIPE,
@@ -133,7 +175,7 @@ def bench_litert(
             if srv.poll() is not None:
                 break
             try:
-                with urllib.request.urlopen(f"{base_url}/models", timeout=2.0) as r:
+                with _LOOPBACK_OPENER.open(f"{base_url}/models", timeout=2.0) as r:
                     if r.status == 200:
                         ready = True
                         break
@@ -152,12 +194,14 @@ def bench_litert(
                             {"role": "user", "content": tc["prompt"]},
                         ],
                         "temperature": 0.0,
-                        "max_tokens": min(max_tokens, 1024),
+                        "max_tokens": max_tokens,
                     },
                 )
                 mem = poll_process_memory_gb(srv.pid)
                 mp_after = read_memory_pressure()
-                content = (body["choices"][0]["message"].get("content") or "").strip()
+                choice = body["choices"][0]
+                content = (choice["message"].get("content") or "").strip()
+                finish_reason = choice.get("finish_reason")
                 usage = body.get("usage") or {}
                 comp_toks = usage.get("completion_tokens")
                 decode_tps = (
@@ -166,10 +210,12 @@ def bench_litert(
                 rows.append(
                     {
                         "runtime": "litert-lm",
-                        "format": "4/8-bit .litertlm",
+                        "format": "4/8-bit .litertlm (serve)",
                         "case_id": tc["id"],
                         "modality": "text",
-                        "status": "PASS" if content else "WARN",
+                        "status": classify_completion_status(content, finish_reason),
+                        "finish_reason": finish_reason,
+                        "completion_tokens": comp_toks,
                         "latency_s": latency_s,
                         "prefill_tok_s": None,
                         "decode_tok_s": decode_tps,
@@ -184,6 +230,79 @@ def bench_litert(
                         "output_preview": content[:450],
                     }
                 )
+
+            if vision_mode in {"both", "serve"}:
+                for ic in cases["imaging_cases"]:
+                    mp_before = read_memory_pressure()
+                    data_url = encode_data_url(img_paths[ic["id"]])
+                    payload = build_litert_vision_payload(
+                        model_id=LITERT_MODEL_ID,
+                        data_url=data_url,
+                        prompt=ic["prompt"],
+                        max_tokens=vision_max_tokens,
+                    )
+                    try:
+                        body, latency_s = _openai_post(
+                            f"{base_url}/chat/completions",
+                            payload,
+                            timeout=180.0,
+                        )
+                        mem = poll_process_memory_gb(srv.pid)
+                        mp_after = read_memory_pressure()
+                        choice = body["choices"][0]
+                        content = (choice["message"].get("content") or "").strip()
+                        finish_reason = choice.get("finish_reason")
+                        usage = body.get("usage") or {}
+                        comp_toks = usage.get("completion_tokens")
+                        decode_tps = (
+                            round(comp_toks / latency_s, 2)
+                            if (comp_toks and latency_s > 0)
+                            else None
+                        )
+                        rows.append(
+                            {
+                                "runtime": "litert-lm-serve",
+                                "format": "4/8-bit .litertlm (OpenAI image_url)",
+                                "case_id": ic["id"],
+                                "modality": ic["modality"],
+                                "status": classify_completion_status(content, finish_reason),
+                                "finish_reason": finish_reason,
+                                "completion_tokens": comp_toks,
+                                "latency_s": latency_s,
+                                "prefill_tok_s": None,
+                                "decode_tok_s": decode_tps,
+                                "peak_mem_gb": effective_peak_mem_gb(
+                                    mem["rss_gb"], mem["peak_footprint_gb"]
+                                ),
+                                "peak_rss_gb": mem["rss_gb"],
+                                "peak_footprint_gb": mem["peak_footprint_gb"],
+                                "mp_before": mp_before,
+                                "mp_after": mp_after,
+                                "output_chars": len(content),
+                                "output_preview": content[:450],
+                            }
+                        )
+                    except (urllib.error.URLError, TimeoutError, OSError, KeyError) as exc:
+                        mp_after = read_memory_pressure()
+                        rows.append(
+                            {
+                                "runtime": "litert-lm-serve",
+                                "format": "4/8-bit .litertlm (OpenAI image_url)",
+                                "case_id": ic["id"],
+                                "modality": ic["modality"],
+                                "status": "FAIL",
+                                "finish_reason": None,
+                                "completion_tokens": None,
+                                "latency_s": None,
+                                "prefill_tok_s": None,
+                                "decode_tok_s": None,
+                                "peak_mem_gb": None,
+                                "mp_before": mp_before,
+                                "mp_after": mp_after,
+                                "output_chars": 0,
+                                "output_preview": str(exc)[:300],
+                            }
+                        )
     finally:
         srv.terminate()
         try:
@@ -191,45 +310,46 @@ def bench_litert(
         except subprocess.TimeoutExpired:
             srv.kill()
 
-    # 2. Imaging cases via `litert-lm run --backend=gpu --vision-backend=gpu --attachment`
-    for ic in cases["imaging_cases"]:
-        mp_before = read_memory_pressure()
-        t0 = time.perf_counter()
-        rc, out, err = _run_cmd(
-            [
-                "litert-lm",
-                "run",
-                LITERT_MODEL_ID,
-                "--backend=gpu",
-                "--vision-backend=gpu",
-                "--attachment",
-                str(img_paths[ic["id"]]),
-                "--temperature=0.0",
-                "--prompt",
-                ic["prompt"],
-            ],
-            timeout=120,
-        )
-        latency_s = round(time.perf_counter() - t0, 3)
-        mp_after = read_memory_pressure()
-        content = out.strip()
-        rows.append(
-            {
-                "runtime": "litert-lm",
-                "format": "4/8-bit .litertlm",
-                "case_id": ic["id"],
-                "modality": ic["modality"],
-                "status": "PASS" if (rc == 0 and content) else "FAIL",
-                "latency_s": latency_s,
-                "prefill_tok_s": None,
-                "decode_tok_s": None,
-                "peak_mem_gb": None,
-                "mp_before": mp_before,
-                "mp_after": mp_after,
-                "output_chars": len(content),
-                "output_preview": content[:450] if content else err[:300],
-            }
-        )
+    # 2. Imaging cases via cold CLI `litert-lm run --backend=gpu --vision-backend=gpu --attachment`
+    if vision_mode in {"both", "cli"}:
+        for ic in cases["imaging_cases"]:
+            mp_before = read_memory_pressure()
+            t0 = time.perf_counter()
+            rc, out, err = _run_cmd(
+                [
+                    "litert-lm",
+                    "run",
+                    LITERT_MODEL_ID,
+                    "--backend=gpu",
+                    "--vision-backend=gpu",
+                    "--attachment",
+                    str(img_paths[ic["id"]]),
+                    "--temperature=0.0",
+                    "--prompt",
+                    ic["prompt"],
+                ],
+                timeout=120,
+            )
+            latency_s = round(time.perf_counter() - t0, 3)
+            mp_after = read_memory_pressure()
+            content = out.strip()
+            rows.append(
+                {
+                    "runtime": "litert-lm-cli",
+                    "format": "4/8-bit .litertlm (CLI --attachment)",
+                    "case_id": ic["id"],
+                    "modality": ic["modality"],
+                    "status": "PASS" if (rc == 0 and content) else "FAIL",
+                    "latency_s": latency_s,
+                    "prefill_tok_s": None,
+                    "decode_tok_s": None,
+                    "peak_mem_gb": None,
+                    "mp_before": mp_before,
+                    "mp_after": mp_after,
+                    "output_chars": len(content),
+                    "output_preview": content[:450] if content else err[:300],
+                }
+            )
 
     return rows
 
@@ -645,7 +765,22 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--max-tokens",
         type=int,
         default=2048,
-        help="Max generation tokens for llama-server / mlx-lm / LocalMgr (default: 2048).",
+        help="Max generation tokens for text cases (default: 2048).",
+    )
+    parser.add_argument(
+        "--vision-max-tokens",
+        type=int,
+        default=DEFAULT_VISION_MAX_TOKENS,
+        help=(
+            "Max generation tokens for multimodal OpenAI image_url requests "
+            f"(default: {DEFAULT_VISION_MAX_TOKENS}; prevents <|channel>thought truncation)."
+        ),
+    )
+    parser.add_argument(
+        "--litert-vision-mode",
+        choices=["both", "serve", "cli"],
+        default="both",
+        help="LiteRT-LM imaging benchmark path: both (default), serve (OpenAI image_url), or cli.",
     )
     parser.add_argument("--skip-litert", action="store_true", help="Skip LiteRT-LM benchmark.")
     parser.add_argument("--skip-llama", action="store_true", help="Skip llama-server benchmark.")
@@ -665,8 +800,18 @@ def main(argv: list[str] | None = None) -> int:
 
     rows: list[dict[str, Any]] = []
     if not args.skip_litert:
-        console.print("[cyan]1/4 Benchmarking LiteRT-LM (text + 4 imaging modalities)...[/cyan]")
-        rows.extend(bench_litert(cases, img_paths, max_tokens=args.max_tokens))
+        console.print(
+            "[cyan]1/4 Benchmarking LiteRT-LM (text + OpenAI image_url & CLI imaging)...[/cyan]"
+        )
+        rows.extend(
+            bench_litert(
+                cases,
+                img_paths,
+                max_tokens=args.max_tokens,
+                vision_max_tokens=args.vision_max_tokens,
+                vision_mode=args.litert_vision_mode,
+            )
+        )
 
     if not args.skip_llama:
         console.print(

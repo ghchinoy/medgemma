@@ -79,7 +79,7 @@ Every developer and clinician prototype must enforce five non-negotiable guardra
 + *Deterministic Tooling for Arithmetic:* Never trust LLM mental math for clinical scores (`CHA2DS2-VASc`, `CURB-65`, `CKD-EPI 2021 eGFR`). Extract typed arguments and execute audited deterministic Python tools.
 + *Programmatic Citation Grounding:* Require `[Source: <id>]` tags on guideline answers and verify programmatically that every cited ID exists in retrieved passages (catching hallucinated citations).
 + *Zero Real PHI in Dev/Eval:* Use only synthetic vignettes, synthetic FHIR R4 bundles, and publicly licensed de-identified medical images (CC0 / CC BY-SA 4.0) during development and benchmarking.
-+ *Quantization & Reasoning-Budget Hygiene:* Validate quantized builds against a reference set and always set `max_tokens >= 1024` so `<|channel>thought` reasoning completes before emitting answers or tool calls.
++ *Quantization & Reasoning-Budget Hygiene:* Validate quantized builds against a reference set and set `max_tokens >= 1024` (`>= 2048` for 26B/tools; `>= 3072` for multimodal structured JSON) so `<|channel>thought` reasoning completes before emitting answers or tool calls.
 
 #pagebreak()
 

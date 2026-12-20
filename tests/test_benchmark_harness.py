@@ -63,16 +63,47 @@ def test_bench_e4b_cli_defaults_and_staging_flags() -> None:
     parser = bench_e4b.build_arg_parser()
     defaults = parser.parse_args([])
     assert defaults.max_tokens == 2048
+    assert defaults.vision_max_tokens == 3072
+    assert defaults.litert_vision_mode == "both"
     assert defaults.skip_litert is False
     assert defaults.skip_llama is False
     assert defaults.skip_mlx is False
     assert defaults.skip_localmgr is False
 
-    staged = parser.parse_args(["--skip-litert", "--skip-mlx", "--max-tokens", "1024"])
+    staged = parser.parse_args(
+        [
+            "--skip-litert",
+            "--skip-mlx",
+            "--max-tokens",
+            "1024",
+            "--vision-max-tokens",
+            "4096",
+            "--litert-vision-mode",
+            "serve",
+        ]
+    )
     assert staged.skip_litert is True
     assert staged.skip_mlx is True
     assert staged.skip_llama is False
     assert staged.max_tokens == 1024
+    assert staged.vision_max_tokens == 4096
+    assert staged.litert_vision_mode == "serve"
+
+
+def test_bench_e4b_litert_vision_payload_and_truncation_status() -> None:
+    payload = bench_e4b.build_litert_vision_payload(
+        model_id="medgemma-2-e4b-it",
+        data_url="data:image/png;base64,AAAA",
+        prompt="Describe CXR findings.",
+    )
+    assert payload["max_tokens"] >= 3072
+    user_content = payload["messages"][1]["content"]
+    assert user_content[0]["type"] == "image_url"
+    assert user_content[1]["type"] == "text"
+
+    assert bench_e4b.classify_completion_status("Clear lungs.", "stop") == "PASS"
+    assert bench_e4b.classify_completion_status("Truncated JSON {", "length") == "WARN"
+    assert bench_e4b.classify_completion_status("   ", "stop") == "WARN"
 
 
 def test_feasibility_26b_cli_defaults_and_custom_quant_mmproj() -> None:

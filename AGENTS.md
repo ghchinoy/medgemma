@@ -17,7 +17,7 @@
   - [`LocalMgr`](https://github.com/ghchinoy/localmgr) — native macOS orchestrator with OpenAI-compatible reverse proxy (`http://127.0.0.1:4891/v1`) and kernel memory-pressure protection.
   - [`turbo-fieldfare`](https://github.com/drumih/turbo-fieldfare) / [`ghchinoy/turbo-fieldfare`](https://github.com/ghchinoy/turbo-fieldfare) — Swift 6.2 + Metal 4 SSD-streaming runtime for Gemma 4 26B-A4B MoE (`.gturbo`, `~2.1 GiB` RAM on 8–16 GB Macs).
 - **Verified MedGemma 2 / Gemma 4 API invariants:**
-  - **Reasoning token budget:** Always set `max_tokens >= 1024` (**`2048` recommended for 26B MoE**) so `<|channel>thought` reasoning completes before emitting final answers or structured tool calls.
+  - **Reasoning token budget:** Always set `max_tokens >= 1024` for short text, **`2048` recommended for 26B MoE / multi-tool flows**, and **`>= 3072` for multimodal + structured JSON** (Caduceus field tests observed `~2,032` output tokens on a 4.1 MB PA CXR via `litert-lm serve :9379`, truncating at `1536`) so `<|channel>thought` reasoning completes cleanly before emitting final answers or structured tool calls.
   - **Tool-calling Turn 2:** Always include `"name": tool_name` on `role: "tool"` messages and omit `tools` on the synthesis turn to avoid a `litert-lm serve` conversation-cache hang.
   - **Multimodal ordering:** Always place `image_url` content blocks **before** `text` in user messages.
   - **Loopback proxy bypass:** Set `NO_PROXY=127.0.0.1,localhost` when calling local servers (`:9379`, `:8091`, `:4891`) in shells with `HTTP_PROXY` active.
