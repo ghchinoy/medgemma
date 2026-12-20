@@ -32,18 +32,20 @@ uv run python agent.py \
 ```
 
 ### 3. Zero-Server Offline Split Verification & Multimodal Referral Intake (`--checklist`)
-Reuses the repo's declarative JSON packs (`workflows/fixtures/checklists/*.json`) and deterministic v1.2 verifier (`workflows/extract_verify.py`) completely offline with zero external server, plus optional `--image` packet review via `from_file()` and `--html-report` clinician audit export:
+Reuses the repo's declarative JSON packs (`workflows/fixtures/checklists/*.json`) and deterministic v1.2 verifier (`workflows/extract_verify.py`) completely offline with zero external server, plus optional `--image` packet review via `from_file()` and `--html-report` clinician audit export. Defaults to **`--thinking-budget 512`** (`~35s` on M5 Metal GPU, `6/6` Stress v1 per `medgemma-1em`, avoiding `>180s` unbounded thinking runaways; pass `--thinking-budget -1` to use `LiteRTAgentConfig` + `response_schema`):
 
 ```bash
 # Offline text verification (built-in synthetic copy-forward contrast allergy conflict -> CLINICIAN_REVIEW)
 uv run python agent.py \
   --checklist preop_iv_contrast_v1 \
+  --thinking-budget 512 \
   --html-report ../../benchmarks/results/agy_offline_audit.html \
   --output ../../benchmarks/results/agy_checklist_text_smoke.json
 
 # Offline multimodal specialty referral intake (synthetic pulm referral note + public CC0 CXR)
 uv run python agent.py \
   --checklist referral_pulm_cxr_intake_v1 \
+  --thinking-budget 512 \
   --image ../../benchmarks/cases/.cache/cxr_pa.png \
   --output ../../benchmarks/results/agy_checklist_multimodal_smoke.json
 ```

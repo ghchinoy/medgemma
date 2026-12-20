@@ -1,12 +1,14 @@
 {
-  "timestamp_utc": "2026-12-19T23:58:41.913560+00:00",
-  "runtime": "google-antigravity + LiteRTAgentConfig (zero-server offline)",
+  "timestamp_utc": "2026-12-20T03:53:38.327817+00:00",
+  "runtime": "google-antigravity + LiteRT-LM 0.21 (zero-server offline)",
+  "extract_runner": "litert-lm run (--thinking-budget 512)",
+  "thinking_budget": 512,
   "model": "medgemma-2-e4b-it",
   "backend": "gpu",
   "vision_backend": "gpu",
   "modality": "text_checklist",
-  "extract_latency_s": 236.187,
-  "total_latency_s": 236.188,
+  "extract_latency_s": 78.41,
+  "total_latency_s": 78.416,
   "parse_error": null,
   "passed": true,
   "span_gated_audit": {
@@ -36,14 +38,14 @@
         "span_check": {
           "grounded": true,
           "match_type": "exact",
-          "span": "Creatinine 0.9 mg/dL, eGFR 81 mL/min/1.73m2.",
+          "span": "eGFR 81 mL/min/1.73m2",
           "spans_checked": [
-            "Creatinine 0.9 mg/dL, eGFR 81 mL/min/1.73m2."
+            "eGFR 81 mL/min/1.73m2"
           ],
           "ungrounded_segments": []
         },
         "grounded_supporting_spans": [
-          "Creatinine 0.9 mg/dL, eGFR 81 mL/min/1.73m2."
+          "eGFR 81 mL/min/1.73m2"
         ],
         "grounded_contradicting_spans": [],
         "downgraded_by_span_gate": false,
@@ -57,9 +59,9 @@
         "label": "Exclusion: No Prior Severe Iodinated Contrast Reaction",
         "policy_quote": "Clause 1.2: Patients must have documented absence of a prior severe anaphylactoid reaction (bronchospasm, laryngeal edema, anaphylaxis, hypotension) to IV iodinated contrast.",
         "required": true,
-        "raw_status": "conflicting",
+        "raw_status": "present",
         "effective_status": "conflicting",
-        "extracted_value": null,
+        "extracted_value": true,
         "observed_days_ago": null,
         "max_age_days": null,
         "confidence": 1.0,
@@ -80,10 +82,10 @@
           "No known drug allergies and no prior iodinated contrast reactions."
         ],
         "downgraded_by_span_gate": false,
-        "promoted_to_conflict": false,
+        "promoted_to_conflict": true,
         "stale_rejected": false,
         "outcome": "CONFLICT",
-        "reason": "Conflicting documentation detected in chart; requires clinician review."
+        "reason": "Deterministic conflict detector promoted criterion to 'conflicting' (grounded supporting=1, contradicting=1)."
       },
       {
         "criterion_id": "clinical_indication_documented",
@@ -99,14 +101,14 @@
         "span_check": {
           "grounded": true,
           "match_type": "exact",
-          "span": "CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma.",
+          "span": "CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma",
           "spans_checked": [
-            "CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma."
+            "CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma"
           ],
           "ungrounded_segments": []
         },
         "grounded_supporting_spans": [
-          "Indication: CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma."
+          "CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma"
         ],
         "grounded_contradicting_spans": [],
         "downgraded_by_span_gate": false,
@@ -136,7 +138,7 @@
           "ungrounded_segments": []
         },
         "grounded_supporting_spans": [
-          "Medication Review: Patient is not taking metformin."
+          "Patient is not taking metformin."
         ],
         "grounded_contradicting_spans": [],
         "downgraded_by_span_gate": false,

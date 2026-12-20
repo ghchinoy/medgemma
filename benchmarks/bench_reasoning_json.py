@@ -45,9 +45,13 @@ from workflows.extract_verify import (  # noqa: E402
     EXTRACTOR_SYSTEM_PROMPT,
     ChecklistSpec,
     build_extraction_prompt,
+    build_extraction_response_format,
     evaluate_checklist,
     load_builtin_checklists,
     parse_extracted_facts,
+)
+from workflows.extract_verify import (  # noqa: E402
+    build_extraction_json_schema as build_extraction_json_schema,
 )
 
 DEFAULT_CASES_PATH = REPO_ROOT / "benchmarks" / "cases" / "abstention_stress_v1.json"
@@ -61,64 +65,6 @@ HAI_DEF_NOTICE = (
     "HAI-DEF non-diagnostic serving-optimization benchmark over 100% synthetic clinical "
     "charts (zero real PHI). Independent clinician verification is mandatory."
 )
-
-
-def build_extraction_json_schema(checklist: ChecklistSpec) -> dict[str, Any]:
-    """Build an OpenAI-compatible JSON Schema for llama-server GBNF constrained decoding."""
-    criterion_ids = [c.criterion_id for c in checklist.criteria]
-    return {
-        "type": "object",
-        "additionalProperties": False,
-        "required": ["facts"],
-        "properties": {
-            "facts": {
-                "type": "array",
-                "items": {
-                    "type": "object",
-                    "additionalProperties": False,
-                    "required": [
-                        "criterion_id",
-                        "status",
-                        "value",
-                        "observed_days_ago",
-                        "evidence_spans",
-                        "supporting_spans",
-                        "contradicting_spans",
-                        "confidence",
-                        "notes",
-                    ],
-                    "properties": {
-                        "criterion_id": {"type": "string", "enum": criterion_ids},
-                        "status": {
-                            "type": "string",
-                            "enum": [
-                                "present",
-                                "absent_explicit",
-                                "not_documented",
-                                "conflicting",
-                            ],
-                        },
-                        "value": {
-                            "anyOf": [
-                                {"type": "boolean"},
-                                {"type": "number"},
-                                {"type": "string"},
-                                {"type": "null"},
-                            ]
-                        },
-                        "observed_days_ago": {
-                            "anyOf": [{"type": "number"}, {"type": "null"}],
-                        },
-                        "evidence_spans": {"type": "array", "items": {"type": "string"}},
-                        "supporting_spans": {"type": "array", "items": {"type": "string"}},
-                        "contradicting_spans": {"type": "array", "items": {"type": "string"}},
-                        "confidence": {"type": "number"},
-                        "notes": {"type": "string"},
-                    },
-                },
-            }
-        },
-    }
 
 
 def build_llama_payload(
@@ -143,14 +89,7 @@ def build_llama_payload(
     if enable_thinking is not None:
         payload["chat_template_kwargs"] = {"enable_thinking": enable_thinking}
     if use_json_schema:
-        payload["response_format"] = {
-            "type": "json_schema",
-            "json_schema": {
-                "name": f"extract_{checklist.pack_id}",
-                "strict": True,
-                "schema": build_extraction_json_schema(checklist),
-            },
-        }
+        payload["response_format"] = build_extraction_response_format(checklist)
     return payload
 
 

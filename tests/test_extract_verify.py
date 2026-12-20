@@ -616,3 +616,48 @@ def test_offline_html_clinician_report_escaping_and_highlights() -> None:
     assert "Deterministic conflict promotion" in html_out
     assert '<mark class="hl-conflict"' in html_out
     assert "Clause 1.1:" in html_out
+
+
+def test_json_schema_and_no_thinking_wiring() -> None:
+    from workflows.client import ChatResult
+    from workflows.extract_verify import (
+        build_extraction_json_schema,
+        build_extraction_response_format,
+        run_split_extraction,
+    )
+
+    packs = load_builtin_checklists()
+    ct = packs["preop_iv_contrast_v1"]
+    schema = build_extraction_json_schema(ct)
+    assert schema["properties"]["facts"]["items"]["properties"]["criterion_id"]["enum"] == [
+        c.criterion_id for c in ct.criteria
+    ]
+    rf = build_extraction_response_format(ct)
+    assert rf["type"] == "json_schema"
+    assert rf["json_schema"]["strict"] is True
+
+    captured: dict[str, object] = {}
+
+    class _StubClient:
+        def chat(self, messages, **kwargs):  # type: ignore[no-untyped-def]
+            captured.update(kwargs)
+            return ChatResult(
+                model="stub",
+                base_url="http://127.0.0.1:8091/v1",
+                content='{"facts": []}',
+                reasoning_content=None,
+                tool_calls=[],
+                finish_reason="stop",
+                latency_s=0.1,
+            )
+
+    run_split_extraction(
+        _StubClient(),  # type: ignore[arg-type]
+        ct,
+        "Empty chart.",
+        use_json_schema=True,
+        enable_thinking=False,
+    )
+    assert captured["response_format"] == rf
+    assert captured["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
+

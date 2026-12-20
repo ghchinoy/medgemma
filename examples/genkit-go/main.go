@@ -21,6 +21,7 @@ import (
 	"github.com/firebase/genkit/go/plugins/compat_oai"
 	"github.com/openai/openai-go"
 	"github.com/openai/openai-go/option"
+	"github.com/openai/openai-go/shared"
 )
 
 const clinicalSystemGuardrail = "You are MedGemma 2, a clinical AI research and development " +
@@ -72,6 +73,16 @@ func main() {
 		"",
 		"Optional synthetic clinical chart text for -verify-pack (uses built-in synthetic conflict fixture if omitted).",
 	)
+	useJSONSchemaFlag := flag.Bool(
+		"json-schema",
+		os.Getenv("MEDGEMMA_JSON_SCHEMA") == "1",
+		"Send strict response_format json_schema on checklistVerifyFlow (recommended with -no-thinking on llama-server 26B).",
+	)
+	noThinkingFlag := flag.Bool(
+		"no-thinking",
+		os.Getenv("MEDGEMMA_NO_THINKING") == "1",
+		"Set chat_template_kwargs.enable_thinking=false on OpenAI requests (recommended with -json-schema on llama-server 26B).",
+	)
 	flag.Parse()
 
 	ctx := context.Background()
@@ -86,13 +97,18 @@ func main() {
 		},
 	}
 
+	reqOpts := []option.RequestOption{
+		option.WithHTTPClient(loopbackHTTP),
+	}
+	if *noThinkingFlag {
+		reqOpts = append(reqOpts, option.WithJSONSet("chat_template_kwargs.enable_thinking", false))
+	}
+
 	oaiPlugin := &compat_oai.OpenAICompatible{
 		Provider: "medgemma",
 		APIKey:   envOr("MEDGEMMA_API_KEY", "not-needed"),
 		BaseURL:  baseURL,
-		Opts: []option.RequestOption{
-			option.WithHTTPClient(loopbackHTTP),
-		},
+		Opts:     reqOpts,
 	}
 
 	g := genkit.Init(ctx, genkit.WithPlugins(oaiPlugin))
@@ -225,6 +241,17 @@ func main() {
 			cfg := &openai.ChatCompletionNewParams{
 				MaxCompletionTokens: openai.Int(maxTokens),
 				Temperature:         openai.Float(0.0),
+			}
+			if *useJSONSchemaFlag {
+				cfg.ResponseFormat = openai.ChatCompletionNewParamsResponseFormatUnion{
+					OfJSONSchema: &shared.ResponseFormatJSONSchemaParam{
+						JSONSchema: shared.ResponseFormatJSONSchemaJSONSchemaParam{
+							Name:   "extract_" + pack.PackID,
+							Strict: openai.Bool(true),
+							Schema: BuildExtractionJSONSchema(pack),
+						},
+					},
+				}
 			}
 
 			resp, err := genkit.Generate(

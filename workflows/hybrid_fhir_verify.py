@@ -270,6 +270,8 @@ def run_hybrid_workflow(
     clinical_note: str = DEFAULT_SYNTHETIC_NOTE,
     reference_date: date | None = None,
     max_tokens: int = 2048,
+    use_json_schema: bool = False,
+    enable_thinking: bool | None = None,
     html_report: Path | None = None,
 ) -> dict[str, Any]:
     """Run end-to-end Hybrid FHIR R4 + MedGemma 2 unstructured note verification."""
@@ -290,6 +292,8 @@ def run_hybrid_workflow(
             sub_checklist,
             clinical_note,
             max_tokens=max_tokens,
+            use_json_schema=use_json_schema,
+            enable_thinking=enable_thinking,
         )
         parse_error = split_out["parse_error"]
         llm_latency_s = float(split_out["latency_s"])
@@ -338,6 +342,16 @@ def main() -> int:
     parser.add_argument("--base-url", default=DEFAULT_BASE_URL)
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--max-tokens", type=int, default=2048)
+    parser.add_argument(
+        "--json-schema",
+        action="store_true",
+        help="Send strict OpenAI response_format json_schema (llama-server GBNF).",
+    )
+    parser.add_argument(
+        "--no-thinking",
+        action="store_true",
+        help="Pass chat_template_kwargs.enable_thinking=false (recommended with --json-schema).",
+    )
     parser.add_argument("--html-report", type=Path, default=None)
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()
@@ -357,6 +371,8 @@ def main() -> int:
         clinical_note=note_text,
         reference_date=date.fromisoformat(args.reference_date),
         max_tokens=args.max_tokens,
+        use_json_schema=args.json_schema,
+        enable_thinking=False if args.no_thinking else None,
         html_report=args.html_report,
     )
     rendered = json.dumps(out, indent=2)

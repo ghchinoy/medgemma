@@ -408,6 +408,8 @@ def run_live_suite(
     cases_path: Path,
     output_dir: Path,
     max_tokens: int = 2048,
+    use_json_schema: bool = False,
+    enable_thinking: bool | None = None,
     case_filter: set[str] | None = None,
 ) -> Path:
     ensure_loopback_no_proxy()
@@ -437,8 +439,21 @@ def run_live_suite(
         chart_text = case["chart_text"]
         console.print(f"[{idx}/{len(cases)}] {cid} ({pack.domain} / {case['variant']}) ...")
 
-        direct = run_direct_decision(client, pack, chart_text, max_tokens=max_tokens)
-        split = run_split_extraction(client, pack, chart_text, max_tokens=max_tokens)
+        direct = run_direct_decision(
+            client,
+            pack,
+            chart_text,
+            max_tokens=max_tokens,
+            enable_thinking=enable_thinking,
+        )
+        split = run_split_extraction(
+            client,
+            pack,
+            chart_text,
+            max_tokens=max_tokens,
+            use_json_schema=use_json_schema,
+            enable_thinking=enable_thinking,
+        )
 
         direct_latencies.append(direct["latency_s"])
         split_latencies.append(split["latency_s"])
@@ -479,6 +494,8 @@ def run_live_suite(
         "model": model,
         "base_url": base_url,
         "max_tokens": max_tokens,
+        "use_json_schema": use_json_schema,
+        "enable_thinking": enable_thinking,
         "mean_latency_s": {
             "direct_e2e": round(sum(direct_latencies) / len(direct_latencies), 2),
             "split": round(sum(split_latencies) / len(split_latencies), 2),
@@ -568,6 +585,16 @@ def main() -> int:
     parser.add_argument("--cases", default=str(DEFAULT_CASES_PATH))
     parser.add_argument("--output-dir", default=str(DEFAULT_OUTPUT_DIR))
     parser.add_argument("--max-tokens", type=int, default=2048)
+    parser.add_argument(
+        "--json-schema",
+        action="store_true",
+        help="Send strict OpenAI response_format json_schema on split extraction.",
+    )
+    parser.add_argument(
+        "--no-thinking",
+        action="store_true",
+        help="Pass chat_template_kwargs.enable_thinking=false.",
+    )
     parser.add_argument("--only-cases", help="Optional comma-separated case_ids to run.")
     parser.add_argument(
         "--compare",
@@ -609,6 +636,8 @@ def main() -> int:
         cases_path=Path(args.cases),
         output_dir=output_dir,
         max_tokens=args.max_tokens,
+        use_json_schema=args.json_schema,
+        enable_thinking=False if args.no_thinking else None,
         case_filter=case_filter,
     )
     return 0

@@ -80,6 +80,8 @@ class MedGemmaClient:
         *,
         tools: list[dict[str, Any]] | None = None,
         tool_choice: str | dict[str, Any] | None = None,
+        response_format: dict[str, Any] | None = None,
+        extra_body: dict[str, Any] | None = None,
         temperature: float = 0.0,
         max_tokens: int = 512,
         model: str | None = None,
@@ -96,6 +98,10 @@ class MedGemmaClient:
             kwargs["tools"] = tools
         if tool_choice is not None:
             kwargs["tool_choice"] = tool_choice
+        if response_format is not None:
+            kwargs["response_format"] = response_format
+        if extra_body is not None:
+            kwargs["extra_body"] = extra_body
 
         t0 = time.perf_counter()
         response = self._client.chat.completions.create(**kwargs)

@@ -95,6 +95,7 @@ def build_config(
     vision_backend: str | None = None,
     enable_mtp: bool = False,
     system_instructions: str = CLINICAL_SYSTEM_INSTRUCTIONS,
+    response_schema: dict[str, object] | None = None,
 ) -> LiteRTAgentConfig:
     """Build a LiteRTAgentConfig with expanded model_path and HAI-DEF clinical instructions."""
     expanded = os.path.expanduser(model_path)
@@ -106,6 +107,8 @@ def build_config(
     }
     if vision_backend:
         kwargs["vision_backend"] = vision_backend
+    if response_schema is not None:
+        kwargs["response_schema"] = response_schema
     return LiteRTAgentConfig(**kwargs)
 
 
@@ -143,6 +146,7 @@ async def run_checklist_verification(
     backend: str = "gpu",
     vision_backend: str | None = None,
     enable_mtp: bool = False,
+    thinking_budget: int = 512,
     json_out: Path | None = None,
     html_report: Path | None = None,
 ) -> dict[str, object]:
@@ -156,6 +160,7 @@ async def run_checklist_verification(
 
     from workflows.extract_verify import (
         EXTRACTOR_SYSTEM_PROMPT,
+        build_extraction_json_schema,
         build_extraction_prompt,
         evaluate_checklist,
         load_builtin_checklists,
@@ -194,22 +199,56 @@ async def run_checklist_verification(
     extraction_prompt = build_extraction_prompt(spec, chart_text)
     t0 = time.perf_counter()
 
-    # Step 1: Strictly grounded text extraction (in-process LiteRT-LM GPU)
-    extract_cfg = build_config(
-        model_path=model_path,
-        backend=backend,
-        vision_backend=vision_backend,
-        enable_mtp=enable_mtp,
-        system_instructions=EXTRACTOR_SYSTEM_PROMPT,
-    )
-    extract_chunks: list[str] = []
-    async with Agent(config=extract_cfg) as agent:
-        resp = await agent.chat(extraction_prompt)
-        async for token in resp:
-            extract_chunks.append(str(token))
+    # Step 1: Strictly grounded text extraction.
+    # Per medgemma-1em, bounding LiteRT-LM 0.21 reasoning via `--thinking-budget 512`
+    # keeps 6/6 Stress v1 accuracy (2/2 conflicts, 0% False-READY) while cutting latency
+    # ~6.7x (35s vs 236s unbounded). Use the venv's litert-lm CLI when thinking_budget >= 0,
+    # or LiteRTAgentConfig with response_schema when thinking_budget < 0.
+    litert_bin = Path(sys.executable).with_name("litert-lm")
+    litert_cmd = str(litert_bin) if litert_bin.exists() else shutil.which("litert-lm")
+    model_id = Path(expanded).parent.name
+    extract_runner = "LiteRTAgentConfig (response_schema)"
+
+    if thinking_budget >= 0 and litert_cmd:
+        extract_runner = f"litert-lm run (--thinking-budget {thinking_budget})"
+        combined = f"{EXTRACTOR_SYSTEM_PROMPT}\n\n{extraction_prompt}"
+        proc = subprocess.run(
+            [
+                litert_cmd,
+                "run",
+                model_id,
+                "--backend",
+                backend,
+                "--temperature",
+                "0.0",
+                "--thinking-budget",
+                str(thinking_budget),
+                "--prompt",
+                combined,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=180,
+            check=False,
+        )
+        raw_extraction = (proc.stdout or "").strip() if proc.returncode == 0 else ""
+    else:
+        extract_cfg = build_config(
+            model_path=model_path,
+            backend=backend,
+            vision_backend=vision_backend,
+            enable_mtp=enable_mtp,
+            system_instructions=EXTRACTOR_SYSTEM_PROMPT,
+            response_schema=build_extraction_json_schema(spec),
+        )
+        extract_chunks: list[str] = []
+        async with Agent(config=extract_cfg) as agent:
+            resp = await agent.chat(extraction_prompt)
+            async for token in resp:
+                extract_chunks.append(str(token))
+        raw_extraction = "".join(extract_chunks).strip()
 
     extract_latency_s = round(time.perf_counter() - t0, 3)
-    raw_extraction = "".join(extract_chunks).strip()
     facts, parse_error = parse_extracted_facts(raw_extraction, spec)
     audit = evaluate_checklist(
         spec,
@@ -272,8 +311,10 @@ async def run_checklist_verification(
 
     receipt: dict[str, object] = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "runtime": "google-antigravity + LiteRTAgentConfig (zero-server offline)",
-        "model": Path(expanded).parent.name,
+        "runtime": "google-antigravity + LiteRT-LM 0.21 (zero-server offline)",
+        "extract_runner": extract_runner,
+        "thinking_budget": thinking_budget,
+        "model": model_id,
         "backend": backend,
         "vision_backend": vision_backend or backend,
         "modality": "multimodal_checklist" if image_path else "text_checklist",
@@ -426,6 +467,16 @@ def main() -> int:
         help="Optional synthetic plain-text clinical chart file for --checklist mode.",
     )
     parser.add_argument(
+        "--thinking-budget",
+        type=int,
+        default=512,
+        help=(
+            "LiteRT-LM 0.21 thinking token budget for --checklist mode "
+            "(default: 512 per medgemma-1em -> ~35s, 6/6 Stress v1; use -1 for "
+            "unbounded LiteRTAgentConfig + response_schema)."
+        ),
+    )
+    parser.add_argument(
         "--html-report",
         type=Path,
         default=None,
@@ -449,6 +500,7 @@ def main() -> int:
                 backend=args.backend,
                 vision_backend=args.vision_backend,
                 enable_mtp=args.mtp,
+                thinking_budget=args.thinking_budget,
                 json_out=args.output,
                 html_report=args.html_report,
             )

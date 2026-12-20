@@ -618,6 +618,62 @@ func BuildExtractionPrompt(checklist ChecklistSpec, chartText string) string {
 	return b.String()
 }
 
+// BuildExtractionJSONSchema returns a strict OpenAI-compatible JSON Schema for GBNF decoding.
+func BuildExtractionJSONSchema(checklist ChecklistSpec) map[string]any {
+	criterionIDs := make([]string, 0, len(checklist.Criteria))
+	for _, c := range checklist.Criteria {
+		criterionIDs = append(criterionIDs, c.CriterionID)
+	}
+	return map[string]any{
+		"type":                 "object",
+		"additionalProperties": false,
+		"required":             []string{"facts"},
+		"properties": map[string]any{
+			"facts": map[string]any{
+				"type": "array",
+				"items": map[string]any{
+					"type":                 "object",
+					"additionalProperties": false,
+					"required": []string{
+						"criterion_id",
+						"status",
+						"value",
+						"observed_days_ago",
+						"evidence_spans",
+						"supporting_spans",
+						"contradicting_spans",
+						"confidence",
+						"notes",
+					},
+					"properties": map[string]any{
+						"criterion_id": map[string]any{"type": "string", "enum": criterionIDs},
+						"status": map[string]any{
+							"type": "string",
+							"enum": []string{"present", "absent_explicit", "not_documented", "conflicting"},
+						},
+						"value": map[string]any{
+							"anyOf": []map[string]any{
+								{"type": "boolean"},
+								{"type": "number"},
+								{"type": "string"},
+								{"type": "null"},
+							},
+						},
+						"observed_days_ago": map[string]any{
+							"anyOf": []map[string]any{{"type": "number"}, {"type": "null"}},
+						},
+						"evidence_spans":      map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"supporting_spans":    map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"contradicting_spans": map[string]any{"type": "array", "items": map[string]any{"type": "string"}},
+						"confidence":          map[string]any{"type": "number"},
+						"notes":               map[string]any{"type": "string"},
+					},
+				},
+			},
+		},
+	}
+}
+
 func extractJSONObject(raw string) (string, error) {
 	trimmed := strings.TrimSpace(raw)
 	if trimmed == "" {

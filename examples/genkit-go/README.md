@@ -72,9 +72,10 @@ make genkit-demo PROMPT="Search our local clinical guidelines for pediatric asth
 Loads `../../workflows/fixtures/checklists/preop_iv_contrast.json` and runs grounded extraction + Go deterministic span gating, dual-span conflict promotion, and 30-day recency verification (defaults to a synthetic copy-forward allergy conflict chart -> `CLINICIAN_REVIEW`):
 ```bash
 cd examples/genkit-go
-go run . -verify-pack preop_iv_contrast_v1
+# On llama-server 26B Q4_K_M, pair -json-schema + -no-thinking (22.7s mean, 3.1x fewer tokens):
+go run . -verify-pack preop_iv_contrast_v1 -json-schema -no-thinking
 ```
-*(Or inspect `checklistVerifyFlow` visually in Genkit Developer UI via `make genkit-ui`!)*
+*(Or set `MEDGEMMA_JSON_SCHEMA=1 MEDGEMMA_NO_THINKING=1` and inspect `checklistVerifyFlow` visually in Genkit Developer UI via `make genkit-ui`!)*
 
 ---
 

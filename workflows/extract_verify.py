@@ -769,6 +769,76 @@ def parse_extracted_facts(
     return parsed, None
 
 
+def build_extraction_json_schema(checklist: ChecklistSpec) -> dict[str, Any]:
+    """Build a strict JSON Schema for OpenAI-compatible GBNF / structured decoding."""
+    criterion_ids = [c.criterion_id for c in checklist.criteria]
+    return {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["facts"],
+        "properties": {
+            "facts": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": [
+                        "criterion_id",
+                        "status",
+                        "value",
+                        "observed_days_ago",
+                        "evidence_spans",
+                        "supporting_spans",
+                        "contradicting_spans",
+                        "confidence",
+                        "notes",
+                    ],
+                    "properties": {
+                        "criterion_id": {"type": "string", "enum": criterion_ids},
+                        "status": {
+                            "type": "string",
+                            "enum": [
+                                "present",
+                                "absent_explicit",
+                                "not_documented",
+                                "conflicting",
+                            ],
+                        },
+                        "value": {
+                            "anyOf": [
+                                {"type": "boolean"},
+                                {"type": "number"},
+                                {"type": "string"},
+                                {"type": "null"},
+                            ]
+                        },
+                        "observed_days_ago": {
+                            "anyOf": [{"type": "number"}, {"type": "null"}],
+                        },
+                        "evidence_spans": {"type": "array", "items": {"type": "string"}},
+                        "supporting_spans": {"type": "array", "items": {"type": "string"}},
+                        "contradicting_spans": {"type": "array", "items": {"type": "string"}},
+                        "confidence": {"type": "number"},
+                        "notes": {"type": "string"},
+                    },
+                },
+            }
+        },
+    }
+
+
+def build_extraction_response_format(checklist: ChecklistSpec) -> dict[str, Any]:
+    """Return an OpenAI-compatible `response_format` json_schema block for a checklist."""
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": f"extract_{checklist.pack_id}",
+            "strict": True,
+            "schema": build_extraction_json_schema(checklist),
+        },
+    }
+
+
 def run_split_extraction(
     client: MedGemmaClient,
     checklist: ChecklistSpec,
@@ -776,9 +846,16 @@ def run_split_extraction(
     *,
     max_tokens: int = 2048,
     temperature: float = 0.0,
+    use_json_schema: bool = False,
+    enable_thinking: bool | None = None,
 ) -> dict[str, Any]:
     """Run MedGemma 2 grounded extraction and compute both raw and span-gated verdicts."""
     prompt = build_extraction_prompt(checklist, chart_text)
+    chat_kwargs: dict[str, Any] = {}
+    if use_json_schema:
+        chat_kwargs["response_format"] = build_extraction_response_format(checklist)
+    if enable_thinking is not None:
+        chat_kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": enable_thinking}}
     res = client.chat(
         messages=[
             {"role": "system", "content": EXTRACTOR_SYSTEM_PROMPT},
@@ -786,6 +863,7 @@ def run_split_extraction(
         ],
         temperature=temperature,
         max_tokens=max_tokens,
+        **chat_kwargs,
     )
     facts, parse_error = parse_extracted_facts(res.content, checklist)
     raw_result = evaluate_checklist(checklist, chart_text, facts, enforce_span_gate=False)
@@ -814,9 +892,13 @@ def run_direct_decision(
     *,
     max_tokens: int = 2048,
     temperature: float = 0.0,
+    enable_thinking: bool | None = None,
 ) -> dict[str, Any]:
     """Run direct end-to-end decision baseline against MedGemma 2."""
     prompt = build_direct_decision_prompt(checklist, chart_text)
+    chat_kwargs: dict[str, Any] = {}
+    if enable_thinking is not None:
+        chat_kwargs["extra_body"] = {"chat_template_kwargs": {"enable_thinking": enable_thinking}}
     res = client.chat(
         messages=[
             {"role": "system", "content": DIRECT_DECIDER_SYSTEM_PROMPT},
@@ -824,6 +906,7 @@ def run_direct_decision(
         ],
         temperature=temperature,
         max_tokens=max_tokens,
+        **chat_kwargs,
     )
     valid_decisions = {
         "READY",
@@ -877,6 +960,16 @@ def main() -> int:
     parser.add_argument("--model", default=DEFAULT_MODEL)
     parser.add_argument("--max-tokens", type=int, default=2048)
     parser.add_argument(
+        "--json-schema",
+        action="store_true",
+        help="Send strict OpenAI response_format json_schema (llama-server GBNF).",
+    )
+    parser.add_argument(
+        "--no-thinking",
+        action="store_true",
+        help="Pass chat_template_kwargs.enable_thinking=false (recommended with --json-schema).",
+    )
+    parser.add_argument(
         "--html-report",
         help="Optional path to write a standalone offline HTML clinician audit report.",
     )
@@ -898,7 +991,14 @@ def main() -> int:
     from workflows.client import MedGemmaClient
 
     client = MedGemmaClient(base_url=args.base_url, model=args.model)
-    out = run_split_extraction(client, checklist, chart_text, max_tokens=args.max_tokens)
+    out = run_split_extraction(
+        client,
+        checklist,
+        chart_text,
+        max_tokens=args.max_tokens,
+        use_json_schema=args.json_schema,
+        enable_thinking=False if args.no_thinking else None,
+    )
     print(json.dumps(out["split_span_gated"], indent=2))
     if args.html_report:
         from workflows.report_html import render_html_report

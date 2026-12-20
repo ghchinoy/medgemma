@@ -104,3 +104,20 @@ func TestParseExtractedFactsFencedJSON(t *testing.T) {
 		t.Fatalf("unexpected ParseExtractedFacts result: facts=%+v err=%v", facts, err)
 	}
 }
+
+func TestBuildExtractionJSONSchema(t *testing.T) {
+	packs, err := LoadBuiltinChecklists()
+	if err != nil {
+		t.Fatalf("LoadBuiltinChecklists error: %v", err)
+	}
+	schema := BuildExtractionJSONSchema(packs["preop_iv_contrast_v1"])
+	props := schema["properties"].(map[string]any)
+	facts := props["facts"].(map[string]any)
+	items := facts["items"].(map[string]any)
+	itemProps := items["properties"].(map[string]any)
+	cid := itemProps["criterion_id"].(map[string]any)
+	enums := cid["enum"].([]string)
+	if len(enums) != 4 {
+		t.Fatalf("expected 4 criterion_id enums, got %d", len(enums))
+	}
+}

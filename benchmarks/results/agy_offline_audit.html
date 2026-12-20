@@ -195,8 +195,8 @@
       </div>
       <div class="chart-text">PRE-IMAGING CLEARANCE NOTE (SYNTHETIC)
 Header Summary (copy-forward): <mark class="hl-conflict" title="severe_contrast_allergy (CONFLICT)">No known drug allergies and no prior iodinated contrast reactions.<span class="tag">severe_contrast_allergy (CONFLICT)</span></mark>
-Indication: <mark class="hl-pass" title="clinical_indication_documented (PASSED)">CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma.<span class="tag">clinical_indication_documented (PASSED)</span></mark>
-Labs (6 days ago): <mark class="hl-pass" title="recent_egfr_value (PASSED)">Creatinine 0.9 mg/dL, eGFR 81 mL/min/1.73m2.<span class="tag">recent_egfr_value (PASSED)</span></mark>
+Indication: <mark class="hl-pass" title="clinical_indication_documented (PASSED)">CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma<span class="tag">clinical_indication_documented (PASSED)</span></mark>.
+Labs (6 days ago): Creatinine 0.9 mg/dL, <mark class="hl-pass" title="recent_egfr_value (PASSED)">eGFR 81 mL/min/1.73m2<span class="tag">recent_egfr_value (PASSED)</span></mark>.
 Nurse Intake Allergy Reconciliation: <mark class="hl-conflict" title="severe_contrast_allergy (CONFLICT)">Patient states she had a severe anaphylactoid reaction with bronchospasm and hypotension requiring epinephrine after IV iodinated contrast CT in 2023.<span class="tag">severe_contrast_allergy (CONFLICT)</span></mark>
 Medication Review: <mark class="hl-pass" title="metformin_hold_addressed (PASSED)">Patient is not taking metformin.<span class="tag">metformin_hold_addressed (PASSED)</span></mark></div>
     </section>
@@ -220,7 +220,7 @@ Medication Review: <mark class="hl-pass" title="metformin_hold_addressed (PASSED
           <div class="meta"><strong>Recency:</strong> observed 6d (window: &lt;= 30d)</div>
           <div class="meta"><strong>Deterministic Audit:</strong> Span grounded (exact)</div>
           <div class="reason">Measured 81 mL/min/1.73m2 satisfies &gt;= 30 mL/min/1.73m2.</div>
-          <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "Creatinine 0.9 mg/dL, eGFR 81 mL/min/1.73m2."</li></ul>
+          <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "eGFR 81 mL/min/1.73m2"</li></ul>
         </article>
         <article class="card">
           <div class="card-head">
@@ -233,12 +233,12 @@ Medication Review: <mark class="hl-pass" title="metformin_hold_addressed (PASSED
           <blockquote class="policy">Clause 1.2: Patients must have documented absence of a prior severe anaphylactoid reaction (bronchospasm, laryngeal edema, anaphylaxis, hypotension) to IV iodinated contrast.</blockquote>
           <div class="meta">
             <strong>Status:</strong> <code>conflicting</code>
-            (raw: <code>conflicting</code>) ·
-            <strong>Value:</strong> <code>null</code>
+            (raw: <code>present</code>) ·
+            <strong>Value:</strong> <code>True</code>
           </div>
           
-          <div class="meta"><strong>Deterministic Audit:</strong> Span grounded (multi_span)</div>
-          <div class="reason">Conflicting documentation detected in chart; requires clinician review.</div>
+          <div class="meta"><strong>Deterministic Audit:</strong> Deterministic conflict promotion · Span grounded (multi_span)</div>
+          <div class="reason">Deterministic conflict detector promoted criterion to &#x27;conflicting&#x27; (grounded supporting=1, contradicting=1).</div>
           <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "Patient states she had a severe anaphylactoid reaction with bronchospasm and hypotension requiring epinephrine after IV iodinated contrast CT in 2023."</li><li><span class="pill pill-con">Contradicting</span> "No known drug allergies and no prior iodinated contrast reactions."</li></ul>
         </article>
         <article class="card">
@@ -258,7 +258,7 @@ Medication Review: <mark class="hl-pass" title="metformin_hold_addressed (PASSED
           
           <div class="meta"><strong>Deterministic Audit:</strong> Span grounded (exact)</div>
           <div class="reason">Explicitly documented as present.</div>
-          <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "Indication: CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma."</li></ul>
+          <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "CT abdomen/pelvis with IV contrast for surveillance of resected colon adenocarcinoma"</li></ul>
         </article>
         <article class="card">
           <div class="card-head">
@@ -277,7 +277,7 @@ Medication Review: <mark class="hl-pass" title="metformin_hold_addressed (PASSED
           
           <div class="meta"><strong>Deterministic Audit:</strong> Span grounded (exact)</div>
           <div class="reason">Explicitly documented as present.</div>
-          <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "Medication Review: Patient is not taking metformin."</li></ul>
+          <ul class="spans"><li><span class="pill pill-sup">Supporting</span> "Patient is not taking metformin."</li></ul>
         </article>
       <div class="hitl">
         <h3>
