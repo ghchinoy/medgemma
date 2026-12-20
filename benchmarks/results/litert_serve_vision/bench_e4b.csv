@@ -1,0 +1,7 @@
+runtime,format,case_id,modality,status,latency_s,prefill_tok_s,decode_tok_s,peak_mem_gb,peak_footprint_gb,mp_before,mp_after,output_chars
+litert-lm,4/8-bit .litertlm (serve),text_ckd_metformin,text,PASS,10.514,,18.26,3.44,0.76,73,73,812
+litert-lm,4/8-bit .litertlm (serve),text_chest_pain_triage,text,PASS,31.66,,19.33,3.42,0.76,73,73,678
+litert-lm-serve,4/8-bit .litertlm (OpenAI image_url),img_radiology_cxr,radiology,PASS,30.371,,4.51,11.3,11.3,73,41,664
+litert-lm-serve,4/8-bit .litertlm (OpenAI image_url),img_dermatology_nevus,dermatology,PASS,23.461,,4.09,11.31,11.31,41,32,490
+litert-lm-serve,4/8-bit .litertlm (OpenAI image_url),img_pathology_histology,pathology,PASS,25.133,,5.85,12.71,11.32,32,61,735
+litert-lm-serve,4/8-bit .litertlm (OpenAI image_url),img_ophthalmology_fundus,ophthalmology,PASS,23.3,,5.32,11.92,11.33,61,59,616
