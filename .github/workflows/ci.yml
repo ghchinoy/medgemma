@@ -1,0 +1,146 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+  python-quality:
+    name: Python Lint, Format & Unit Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync Python environment
+        run: uv sync --frozen
+
+      - name: Ruff lint
+        run: uv run ruff check benchmarks/ scripts/ workflows/ tests/ examples/agy-sdk-local/agent.py
+
+      - name: Ruff format check
+        run: uv run ruff format --check benchmarks/ scripts/ workflows/ tests/ examples/agy-sdk-local/agent.py
+
+      - name: Run offline unit tests
+        run: uv run pytest -v
+
+  go-quality:
+    name: Genkit Go Format, Vet & Race Tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: examples/genkit-go
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: examples/genkit-go/go.mod
+          cache-dependency-path: examples/genkit-go/go.sum
+
+      - name: Check gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted Go files:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Run go vet
+        run: go vet ./...
+
+      - name: Run Go race tests
+        run: go test -race -v ./...
+
+  hygiene-and-links:
+    name: JSON, Secrets, Local-Path & Markdown Link Hygiene
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Audit JSON validity, hygiene, and relative Markdown links
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import re
+          import sys
+
+          root = pathlib.Path(".")
+
+          # 1. All committed JSON receipts and fixtures must parse cleanly
+          json_targets = list((root / "benchmarks").rglob("*.json")) + list((root / "workflows").rglob("*.json"))
+          for jf in sorted(json_targets):
+              json.loads(jf.read_text(encoding="utf-8"))
+          print(f"JSON OK: {len(json_targets)} files parsed cleanly")
+
+          # 2. Zero personal home paths (/Users/<name>) or Hugging Face tokens (hf_...)
+          scan_exts = {".py", ".go", ".md", ".typ", ".json", ".csv", ".yml", ".yaml", ".toml"}
+          skip_dirs = {".git", ".venv", ".beads", ".pytest_cache", ".ruff_cache", "__pycache__"}
+          hygiene_hits = []
+          for p in root.rglob("*"):
+              if not p.is_file() or p.suffix not in scan_exts:
+                  continue
+              if any(part in skip_dirs for part in p.parts):
+                  continue
+              if p.name == "uv.lock":
+                  continue
+              txt = p.read_text(encoding="utf-8", errors="ignore")
+              for m in re.finditer(r"(/Users/(?!\.\.\.)[A-Za-z0-9._-]+|hf_[A-Za-z0-9]{10,})", txt):
+                  hygiene_hits.append((str(p), m.group(0)))
+          if hygiene_hits:
+              print("HYGIENE FAIL:", hygiene_hits)
+              sys.exit(1)
+          print("HYGIENE OK: zero personal /Users/<name> paths or hf_ tokens")
+
+          # 3. All relative Markdown links must resolve to existing files
+          md_targets = (
+              [root / "README.md"]
+              + list((root / "docs").rglob("*.md"))
+              + list((root / "skills").rglob("*.md"))
+              + list((root / "workflows").rglob("*.md"))
+              + list((root / "examples").rglob("*.md"))
+          )
+          broken_links = []
+          for md in sorted(set(md_targets)):
+              if not md.exists():
+                  continue
+              txt = md.read_text(encoding="utf-8")
+              # Strip fenced code blocks so example snippets are not checked as links
+              txt = re.sub(r"```.*?```", "", txt, flags=re.DOTALL)
+              for target in re.findall(r"\]\(([^)]+)\)", txt):
+                  if target.startswith(("http://", "https://", "mailto:", "#", "antigravity://")):
+                      continue
+                  clean = target.split("#", 1)[0].strip()
+                  if not clean:
+                      continue
+                  resolved = (md.parent / clean).resolve()
+                  if not resolved.exists():
+                      broken_links.append((str(md), target))
+          if broken_links:
+              print("BROKEN LINKS:", broken_links)
+              sys.exit(1)
+          print(f"LINKS OK: verified relative links across {len(md_targets)} Markdown files")
+          PY

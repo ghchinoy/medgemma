@@ -139,6 +139,7 @@ Measured live on **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero compe
 | **Genkit Go Clinical Agent** | Local Go agent (`compat_oai`, 5 typed tools, Dev UI, `make genkit-demo`) | [`examples/genkit-go/README.md`](examples/genkit-go/README.md) · [`main.go`](examples/genkit-go/main.go) |
 | **Antigravity SDK Local Agent** | Zero-server offline multimodal E4B agent (`LiteRTAgentConfig` + `from_file()`) | [`examples/agy-sdk-local/README.md`](examples/agy-sdk-local/README.md) · [`litert_v021_agy_report.md`](docs/litert_v021_agy_report.md) |
 | **Onboarding Guide & PDF** | HAI-DEF governance, M5 telemetry, and Local vs. Vertex AI tradeoffs | [`docs/onboarding.md`](docs/onboarding.md) · [`docs/onboarding.pdf`](docs/onboarding.pdf) |
+| **Governance Checklist & CI** | Local-to-Institutional IRB/CMIO stage-gate checklist + offline Python/Go/hygiene CI | [`docs/governance_checklist.md`](docs/governance_checklist.md) · [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | **Portable Agent Skills** | Local setup, community benchmarks, clinical Trust-Calibration Interview & abstention calibration | [`medgemma-setup`](skills/medgemma-setup/SKILL.md) · [`medgemma-benchmark`](skills/medgemma-benchmark/SKILL.md) · [`medgemma-clinical-builder`](skills/medgemma-clinical-builder/SKILL.md) · [`medgemma-eval-calibrator`](skills/medgemma-eval-calibrator/SKILL.md) |
 | **Community Benchmark Guide** | Running clean-host M1–M5 benchmarks and submitting hardware telemetry | [`docs/COMMUNITY_BENCHMARKS.md`](docs/COMMUNITY_BENCHMARKS.md) |
 
