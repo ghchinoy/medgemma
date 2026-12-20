@@ -98,7 +98,7 @@ jobs:
 
           # 2. Zero personal home paths (/Users/<name>) or Hugging Face tokens (hf_...)
           scan_exts = {".py", ".go", ".md", ".typ", ".json", ".csv", ".yml", ".yaml", ".toml"}
-          skip_dirs = {".git", ".venv", ".beads", ".pytest_cache", ".ruff_cache", "__pycache__"}
+          skip_dirs = {".git", ".venv", ".beads", ".run", ".pytest_cache", ".ruff_cache", "__pycache__"}
           hygiene_hits = []
           for p in root.rglob("*"):
               if not p.is_file() or p.suffix not in scan_exts:

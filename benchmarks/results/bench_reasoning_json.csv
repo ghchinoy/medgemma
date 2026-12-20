@@ -1,0 +1,8 @@
+arm_id,runtime,config,cases_total,json_parse_rate_pct,routing_exact,routing_accuracy_pct,false_ready_rate_pct,conflict_caught,conflict_total,span_grounding_rate_pct,mean_latency_s,mean_completion_tokens
+llama_26b_json_schema_nothink,llama-server (26B Q4_K_M),response_format=json_schema + enable_thinking=false (max=2048),6,100.0,6,100.0,0.0,2,2,100.0,22.68,626.3
+llama_26b_json_schema,llama-server (26B Q4_K_M),response_format=json_schema (GBNF constrained),6,66.7,4,66.7,0.0,1,2,100.0,66.31,1936.2
+llama_26b_json_schema_3072,llama-server (26B Q4_K_M),"response_format=json_schema (CoT active, max=3072)",6,66.7,4,66.7,0.0,1,2,100.0,79.53,2294.8
+llama_26b_unconstrained,llama-server (26B Q4_K_M),"prompt JSON (unconstrained, CoT active)",6,50.0,3,50.0,0.0,0,2,100.0,135.41,1928.0
+litert_e4b_think_512,litert-lm 0.21 (E4B GPU),--thinking-budget 512 (512),6,100.0,6,100.0,0.0,2,2,100.0,35.01,
+litert_e4b_think_256,litert-lm 0.21 (E4B GPU),--thinking-budget 256 (256),6,100.0,5,83.3,0.0,2,2,100.0,26.92,
+litert_e4b_think_0,litert-lm 0.21 (E4B GPU),--thinking-budget 0 (0),6,100.0,5,83.3,0.0,1,2,100.0,20.26,
