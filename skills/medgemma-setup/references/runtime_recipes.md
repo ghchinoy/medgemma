@@ -19,8 +19,26 @@ p = hf_hub_download('litert-community/medgemma-2-e4b-it-litert-lm', 'medgemma-2-
 subprocess.run(['litert-lm', 'import', p, 'medgemma-2-e4b-it'], check=True)
 "
 
-# Serve OpenAI-compatible API (default port 9379)
+# Serve OpenAI-compatible API (default port 9379 — supports both text AND OpenAI `image_url` vision!)
 litert-lm serve --host 127.0.0.1 --port 9379
+
+# OpenAI `image_url` multimodal request against `litert-lm serve` (place `image_url` BEFORE `text`,
+# and set `max_tokens >= 3072` so `<|channel>thought` + structured JSON does not truncate)
+NO_PROXY=127.0.0.1,localhost uv run python -c "
+import base64, json, pathlib, urllib.request
+b64 = base64.b64encode(pathlib.Path('<image.png>').read_bytes()).decode('ascii')
+payload = {
+    'model': 'medgemma-2-e4b-it',
+    'messages': [{'role': 'user', 'content': [
+        {'type': 'image_url', 'image_url': {'url': f'data:image/png;base64,{b64}'}},
+        {'type': 'text', 'text': 'Describe key visible structures in structured JSON for clinician review.'},
+    ]}],
+    'temperature': 0.0,
+    'max_tokens': 3072,
+}
+req = urllib.request.Request('http://127.0.0.1:9379/v1/chat/completions', data=json.dumps(payload).encode(), headers={'Content-Type': 'application/json'})
+print(urllib.request.urlopen(req, timeout=180).read().decode())
+"
 
 # Single-image multimodal CLI inference
 litert-lm run medgemma-2-e4b-it --backend=gpu --vision-backend=gpu \

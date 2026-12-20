@@ -67,8 +67,8 @@ make stop         # stop only the repo-managed server PID
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
 | `STABLEHLO_COMPOSITE` unsupported on Metal GPU in `litert-lm` | Outdated `litert-lm` (`0.15.0`) | Run `uv tool upgrade litert-lm` (requires `>= 0.20.1`). |
-| Empty `message.content` or missing tool call on MedGemma 2 26B | `<|channel>thought` reasoning exhausted `max_tokens` | Set `max_tokens >= 1024` on all MedGemma 2 requests. |
+| Empty `message.content`, truncated structured JSON, or missing tool call on MedGemma 2 | `<|channel>thought` reasoning exhausted `max_tokens` (multimodal + JSON consumed `~2,032` tokens on a 4.1 MB PA CXR in Caduceus field tests, truncating at `1536`) | Set `max_tokens >= 1024` for short text, `>= 2048` for 26B MoE / multi-tool flows, and **`>= 3072` for multimodal + structured JSON** (both `litert-lm serve` and `llama-server`). |
 | `litert-lm serve` hangs on Turn 2 after tool execution | Conversation cache hit missing `name` on `role: "tool"` | Include `"name": tool_name` on `role: "tool"` messages and omit `tools` on the synthesis turn. |
 | `400 Direct IP access is not allowed` on `127.0.0.1` | Shell `HTTP_PROXY` intercepting loopback | Set `NO_PROXY=127.0.0.1,localhost` or strip proxy env vars for local clients. |
 | Hugging Face download >5 GB stalls or expires on macOS | Signed `hf-xet` URL timeout | Prefix downloads with `HF_HUB_DISABLE_XET=1`. |
-| Multimodal image ignored or degraded | Wrong Gemma 4 modality order | Place `image_url` content blocks **before** `text` in user messages. |
+| Multimodal image ignored or degraded | Wrong Gemma 4 modality order | Place `image_url` content blocks **before** `text` in user messages. (`litert-lm serve :9379` natively supports OpenAI `image_url` data URLs on `/v1/chat/completions` — no CLI workaround needed!) |

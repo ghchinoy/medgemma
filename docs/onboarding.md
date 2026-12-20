@@ -25,7 +25,7 @@ Every developer and clinician prototype using MedGemma 2 must enforce five opera
 2. **Deterministic Tooling for Arithmetic:** Never rely on free-text LLM arithmetic for clinical scores (`CHA2DS2-VASc`, `CURB-65`, `CKD-EPI 2021 eGFR`). Have MedGemma 2 extract typed arguments and execute audited deterministic Python code.
 3. **Programmatic Citation Grounding:** When querying institutional guidelines, require `[Source: <id>]` citations and verify programmatically that every cited ID exists in the retrieved passages (rejecting hallucinated citations — see [`workflows/guideline_rag.py`](../workflows/guideline_rag.py)).
 4. **Zero Real PHI in Dev/Eval:** Use only synthetic clinical vignettes, synthetic FHIR R4 bundles (`workflows/fixtures/synthetic_fhir_bundle.json`), and publicly licensed de-identified medical imaging samples (CC0 / CC BY-SA 4.0) during development and benchmarking.
-5. **Bias, Drift & Reasoning-Budget Checks:** Quantization (4-bit vs. 8-bit/`bfloat16`) can shift subtle clinical rankings or edge-case findings; always validate quantized builds against a reference set and set **`max_tokens >= 1024`** so `<|channel>thought` reasoning completes cleanly before emitting answers or tool calls.
+5. **Bias, Drift & Reasoning-Budget Checks:** Quantization (4-bit vs. 8-bit/`bfloat16`) can shift subtle clinical rankings or edge-case findings; always validate quantized builds against a reference set and set **`max_tokens >= 1024`** (`>= 2048` for 26B MoE/tools; **`>= 3072` for multimodal + structured JSON**, since `<|channel>thought` + CXR JSON consumed `~2,032` tokens in Caduceus field tests) so reasoning completes cleanly before emitting answers or tool calls.
 
 ---
 
