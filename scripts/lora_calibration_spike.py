@@ -51,9 +51,7 @@ def generate_lora_dataset(
 ) -> dict[str, int]:
     """Generate verbatim-verified train.jsonl (28) and valid.jsonl (8) for mlx_lm.lora."""
     raw = json.loads(dataset_path.read_text(encoding="utf-8"))
-    checklists = {
-        k: ChecklistSpec.model_validate(v) for k, v in raw["checklists"].items()
-    }
+    checklists = {k: ChecklistSpec.model_validate(v) for k, v in raw["checklists"].items()}
     examples = raw["examples"]
 
     train_rows: list[dict[str, Any]] = []
