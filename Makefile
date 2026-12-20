@@ -56,7 +56,7 @@ start-26b: ## Start local MedGemma 2 26B Q4_K_M via llama-server (:8091, --jinja
 	fi
 	@GGUF_PATH=$$(HF_HUB_DISABLE_XET=1 uv run python -c "from huggingface_hub import hf_hub_download; print(hf_hub_download('ggml-org/medgemma-2-26B-A4B-it-GGUF', '$(B26_MODEL)'))"); \
 	echo "Starting llama-server on 127.0.0.1:$(B26_PORT)..."; \
-	nohup llama-server -m "$$GGUF_PATH" --host 127.0.0.1 --port $(B26_PORT) -ngl 99 -c 8192 --jinja > $(LOG_FILE) 2>&1 < /dev/null & \
+	nohup llama-server -m "$$GGUF_PATH" --host 127.0.0.1 --port $(B26_PORT) -ngl 99 -np 1 -c 8192 --jinja > $(LOG_FILE) 2>&1 < /dev/null & \
 		echo $$! > $(PID_FILE)
 	@printf "MEDGEMMA_BASE_URL=http://127.0.0.1:$(B26_PORT)/v1\nMEDGEMMA_MODEL=$(B26_MODEL)\nMEDGEMMA_RUNTIME=llama-server\n" > $(META_FILE)
 	@for i in {1..90}; do \

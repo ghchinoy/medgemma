@@ -47,6 +47,10 @@ litert-lm run medgemma-2-e4b-it --backend=gpu --vision-backend=gpu \
 # Inspect model capabilities & verify supported backends before selecting --backend=npu
 litert-lm describe medgemma-2-e4b-it
 
+# Bounded reasoning for structured clinical JSON extraction (litert-lm >= 0.21; avoids -1 runaway)
+litert-lm run medgemma-2-e4b-it --backend=gpu --temperature=0.0 --thinking-budget 512 \
+  --prompt "Extract chart facts as strict JSON..."
+
 # Quick microbenchmark (GPU vs CPU vs NPU; clean host required)
 litert-lm benchmark medgemma-2-e4b-it --backend gpu -p 256 -d 128 --runs 2
 ```
@@ -58,18 +62,20 @@ litert-lm benchmark medgemma-2-e4b-it --backend gpu -p 256 -d 128 --runs 2
 ## 2. `llama-server` (GGUF — 26B `Q4_K_M` or E4B `Q8_0` + `mmproj`)
 
 ```bash
-# MedGemma 2 26B-A4B MoE (Q4_K_M, ~17.2 GB RSS, 31.5 tok/s, verified tool calling)
+# MedGemma 2 26B-A4B MoE (Q4_K_M, ~17.2 GB RSS; pass `-np 1` so b10330+ allocates 1 KV slot instead of 4)
 HF_HUB_DISABLE_XET=1 hf download ggml-org/medgemma-2-26B-A4B-it-GGUF medgemma-2-26B-A4B-it-Q4_K_M.gguf
 llama-server -m <path/medgemma-2-26B-A4B-it-Q4_K_M.gguf> \
-  --host 127.0.0.1 --port 8091 -ngl 99 -c 8192 --jinja
+  --host 127.0.0.1 --port 8091 -ngl 99 -np 1 -c 8192 --jinja
 
 # MedGemma 2 E4B Multimodal (Q8_0 + mmproj, ~6.7 GB RSS, 4/4 imaging modalities)
 HF_HUB_DISABLE_XET=1 hf download ggml-org/medgemma-2-E4B-it-GGUF \
   medgemma-2-E4B-it-Q8_0.gguf mmproj-medgemma-2-E4B-it-Q8_0.gguf
 llama-server -m <path/medgemma-2-E4B-it-Q8_0.gguf> \
   --mmproj <path/mmproj-medgemma-2-E4B-it-Q8_0.gguf> \
-  --host 127.0.0.1 --port 8092 -ngl 99 -c 8192 --jinja
+  --host 127.0.0.1 --port 8092 -ngl 99 -np 1 -c 8192 --jinja
 ```
+
+> **Fastest Structured JSON on 26B `llama-server` (`medgemma-1em`):** Pair `response_format={"type": "json_schema", "json_schema": {...}}` with `chat_template_kwargs={"enable_thinking": False}` (cuts output tokens **3.1×** from `1,928 → 626`, `22.7s` mean, `6/6` `100%` on `abstention_stress_v1`). Using `json_schema` *without* disabling thinking still lets `<|channel>thought` run before GBNF kicks in.
 
 ---
 
