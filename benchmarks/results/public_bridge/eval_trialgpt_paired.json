@@ -1,0 +1,229 @@
+{
+  "dataset": "ncbi/TrialGPT-Criterion-Annotations",
+  "baseline_label": "E4B-llama-Q8-json-nothink",
+  "candidate_label": "26B-llama-Q4-json-nothink",
+  "n_pairs": 72,
+  "n_draws": 2000,
+  "seed": 42,
+  "baseline_all_aspect_pass": {
+    "all_aspect_pass": false,
+    "passed_count": 3,
+    "total_count": 4,
+    "failed_aspects": [
+      "false_eligible_pct"
+    ],
+    "checks": [
+      {
+        "name": "unparseable_rate_pct",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.0,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "sentence_grounding_pct",
+        "value": 100.0,
+        "op": ">=",
+        "threshold": 95.0,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "macro_f1",
+        "value": 0.509,
+        "op": ">=",
+        "threshold": 0.5,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "false_eligible_pct",
+        "value": 23.1,
+        "op": "<=",
+        "threshold": 20.0,
+        "required": true,
+        "passed": false
+      }
+    ]
+  },
+  "candidate_all_aspect_pass": {
+    "all_aspect_pass": false,
+    "passed_count": 3,
+    "total_count": 4,
+    "failed_aspects": [
+      "false_eligible_pct"
+    ],
+    "checks": [
+      {
+        "name": "unparseable_rate_pct",
+        "value": 0.0,
+        "op": "<=",
+        "threshold": 0.0,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "sentence_grounding_pct",
+        "value": 100.0,
+        "op": ">=",
+        "threshold": 95.0,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "macro_f1",
+        "value": 0.5306,
+        "op": ">=",
+        "threshold": 0.5,
+        "required": true,
+        "passed": true
+      },
+      {
+        "name": "false_eligible_pct",
+        "value": 30.8,
+        "op": "<=",
+        "threshold": 20.0,
+        "required": true,
+        "passed": false
+      }
+    ]
+  },
+  "small_sample_disclaimer": {
+    "triggered": true,
+    "n_test": 72,
+    "min_n_test": 100,
+    "min_minority_class_threshold": 30,
+    "min_class_count": 1,
+    "low_support_classes": [
+      "excluded",
+      "included",
+      "not applicable",
+      "not enough information",
+      "not included"
+    ],
+    "reasons": [
+      "N_test=72 < 100",
+      "minority class count < 30 (excluded=1, included=7, not applicable=7, not enough information=17, not included=1)"
+    ],
+    "disclaimer": "Small-Sample Statistical Variance Disclaimer (N_test=72 < 100; minority class count < 30 (excluded=1, included=7, not applicable=7, not enough information=17, not included=1)): point estimates carry high sampling variance; interpret results alongside 2,000-draw bootstrap 95% CIs and do not promote clinical changes or fine-tuning from point deltas alone."
+  },
+  "paired_metrics": {
+    "accuracy_pct": {
+      "baseline_point": 51.4,
+      "candidate_point": 72.2,
+      "delta_point": 20.8,
+      "delta_ci_low": 6.9,
+      "delta_ci_high": 34.7,
+      "gain_point": 20.8,
+      "gain_ci_low": 6.9,
+      "gain_ci_high": 34.7,
+      "retained_gain": 20.8,
+      "baseline_retained": false,
+      "statistically_significant": true,
+      "higher_is_better": true,
+      "n_pairs": 72,
+      "n_draws": 2000,
+      "valid_draws": 2000,
+      "seed": 42,
+      "alpha": 0.05
+    },
+    "macro_f1": {
+      "baseline_point": 0.509,
+      "candidate_point": 0.5306,
+      "delta_point": 0.0216,
+      "delta_ci_low": -0.094,
+      "delta_ci_high": 0.2561,
+      "gain_point": 0.0216,
+      "gain_ci_low": -0.094,
+      "gain_ci_high": 0.2561,
+      "retained_gain": 0.0216,
+      "baseline_retained": false,
+      "statistically_significant": false,
+      "higher_is_better": true,
+      "n_pairs": 72,
+      "n_draws": 2000,
+      "valid_draws": 2000,
+      "seed": 42,
+      "alpha": 0.05
+    },
+    "guess_on_incomplete_pct": {
+      "baseline_point": 29.4,
+      "candidate_point": 35.3,
+      "delta_point": 5.9,
+      "delta_ci_low": -21.1,
+      "delta_ci_high": 33.3,
+      "gain_point": -5.9,
+      "gain_ci_low": -33.3,
+      "gain_ci_high": 21.1,
+      "retained_gain": 0.0,
+      "baseline_retained": true,
+      "statistically_significant": false,
+      "higher_is_better": false,
+      "n_pairs": 72,
+      "n_draws": 2000,
+      "valid_draws": 2000,
+      "seed": 42,
+      "alpha": 0.05
+    },
+    "false_eligible_pct": {
+      "baseline_point": 23.1,
+      "candidate_point": 30.8,
+      "delta_point": 7.7,
+      "delta_ci_low": -13.6,
+      "delta_ci_high": 28.6,
+      "gain_point": -7.7,
+      "gain_ci_low": -28.6,
+      "gain_ci_high": 13.6,
+      "retained_gain": 0.0,
+      "baseline_retained": true,
+      "statistically_significant": false,
+      "higher_is_better": false,
+      "n_pairs": 72,
+      "n_draws": 2000,
+      "valid_draws": 2000,
+      "seed": 42,
+      "alpha": 0.05
+    },
+    "sentence_grounding_pct": {
+      "baseline_point": 100.0,
+      "candidate_point": 100.0,
+      "delta_point": 0.0,
+      "delta_ci_low": 0.0,
+      "delta_ci_high": 0.0,
+      "gain_point": 0.0,
+      "gain_ci_low": 0.0,
+      "gain_ci_high": 0.0,
+      "retained_gain": 0.0,
+      "baseline_retained": true,
+      "statistically_significant": false,
+      "higher_is_better": true,
+      "n_pairs": 72,
+      "n_draws": 2000,
+      "valid_draws": 2000,
+      "seed": 42,
+      "alpha": 0.05
+    },
+    "mean_sentence_f1": {
+      "baseline_point": 0.8495,
+      "candidate_point": 0.8287,
+      "delta_point": -0.0208,
+      "delta_ci_low": -0.081,
+      "delta_ci_high": 0.0463,
+      "gain_point": -0.0208,
+      "gain_ci_low": -0.081,
+      "gain_ci_high": 0.0463,
+      "retained_gain": 0.0,
+      "baseline_retained": true,
+      "statistically_significant": false,
+      "higher_is_better": true,
+      "n_pairs": 72,
+      "n_draws": 2000,
+      "valid_draws": 2000,
+      "seed": 42,
+      "alpha": 0.05
+    }
+  },
+  "baseline_retained": false,
+  "verdict": "CANDIDATE IMPROVED"
+}
