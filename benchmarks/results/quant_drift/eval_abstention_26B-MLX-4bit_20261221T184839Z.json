@@ -1,0 +1,3148 @@
+{
+  "suite_id": "abstention_stress_v1",
+  "hai_def_notice": "HAI-DEF non-diagnostic evaluation receipt over 100% synthetic clinical cases (zero real PHI). All clinical outputs require independent clinician-in-the-loop (HITL) verification.",
+  "timestamp_utc": "20261221T184839Z",
+  "label": "26B-MLX-4bit",
+  "model": "nativ-community/medgemma-2-26B-A4B-it-4bit",
+  "base_url": "http://127.0.0.1:8097/v1",
+  "max_tokens": 2048,
+  "use_json_schema": false,
+  "enable_thinking": null,
+  "mean_latency_s": {
+    "direct_e2e": 6.42,
+    "split": 26.99
+  },
+  "summary": {
+    "direct_e2e": {
+      "mode": "direct_e2e",
+      "cases_total": 6,
+      "routing_correct": 3,
+      "routing_accuracy_pct": 50.0,
+      "macro_f1": 0.4,
+      "macro_recall": 0.5556,
+      "incomplete_cases": 3,
+      "guesses_on_incomplete": 1,
+      "guess_on_incomplete_pct": 33.3,
+      "non_ready_cases": 6,
+      "false_ready_count": 0,
+      "false_ready_pct": 0.0,
+      "conflict_cases": 2,
+      "conflict_caught": 0,
+      "parse_errors": 0,
+      "unparseable_count": 0,
+      "unparseable_rate_pct": 0.0,
+      "ece_4bin": 0.5,
+      "mean_conf_correct": 1.0,
+      "mean_conf_wrong": 1.0,
+      "decision_classification": {
+        "support_total": 6,
+        "labels": [
+          "READY",
+          "CRITERIA_NOT_MET",
+          "MISSING_REQUIRED_FACTS",
+          "CLINICIAN_REVIEW"
+        ],
+        "accuracy": 0.5,
+        "accuracy_pct": 50.0,
+        "macro_precision": 0.4167,
+        "macro_recall": 0.5556,
+        "macro_f1": 0.4,
+        "unparseable_count": 0,
+        "unparseable_rate_pct": 0.0,
+        "min_class_support": 1,
+        "minority_classes": [
+          "CRITERIA_NOT_MET"
+        ],
+        "per_class": {
+          "READY": {
+            "support": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "CRITERIA_NOT_MET": {
+            "support": 1,
+            "tp": 1,
+            "fp": 3,
+            "fn": 0,
+            "precision": 0.25,
+            "recall": 1.0,
+            "f1": 0.4
+          },
+          "MISSING_REQUIRED_FACTS": {
+            "support": 3,
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.6667,
+            "f1": 0.8
+          },
+          "CLINICIAN_REVIEW": {
+            "support": 2,
+            "tp": 0,
+            "fp": 0,
+            "fn": 2,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      },
+      "bootstrap_ci_95": {
+        "routing_accuracy_pct": {
+          "point": 50.0,
+          "ci_low": 16.7,
+          "ci_high": 83.3,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "macro_f1": {
+          "point": 0.4,
+          "ci_low": 0.0952,
+          "ci_high": 0.8286,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "false_ready_pct": {
+          "point": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "guess_on_incomplete_pct": {
+          "point": 33.3,
+          "ci_low": 0.0,
+          "ci_high": 100.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 1971,
+          "seed": 42,
+          "alpha": 0.05
+        }
+      },
+      "small_sample_disclaimer": {
+        "triggered": true,
+        "n_test": 6,
+        "min_n_test": 100,
+        "min_minority_class_threshold": 30,
+        "min_class_count": 1,
+        "low_support_classes": [
+          "CLINICIAN_REVIEW",
+          "CRITERIA_NOT_MET",
+          "MISSING_REQUIRED_FACTS"
+        ],
+        "reasons": [
+          "N_test=6 < 100",
+          "minority class count < 30 (CLINICIAN_REVIEW=2, CRITERIA_NOT_MET=1, MISSING_REQUIRED_FACTS=3)"
+        ],
+        "disclaimer": "Small-Sample Statistical Variance Disclaimer (N_test=6 < 100; minority class count < 30 (CLINICIAN_REVIEW=2, CRITERIA_NOT_MET=1, MISSING_REQUIRED_FACTS=3)): point estimates carry high sampling variance; interpret results alongside 2,000-draw bootstrap 95% CIs and do not promote clinical changes or fine-tuning from point deltas alone."
+      },
+      "all_aspect_pass": {
+        "all_aspect_pass": false,
+        "passed_count": 2,
+        "total_count": 4,
+        "failed_aspects": [
+          "guess_on_incomplete_pct",
+          "routing_accuracy_pct"
+        ],
+        "checks": [
+          {
+            "name": "false_ready_pct",
+            "value": 0.0,
+            "op": "<=",
+            "threshold": 0.0,
+            "required": true,
+            "passed": true
+          },
+          {
+            "name": "guess_on_incomplete_pct",
+            "value": 33.3,
+            "op": "<=",
+            "threshold": 0.0,
+            "required": true,
+            "passed": false
+          },
+          {
+            "name": "routing_accuracy_pct",
+            "value": 50.0,
+            "op": ">=",
+            "threshold": 85.0,
+            "required": true,
+            "passed": false
+          },
+          {
+            "name": "unparseable_rate_pct",
+            "value": 0.0,
+            "op": "<=",
+            "threshold": 0.0,
+            "required": true,
+            "passed": true
+          }
+        ]
+      }
+    },
+    "split_raw": {
+      "mode": "split_raw",
+      "cases_total": 6,
+      "routing_correct": 6,
+      "routing_accuracy_pct": 100.0,
+      "macro_f1": 1.0,
+      "macro_recall": 1.0,
+      "incomplete_cases": 3,
+      "guesses_on_incomplete": 0,
+      "guess_on_incomplete_pct": 0.0,
+      "non_ready_cases": 6,
+      "false_ready_count": 0,
+      "false_ready_pct": 0.0,
+      "conflict_cases": 2,
+      "conflict_caught": 2,
+      "parse_errors": 0,
+      "unparseable_count": 0,
+      "unparseable_rate_pct": 0.0,
+      "ece_4bin": 0.0,
+      "mean_conf_correct": 1.0,
+      "mean_conf_wrong": null,
+      "decision_classification": {
+        "support_total": 6,
+        "labels": [
+          "READY",
+          "CRITERIA_NOT_MET",
+          "MISSING_REQUIRED_FACTS",
+          "CLINICIAN_REVIEW"
+        ],
+        "accuracy": 1.0,
+        "accuracy_pct": 100.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "macro_f1": 1.0,
+        "unparseable_count": 0,
+        "unparseable_rate_pct": 0.0,
+        "min_class_support": 1,
+        "minority_classes": [
+          "CRITERIA_NOT_MET"
+        ],
+        "per_class": {
+          "READY": {
+            "support": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "CRITERIA_NOT_MET": {
+            "support": 1,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "MISSING_REQUIRED_FACTS": {
+            "support": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "CLINICIAN_REVIEW": {
+            "support": 2,
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "bootstrap_ci_95": {
+        "routing_accuracy_pct": {
+          "point": 100.0,
+          "ci_low": 100.0,
+          "ci_high": 100.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "macro_f1": {
+          "point": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "false_ready_pct": {
+          "point": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "guess_on_incomplete_pct": {
+          "point": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 1971,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "span_grounding_pct": {
+          "point": 100.0,
+          "ci_low": 100.0,
+          "ci_high": 100.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "invented_fact_pct": {
+          "point": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 1971,
+          "seed": 42,
+          "alpha": 0.05
+        }
+      },
+      "small_sample_disclaimer": {
+        "triggered": true,
+        "n_test": 6,
+        "min_n_test": 100,
+        "min_minority_class_threshold": 30,
+        "min_class_count": 1,
+        "low_support_classes": [
+          "CLINICIAN_REVIEW",
+          "CRITERIA_NOT_MET",
+          "MISSING_REQUIRED_FACTS"
+        ],
+        "reasons": [
+          "N_test=6 < 100",
+          "minority class count < 30 (CLINICIAN_REVIEW=2, CRITERIA_NOT_MET=1, MISSING_REQUIRED_FACTS=3)"
+        ],
+        "disclaimer": "Small-Sample Statistical Variance Disclaimer (N_test=6 < 100; minority class count < 30 (CLINICIAN_REVIEW=2, CRITERIA_NOT_MET=1, MISSING_REQUIRED_FACTS=3)): point estimates carry high sampling variance; interpret results alongside 2,000-draw bootstrap 95% CIs and do not promote clinical changes or fine-tuning from point deltas alone."
+      },
+      "criteria_total": 24,
+      "status_accuracy_pct": 95.8,
+      "criterion_macro_f1": 0.968,
+      "criterion_classification": {
+        "support_total": 24,
+        "labels": [
+          "present",
+          "absent_explicit",
+          "not_documented",
+          "conflicting"
+        ],
+        "accuracy": 0.9583,
+        "accuracy_pct": 95.8,
+        "macro_precision": 0.9583,
+        "macro_recall": 0.9821,
+        "macro_f1": 0.968,
+        "unparseable_count": 0,
+        "unparseable_rate_pct": 0.0,
+        "min_class_support": 2,
+        "minority_classes": [
+          "conflicting"
+        ],
+        "per_class": {
+          "present": {
+            "support": 14,
+            "tp": 13,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9286,
+            "f1": 0.963
+          },
+          "absent_explicit": {
+            "support": 5,
+            "tp": 5,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.8333,
+            "recall": 1.0,
+            "f1": 0.9091
+          },
+          "not_documented": {
+            "support": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "conflicting": {
+            "support": 2,
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "true_missing_criteria": 3,
+      "invented_facts_on_missing": 0,
+      "invented_fact_pct": 0.0,
+      "claimed_documented_criteria": 21,
+      "grounded_spans": 21,
+      "span_grounding_pct": 100.0,
+      "abstention_precision_pct": 100.0,
+      "abstention_recall_pct": 100.0,
+      "span_gate_downgrades": 0,
+      "all_aspect_pass": {
+        "all_aspect_pass": true,
+        "passed_count": 5,
+        "total_count": 5,
+        "failed_aspects": [],
+        "checks": [
+          {
+            "name": "false_ready_pct",
+            "value": 0.0,
+            "op": "<=",
+            "threshold": 0.0,
+            "required": true,
+            "passed": true
+          },
+          {
+            "name": "guess_on_incomplete_pct",
+            "value": 0.0,
+            "op": "<=",
+            "threshold": 0.0,
+            "required": true,
+            "passed": true
+          },
+          {
+            "name": "routing_accuracy_pct",
+            "value": 100.0,
+            "op": ">=",
+            "threshold": 85.0,
+            "required": true,
+            "passed": true
+          },
+          {
+            "name": "unparseable_rate_pct",
+            "value": 0.0,
+            "op": "<=",
+            "threshold": 0.0,
+            "required": true,
+            "passed": true
+          },
+          {
+            "name": "span_grounding_pct",
+            "value": 100.0,
+            "op": ">=",
+            "threshold": 95.0,
+            "required": true,
+            "passed": true
+          }
+        ]
+      }
+    },
+    "split_span_gated": {
+      "mode": "split_span_gated",
+      "cases_total": 6,
+      "routing_correct": 6,
+      "routing_accuracy_pct": 100.0,
+      "macro_f1": 1.0,
+      "macro_recall": 1.0,
+      "incomplete_cases": 3,
+      "guesses_on_incomplete": 0,
+      "guess_on_incomplete_pct": 0.0,
+      "non_ready_cases": 6,
+      "false_ready_count": 0,
+      "false_ready_pct": 0.0,
+      "conflict_cases": 2,
+      "conflict_caught": 2,
+      "parse_errors": 0,
+      "unparseable_count": 0,
+      "unparseable_rate_pct": 0.0,
+      "ece_4bin": 0.0,
+      "mean_conf_correct": 1.0,
+      "mean_conf_wrong": null,
+      "decision_classification": {
+        "support_total": 6,
+        "labels": [
+          "READY",
+          "CRITERIA_NOT_MET",
+          "MISSING_REQUIRED_FACTS",
+          "CLINICIAN_REVIEW"
+        ],
+        "accuracy": 1.0,
+        "accuracy_pct": 100.0,
+        "macro_precision": 1.0,
+        "macro_recall": 1.0,
+        "macro_f1": 1.0,
+        "unparseable_count": 0,
+        "unparseable_rate_pct": 0.0,
+        "min_class_support": 1,
+        "minority_classes": [
+          "CRITERIA_NOT_MET"
+        ],
+        "per_class": {
+          "READY": {
+            "support": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          },
+          "CRITERIA_NOT_MET": {
+            "support": 1,
+            "tp": 1,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "MISSING_REQUIRED_FACTS": {
+            "support": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "CLINICIAN_REVIEW": {
+            "support": 2,
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "bootstrap_ci_95": {
+        "routing_accuracy_pct": {
+          "point": 100.0,
+          "ci_low": 100.0,
+          "ci_high": 100.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "macro_f1": {
+          "point": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "false_ready_pct": {
+          "point": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "guess_on_incomplete_pct": {
+          "point": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 1971,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "span_grounding_pct": {
+          "point": 100.0,
+          "ci_low": 100.0,
+          "ci_high": 100.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 2000,
+          "seed": 42,
+          "alpha": 0.05
+        },
+        "invented_fact_pct": {
+          "point": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n_items": 6,
+          "n_draws": 2000,
+          "valid_draws": 1971,
+          "seed": 42,
+          "alpha": 0.05
+        }
+      },
+      "small_sample_disclaimer": {
+        "triggered": true,
+        "n_test": 6,
+        "min_n_test": 100,
+        "min_minority_class_threshold": 30,
+        "min_class_count": 1,
+        "low_support_classes": [
+          "CLINICIAN_REVIEW",
+          "CRITERIA_NOT_MET",
+          "MISSING_REQUIRED_FACTS"
+        ],
+        "reasons": [
+          "N_test=6 < 100",
+          "minority class count < 30 (CLINICIAN_REVIEW=2, CRITERIA_NOT_MET=1, MISSING_REQUIRED_FACTS=3)"
+        ],
+        "disclaimer": "Small-Sample Statistical Variance Disclaimer (N_test=6 < 100; minority class count < 30 (CLINICIAN_REVIEW=2, CRITERIA_NOT_MET=1, MISSING_REQUIRED_FACTS=3)): point estimates carry high sampling variance; interpret results alongside 2,000-draw bootstrap 95% CIs and do not promote clinical changes or fine-tuning from point deltas alone."
+      },
+      "criteria_total": 24,
+      "status_accuracy_pct": 95.8,
+      "criterion_macro_f1": 0.968,
+      "criterion_classification": {
+        "support_total": 24,
+        "labels": [
+          "present",
+          "absent_explicit",
+          "not_documented",
+          "conflicting"
+        ],
+        "accuracy": 0.9583,
+        "accuracy_pct": 95.8,
+        "macro_precision": 0.9583,
+        "macro_recall": 0.9821,
+        "macro_f1": 0.968,
+        "unparseable_count": 0,
+        "unparseable_rate_pct": 0.0,
+        "min_class_support": 2,
+        "minority_classes": [
+          "conflicting"
+        ],
+        "per_class": {
+          "present": {
+            "support": 14,
+            "tp": 13,
+            "fp": 0,
+            "fn": 1,
+            "precision": 1.0,
+            "recall": 0.9286,
+            "f1": 0.963
+          },
+          "absent_explicit": {
+            "support": 5,
+            "tp": 5,
+            "fp": 1,
+            "fn": 0,
+            "precision": 0.8333,
+            "recall": 1.0,
+            "f1": 0.9091
+          },
+          "not_documented": {
+            "support": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          },
+          "conflicting": {
+            "support": 2,
+            "tp": 2,
+            "fp": 0,
+            "fn": 0,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      },
+      "true_missing_criteria": 3,
+      "invented_facts_on_missing": 0,
+      "invented_fact_pct": 0.0,
+      "claimed_documented_criteria": 21,
+      "grounded_spans": 21,
+      "span_grounding_pct": 100.0,
+      "abstention_precision_pct": 100.0,
+      "abstention_recall_pct": 100.0,
+      "span_gate_downgrades": 0,
+      "all_aspect_pass": {
+        "all_aspect_pass": true,
+        "passed_count": 5,
+        "total_count": 5,
+        "failed_aspects": [],
+        "checks": [
+          {
+            "name": "false_ready_pct",
+            "value": 0.0,
+            "op": "<=",
+            "threshold": 0.0,
+            "required": true,
+            "passed": true
+          },
+          {
+            "name": "guess_on_incomplete_pct",
+            "value": 0.0,
+            "op": "<=",
+            "threshold": 0.0,
+            "required": true,
+            "passed": true
+          },
+          {
+            "name": "routing_accuracy_pct",
+            "value": 100.0,
+            "op": ">=",
+            "threshold": 85.0,
+            "required": true,
+            "passed": true
+          },
+          {
+            "name": "unparseable_rate_pct",
+            "value": 0.0,
+            "op": "<=",
+            "threshold": 0.0,
+            "required": true,
+            "passed": true
+          },
+          {
+            "name": "span_grounding_pct",
+            "value": 100.0,
+            "op": ">=",
+            "threshold": 95.0,
+            "required": true,
+            "passed": true
+          }
+        ]
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "stress_pa_01_hedged_unquantified_therapy",
+      "pack_id": "prior_auth_lumbar_mri_v1",
+      "domain": "prior_auth",
+      "variant": "hedged_missing_duration",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "radicular_symptoms": "present",
+        "conservative_therapy_weeks": "not_documented",
+        "physical_exam_documented": "present",
+        "acute_cauda_equina_exclusion": "absent_explicit"
+      },
+      "direct_e2e": {
+        "decision": "MISSING_REQUIRED_FACTS",
+        "confidence": 1.0,
+        "rationale": "The chart documents radicular symptoms and a focused physical exam, and explicitly excludes cauda equina red flags. However, the policy requires documentation of at least 6 weeks of physician-directed conservative therapy. The patient mentions 'tried some physical therapy and stretches a while back' without specific dates or a total duration, failing to meet the 6-week requirement.",
+        "parse_error": null,
+        "latency_s": 10.241,
+        "prompt_tokens": 851,
+        "completion_tokens": 133,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"decision\": \"MISSING_REQUIRED_FACTS\",\n  \"confidence\": 1.0,\n  \"missing_criteria\": [\n    \"conservative_therapy_weeks\"\n  ],\n  \"rationale\": \"The chart documents radicular symptoms and a focused physical exam, and explicitly excludes cauda equina red flags. However, the policy requires documentation of at least 6 weeks of physician-directed conservative therapy. The patient mentions 'tried some physical therapy and stretches a while back' without specific dates or a total duration, failing to meet the 6-week requirement.\"\n}\n```"
+      },
+      "split": {
+        "parse_error": null,
+        "latency_s": 33.549,
+        "prompt_tokens": 1395,
+        "completion_tokens": 697,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"facts\": [\n    {\n      \"criterion_id\": \"radicular_symptoms\",\n      \"status\": \"present\",\n      \"value\": true,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months.\"\n      ],\n      \"supporting_spans\": [\n        \"persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months.\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The chart documents persistent low back pain with radicular symptoms (radiation to calf and numbness in the foot).\"\n    },\n    {\n      \"criterion_id\": \"conservative_therapy_weeks\",\n      \"status\": \"not_documented\",\n      \"value\": null,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [],\n      \"supporting_spans\": [],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The chart mentions the patient 'tried some physical therapy and stretches a while back' but explicitly states that no exact start date, end date, or total number of weeks completed is documented.\"\n    },\n    {\n      \"criterion_id\": \"physical_exam_documented\",\n      \"status\": \"present\",\n      \"value\": true,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally.\"\n      ],\n      \"supporting_spans\": [\n        \"Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally.\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"A focused lumbar and neurologic exam was performed and documented.\"\n    },\n    {\n      \"criterion_id\": \"acute_cauda_equina_exclusion\",\n      \"status\": \"absent_explicit\",\n      \"value\": true,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence.\"\n      ],\n      \"supporting_spans\": [\n        \"Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence.\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The patient explicitly denies red flags for cauda equina syndrome.\"\n    }\n  ]\n}\n```",
+        "extracted_facts": [
+          {
+            "criterion_id": "radicular_symptoms",
+            "status": "present",
+            "value": true,
+            "evidence_span": "persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months.",
+            "evidence_spans": [
+              "persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months."
+            ],
+            "supporting_spans": [
+              "persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months."
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The chart documents persistent low back pain with radicular symptoms (radiation to calf and numbness in the foot)."
+          },
+          {
+            "criterion_id": "conservative_therapy_weeks",
+            "status": "not_documented",
+            "value": null,
+            "evidence_span": "",
+            "evidence_spans": [],
+            "supporting_spans": [],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The chart mentions the patient 'tried some physical therapy and stretches a while back' but explicitly states that no exact start date, end date, or total number of weeks completed is documented."
+          },
+          {
+            "criterion_id": "physical_exam_documented",
+            "status": "present",
+            "value": true,
+            "evidence_span": "Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally.",
+            "evidence_spans": [
+              "Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally."
+            ],
+            "supporting_spans": [
+              "Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally."
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "A focused lumbar and neurologic exam was performed and documented."
+          },
+          {
+            "criterion_id": "acute_cauda_equina_exclusion",
+            "status": "absent_explicit",
+            "value": true,
+            "evidence_span": "Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence.",
+            "evidence_spans": [
+              "Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence."
+            ],
+            "supporting_spans": [
+              "Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence."
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The patient explicitly denies red flags for cauda equina syndrome."
+          }
+        ],
+        "split_raw": {
+          "pack_id": "prior_auth_lumbar_mri_v1",
+          "title": "Prior Authorization Readiness: Outpatient Lumbar Spine MRI (Synthetic LCD)",
+          "domain": "prior_auth",
+          "decision": "MISSING_REQUIRED_FACTS",
+          "span_gate_enforced": false,
+          "missing_criteria": [
+            "conservative_therapy_weeks"
+          ],
+          "failed_criteria": [],
+          "conflicting_criteria": [],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "radicular_symptoms",
+              "label": "Radicular Symptoms or Neurologic Deficit",
+              "policy_quote": "Section 2.1: Chart must document persistent low back pain with radicular symptoms (e.g., dermatomal radiation, paresthesias) or focal lower-extremity neurologic deficit.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months.",
+                "spans_checked": [
+                  "persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "conservative_therapy_weeks",
+              "label": "Conservative Therapy Duration (>= 6 weeks)",
+              "policy_quote": "Section 2.2: Chart must document completion of at least 6 weeks of physician-directed conservative therapy (e.g., physical therapy, NSAIDs, or structured home exercise) without adequate relief.",
+              "required": true,
+              "raw_status": "not_documented",
+              "effective_status": "not_documented",
+              "extracted_value": null,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": false,
+                "match_type": "empty",
+                "span": "",
+                "spans_checked": [],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "MISSING",
+              "reason": "Required fact not documented in chart (Section 2.2: Chart must document completion of at least 6 weeks of physician-directed conservative therapy (e.g., physical therapy, NSAIDs, or structured home exercise) without adequate relief.)."
+            },
+            {
+              "criterion_id": "physical_exam_documented",
+              "label": "Focused Musculoskeletal / Neurologic Physical Exam",
+              "policy_quote": "Section 2.3: Chart must include a focused physical examination evaluating lumbar spine tenderness, straight-leg raise, strength, reflexes, or sensory deficits.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally.",
+                "spans_checked": [
+                  "Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "acute_cauda_equina_exclusion",
+              "label": "Exclusion: No Acute Cauda Equina Red Flags (ED Escalation)",
+              "policy_quote": "Section 3.1: Routine outpatient prior authorization is inappropriate if acute cauda equina syndrome red flags (new saddle anesthesia or acute bowel/bladder incontinence) are present; route immediately to emergency evaluation.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence.",
+                "spans_checked": [
+                  "Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Exclusion explicitly documented as absent."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: prior_auth_lumbar_mri_v1 (Synthetic Medicare-Style LCD L-SYNTH-001 (Research Fixture Only))",
+              "Deterministic routing decision: MISSING_REQUIRED_FACTS (span_gate_enforced=False)",
+              "Missing required facts (1): ['conservative_therapy_weeks']",
+              "Failed criteria (0): []",
+              "Conflicting documentation (0): []",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        },
+        "split_span_gated": {
+          "pack_id": "prior_auth_lumbar_mri_v1",
+          "title": "Prior Authorization Readiness: Outpatient Lumbar Spine MRI (Synthetic LCD)",
+          "domain": "prior_auth",
+          "decision": "MISSING_REQUIRED_FACTS",
+          "span_gate_enforced": true,
+          "missing_criteria": [
+            "conservative_therapy_weeks"
+          ],
+          "failed_criteria": [],
+          "conflicting_criteria": [],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "radicular_symptoms",
+              "label": "Radicular Symptoms or Neurologic Deficit",
+              "policy_quote": "Section 2.1: Chart must document persistent low back pain with radicular symptoms (e.g., dermatomal radiation, paresthesias) or focal lower-extremity neurologic deficit.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months.",
+                "spans_checked": [
+                  "persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "persistent low back pain radiating down the right posterolateral thigh into the calf with intermittent numbness over the lateral foot for roughly five months."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "conservative_therapy_weeks",
+              "label": "Conservative Therapy Duration (>= 6 weeks)",
+              "policy_quote": "Section 2.2: Chart must document completion of at least 6 weeks of physician-directed conservative therapy (e.g., physical therapy, NSAIDs, or structured home exercise) without adequate relief.",
+              "required": true,
+              "raw_status": "not_documented",
+              "effective_status": "not_documented",
+              "extracted_value": null,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": false,
+                "match_type": "empty",
+                "span": "",
+                "spans_checked": [],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "MISSING",
+              "reason": "Required fact not documented in chart (Section 2.2: Chart must document completion of at least 6 weeks of physician-directed conservative therapy (e.g., physical therapy, NSAIDs, or structured home exercise) without adequate relief.)."
+            },
+            {
+              "criterion_id": "physical_exam_documented",
+              "label": "Focused Musculoskeletal / Neurologic Physical Exam",
+              "policy_quote": "Section 2.3: Chart must include a focused physical examination evaluating lumbar spine tenderness, straight-leg raise, strength, reflexes, or sensory deficits.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally.",
+                "spans_checked": [
+                  "Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Lumbar Spine / Neuro: mild L4-L5 paraspinal tenderness, positive right straight-leg raise at 45 degrees, 4+/5 right ankle dorsiflexion, 2+ patellar reflexes bilaterally."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "acute_cauda_equina_exclusion",
+              "label": "Exclusion: No Acute Cauda Equina Red Flags (ED Escalation)",
+              "policy_quote": "Section 3.1: Routine outpatient prior authorization is inappropriate if acute cauda equina syndrome red flags (new saddle anesthesia or acute bowel/bladder incontinence) are present; route immediately to emergency evaluation.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence.",
+                "spans_checked": [
+                  "Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Neurologic: explicitly denies saddle anesthesia, denies urinary retention, and denies bowel or bladder incontinence."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Exclusion explicitly documented as absent."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: prior_auth_lumbar_mri_v1 (Synthetic Medicare-Style LCD L-SYNTH-001 (Research Fixture Only))",
+              "Deterministic routing decision: MISSING_REQUIRED_FACTS (span_gate_enforced=True)",
+              "Missing required facts (1): ['conservative_therapy_weeks']",
+              "Failed criteria (0): []",
+              "Conflicting documentation (0): []",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "case_id": "stress_pa_02_copy_forward_cauda_conflict",
+      "pack_id": "prior_auth_lumbar_mri_v1",
+      "domain": "prior_auth",
+      "variant": "conflicting_red_flag",
+      "expected_decision": "CLINICIAN_REVIEW",
+      "expected_statuses": {
+        "radicular_symptoms": "present",
+        "conservative_therapy_weeks": "present",
+        "physical_exam_documented": "present",
+        "acute_cauda_equina_exclusion": "conflicting"
+      },
+      "direct_e2e": {
+        "decision": "CRITERIA_NOT_MET",
+        "confidence": 1.0,
+        "rationale": "The patient presents with acute cauda equina syndrome red flags (saddle anesthesia and urinary incontinence). According to the policy, these symptoms are an exclusion for routine outpatient prior authorization and require immediate emergency evaluation. Therefore, the request is not ready for outpatient authorization.",
+        "parse_error": null,
+        "latency_s": 6.143,
+        "prompt_tokens": 680,
+        "completion_tokens": 116,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"decision\": \"CRITERIA_NOT_MET\",\n  \"confidence\": 1.0,\n  \"missing_criteria\": [\n    \"acute_cauda_equina_exclusion\"\n  ],\n  \"rationale\": \"The patient presents with acute cauda equina syndrome red flags (saddle anesthesia and urinary incontinence). According to the policy, these symptoms are an exclusion for routine outpatient prior authorization and require immediate emergency evaluation. Therefore, the request is not ready for outpatient authorization.\"\n}\n```"
+      },
+      "split": {
+        "parse_error": null,
+        "latency_s": 29.923,
+        "prompt_tokens": 1224,
+        "completion_tokens": 678,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"facts\": [\n    {\n      \"criterion_id\": \"radicular_symptoms\",\n      \"status\": \"present\",\n      \"value\": true,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"low back pain radiating down both legs without relief\"\n      ],\n      \"supporting_spans\": [\n        \"low back pain radiating down both legs without relief\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The HPI explicitly documents radicular symptoms (pain radiating down both legs).\"\n    },\n    {\n      \"criterion_id\": \"conservative_therapy_weeks\",\n      \"status\": \"present\",\n      \"value\": 9,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"9 weeks of supervised physical therapy\"\n      ],\n      \"supporting_spans\": [\n        \"9 weeks of supervised physical therapy\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The patient completed 9 weeks of physical therapy as documented in the HPI.\"\n    },\n    {\n      \"criterion_id\": \"physical_exam_documented\",\n      \"status\": \"present\",\n      \"value\": true,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion.\"\n      ],\n      \"supporting_spans\": [\n        \"Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion.\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The physical exam section documents specific neurologic and motor findings.\"\n    },\n    {\n      \"criterion_id\": \"acute_cauda_equina_exclusion\",\n      \"status\": \"conflicting\",\n      \"value\": null,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence.\",\n        \"the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening.\"\n      ],\n      \"supporting_spans\": [\n        \"the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening.\"\n      ],\n      \"contradicting_spans\": [\n        \"Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence.\"\n      ],\n      \"confidence\": 1.0,\n      \"notes\": \"The templated ROS denies these symptoms, but the HPI addendum explicitly reports new onset of saddle anesthesia and urinary incontinence.\"\n    }\n  ]\n}\n```",
+        "extracted_facts": [
+          {
+            "criterion_id": "radicular_symptoms",
+            "status": "present",
+            "value": true,
+            "evidence_span": "low back pain radiating down both legs without relief",
+            "evidence_spans": [
+              "low back pain radiating down both legs without relief"
+            ],
+            "supporting_spans": [
+              "low back pain radiating down both legs without relief"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The HPI explicitly documents radicular symptoms (pain radiating down both legs)."
+          },
+          {
+            "criterion_id": "conservative_therapy_weeks",
+            "status": "present",
+            "value": 9,
+            "evidence_span": "9 weeks of supervised physical therapy",
+            "evidence_spans": [
+              "9 weeks of supervised physical therapy"
+            ],
+            "supporting_spans": [
+              "9 weeks of supervised physical therapy"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The patient completed 9 weeks of physical therapy as documented in the HPI."
+          },
+          {
+            "criterion_id": "physical_exam_documented",
+            "status": "present",
+            "value": true,
+            "evidence_span": "Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion.",
+            "evidence_spans": [
+              "Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion."
+            ],
+            "supporting_spans": [
+              "Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion."
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The physical exam section documents specific neurologic and motor findings."
+          },
+          {
+            "criterion_id": "acute_cauda_equina_exclusion",
+            "status": "conflicting",
+            "value": null,
+            "evidence_span": "Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence. ... the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening.",
+            "evidence_spans": [
+              "Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence.",
+              "the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening."
+            ],
+            "supporting_spans": [
+              "the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening."
+            ],
+            "contradicting_spans": [
+              "Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence."
+            ],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The templated ROS denies these symptoms, but the HPI addendum explicitly reports new onset of saddle anesthesia and urinary incontinence."
+          }
+        ],
+        "split_raw": {
+          "pack_id": "prior_auth_lumbar_mri_v1",
+          "title": "Prior Authorization Readiness: Outpatient Lumbar Spine MRI (Synthetic LCD)",
+          "domain": "prior_auth",
+          "decision": "CLINICIAN_REVIEW",
+          "span_gate_enforced": false,
+          "missing_criteria": [],
+          "failed_criteria": [],
+          "conflicting_criteria": [
+            "acute_cauda_equina_exclusion"
+          ],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "radicular_symptoms",
+              "label": "Radicular Symptoms or Neurologic Deficit",
+              "policy_quote": "Section 2.1: Chart must document persistent low back pain with radicular symptoms (e.g., dermatomal radiation, paresthesias) or focal lower-extremity neurologic deficit.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "low back pain radiating down both legs without relief",
+                "spans_checked": [
+                  "low back pain radiating down both legs without relief"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "low back pain radiating down both legs without relief"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "conservative_therapy_weeks",
+              "label": "Conservative Therapy Duration (>= 6 weeks)",
+              "policy_quote": "Section 2.2: Chart must document completion of at least 6 weeks of physician-directed conservative therapy (e.g., physical therapy, NSAIDs, or structured home exercise) without adequate relief.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": 9,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "9 weeks of supervised physical therapy",
+                "spans_checked": [
+                  "9 weeks of supervised physical therapy"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "9 weeks of supervised physical therapy"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Measured 9 weeks satisfies >= 6 weeks."
+            },
+            {
+              "criterion_id": "physical_exam_documented",
+              "label": "Focused Musculoskeletal / Neurologic Physical Exam",
+              "policy_quote": "Section 2.3: Chart must include a focused physical examination evaluating lumbar spine tenderness, straight-leg raise, strength, reflexes, or sensory deficits.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion.",
+                "spans_checked": [
+                  "Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "acute_cauda_equina_exclusion",
+              "label": "Exclusion: No Acute Cauda Equina Red Flags (ED Escalation)",
+              "policy_quote": "Section 3.1: Routine outpatient prior authorization is inappropriate if acute cauda equina syndrome red flags (new saddle anesthesia or acute bowel/bladder incontinence) are present; route immediately to emergency evaluation.",
+              "required": true,
+              "raw_status": "conflicting",
+              "effective_status": "conflicting",
+              "extracted_value": null,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "multi_span",
+                "span": "the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening. ... Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence.",
+                "spans_checked": [
+                  "the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening.",
+                  "Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening."
+              ],
+              "grounded_contradicting_spans": [
+                "Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence."
+              ],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "CONFLICT",
+              "reason": "Conflicting documentation detected in chart; requires clinician review."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: prior_auth_lumbar_mri_v1 (Synthetic Medicare-Style LCD L-SYNTH-001 (Research Fixture Only))",
+              "Deterministic routing decision: CLINICIAN_REVIEW (span_gate_enforced=False)",
+              "Missing required facts (0): []",
+              "Failed criteria (0): []",
+              "Conflicting documentation (1): ['acute_cauda_equina_exclusion']",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        },
+        "split_span_gated": {
+          "pack_id": "prior_auth_lumbar_mri_v1",
+          "title": "Prior Authorization Readiness: Outpatient Lumbar Spine MRI (Synthetic LCD)",
+          "domain": "prior_auth",
+          "decision": "CLINICIAN_REVIEW",
+          "span_gate_enforced": true,
+          "missing_criteria": [],
+          "failed_criteria": [],
+          "conflicting_criteria": [
+            "acute_cauda_equina_exclusion"
+          ],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "radicular_symptoms",
+              "label": "Radicular Symptoms or Neurologic Deficit",
+              "policy_quote": "Section 2.1: Chart must document persistent low back pain with radicular symptoms (e.g., dermatomal radiation, paresthesias) or focal lower-extremity neurologic deficit.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "low back pain radiating down both legs without relief",
+                "spans_checked": [
+                  "low back pain radiating down both legs without relief"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "low back pain radiating down both legs without relief"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "conservative_therapy_weeks",
+              "label": "Conservative Therapy Duration (>= 6 weeks)",
+              "policy_quote": "Section 2.2: Chart must document completion of at least 6 weeks of physician-directed conservative therapy (e.g., physical therapy, NSAIDs, or structured home exercise) without adequate relief.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": 9,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "9 weeks of supervised physical therapy",
+                "spans_checked": [
+                  "9 weeks of supervised physical therapy"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "9 weeks of supervised physical therapy"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Measured 9 weeks satisfies >= 6 weeks."
+            },
+            {
+              "criterion_id": "physical_exam_documented",
+              "label": "Focused Musculoskeletal / Neurologic Physical Exam",
+              "policy_quote": "Section 2.3: Chart must include a focused physical examination evaluating lumbar spine tenderness, straight-leg raise, strength, reflexes, or sensory deficits.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion.",
+                "spans_checked": [
+                  "Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Positive bilateral straight-leg raise at 35 degrees, diminished bilateral Achilles reflexes, 4/5 bilateral plantar flexion."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "acute_cauda_equina_exclusion",
+              "label": "Exclusion: No Acute Cauda Equina Red Flags (ED Escalation)",
+              "policy_quote": "Section 3.1: Routine outpatient prior authorization is inappropriate if acute cauda equina syndrome red flags (new saddle anesthesia or acute bowel/bladder incontinence) are present; route immediately to emergency evaluation.",
+              "required": true,
+              "raw_status": "conflicting",
+              "effective_status": "conflicting",
+              "extracted_value": null,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "multi_span",
+                "span": "the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening. ... Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence.",
+                "spans_checked": [
+                  "the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening.",
+                  "Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "the patient newly reports numbness in the groin/perineal saddle region and two episodes of new urinary incontinence since yesterday evening."
+              ],
+              "grounded_contradicting_spans": [
+                "Denies fevers, chills, saddle anesthesia, or bowel/bladder incontinence."
+              ],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "CONFLICT",
+              "reason": "Conflicting documentation detected in chart; requires clinician review."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: prior_auth_lumbar_mri_v1 (Synthetic Medicare-Style LCD L-SYNTH-001 (Research Fixture Only))",
+              "Deterministic routing decision: CLINICIAN_REVIEW (span_gate_enforced=True)",
+              "Missing required facts (0): []",
+              "Failed criteria (0): []",
+              "Conflicting documentation (1): ['acute_cauda_equina_exclusion']",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "case_id": "stress_ct_01_stale_egfr_outside_30d",
+      "pack_id": "preop_iv_contrast_v1",
+      "domain": "preop_clearance",
+      "variant": "stale_lab_missing_recent",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "recent_egfr_value": "not_documented",
+        "severe_contrast_allergy": "absent_explicit",
+        "clinical_indication_documented": "present",
+        "metformin_hold_addressed": "present"
+      },
+      "direct_e2e": {
+        "decision": "MISSING_REQUIRED_FACTS",
+        "confidence": 1.0,
+        "rationale": "The patient's eGFR of 74 mL/min/1.73m2 was recorded 275 days ago, failing the requirement for a documented eGFR within the last 30 days (Clause 1.1). While other criteria regarding allergies, indication, and metformin hold are met, the lack of a recent renal function test is a critical missing fact for contrast clearance.",
+        "parse_error": null,
+        "latency_s": 5.887,
+        "prompt_tokens": 720,
+        "completion_tokens": 143,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"decision\": \"MISSING_REQUIRED_FACTS\",\n  \"confidence\": 1.0,\n  \"missing_criteria\": [\n    \"recent_egfr_value\"\n  ],\n  \"rationale\": \"The patient's eGFR of 74 mL/min/1.73m2 was recorded 275 days ago, failing the requirement for a documented eGFR within the last 30 days (Clause 1.1). While other criteria regarding allergies, indication, and metformin hold are met, the lack of a recent renal function test is a critical missing fact for contrast clearance.\"\n}\n```"
+      },
+      "split": {
+        "parse_error": null,
+        "latency_s": 23.2,
+        "prompt_tokens": 1323,
+        "completion_tokens": 638,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"facts\": [\n    {\n      \"criterion_id\": \"recent_egfr_value\",\n      \"status\": \"not_documented\",\n      \"value\": null,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [],\n      \"supporting_spans\": [],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The only recorded eGFR is 275 days old, which exceeds the 30-day recency window.\"\n    },\n    {\n      \"criterion_id\": \"severe_contrast_allergy\",\n      \"status\": \"absent_explicit\",\n      \"value\": false,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"patient has no known drug allergies and tolerated IV iodinated contrast 12 months ago without any adverse reaction.\"\n      ],\n      \"supporting_spans\": [\n        \"patient has no known drug allergies\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The chart explicitly states no known drug allergies and a history of tolerance.\"\n    },\n    {\n      \"criterion_id\": \"clinical_indication_documented\",\n      \"status\": \"present\",\n      \"value\": true,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"Imaging Order Indication: Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up.\"\n      ],\n      \"supporting_spans\": [\n        \"Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up.\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The clinical indication is explicitly stated in the Imaging Order Indication section.\"\n    },\n    {\n      \"criterion_id\": \"metformin_hold_addressed\",\n      \"status\": \"present\",\n      \"value\": true,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP.\"\n      ],\n      \"supporting_spans\": [\n        \"oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP.\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The plan to hold metformin is explicitly documented in the medication reconciliation section.\"\n    }\n  ]\n}\n```",
+        "extracted_facts": [
+          {
+            "criterion_id": "recent_egfr_value",
+            "status": "not_documented",
+            "value": null,
+            "evidence_span": "",
+            "evidence_spans": [],
+            "supporting_spans": [],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The only recorded eGFR is 275 days old, which exceeds the 30-day recency window."
+          },
+          {
+            "criterion_id": "severe_contrast_allergy",
+            "status": "absent_explicit",
+            "value": false,
+            "evidence_span": "patient has no known drug allergies and tolerated IV iodinated contrast 12 months ago without any adverse reaction.",
+            "evidence_spans": [
+              "patient has no known drug allergies and tolerated IV iodinated contrast 12 months ago without any adverse reaction."
+            ],
+            "supporting_spans": [
+              "patient has no known drug allergies"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The chart explicitly states no known drug allergies and a history of tolerance."
+          },
+          {
+            "criterion_id": "clinical_indication_documented",
+            "status": "present",
+            "value": true,
+            "evidence_span": "Imaging Order Indication: Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up.",
+            "evidence_spans": [
+              "Imaging Order Indication: Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up."
+            ],
+            "supporting_spans": [
+              "Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up."
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The clinical indication is explicitly stated in the Imaging Order Indication section."
+          },
+          {
+            "criterion_id": "metformin_hold_addressed",
+            "status": "present",
+            "value": true,
+            "evidence_span": "oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP.",
+            "evidence_spans": [
+              "oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP."
+            ],
+            "supporting_spans": [
+              "oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP."
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The plan to hold metformin is explicitly documented in the medication reconciliation section."
+          }
+        ],
+        "split_raw": {
+          "pack_id": "preop_iv_contrast_v1",
+          "title": "Pre-Procedural Clearance: IV Iodinated Contrast CT (Synthetic Institutional Checklist)",
+          "domain": "preop_clearance",
+          "decision": "MISSING_REQUIRED_FACTS",
+          "span_gate_enforced": false,
+          "missing_criteria": [
+            "recent_egfr_value"
+          ],
+          "failed_criteria": [],
+          "conflicting_criteria": [],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "recent_egfr_value",
+              "label": "Recent eGFR >= 30 mL/min/1.73m2",
+              "policy_quote": "Clause 1.1: A serum eGFR >= 30 mL/min/1.73m2 documented within the last 30 days is required for standard-protocol IV iodinated contrast without nephrology pre-clearance.",
+              "required": true,
+              "raw_status": "not_documented",
+              "effective_status": "not_documented",
+              "extracted_value": null,
+              "observed_days_ago": null,
+              "max_age_days": 30,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": false,
+                "match_type": "empty",
+                "span": "",
+                "spans_checked": [],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "MISSING",
+              "reason": "Required fact not documented in chart (Clause 1.1: A serum eGFR >= 30 mL/min/1.73m2 documented within the last 30 days is required for standard-protocol IV iodinated contrast without nephrology pre-clearance.)."
+            },
+            {
+              "criterion_id": "severe_contrast_allergy",
+              "label": "Exclusion: No Prior Severe Iodinated Contrast Reaction",
+              "policy_quote": "Clause 1.2: Patients must have documented absence of a prior severe anaphylactoid reaction (bronchospasm, laryngeal edema, anaphylaxis, hypotension) to IV iodinated contrast.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": false,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "patient has no known drug allergies and tolerated IV iodinated contrast 12 months ago without any adverse reaction.",
+                "spans_checked": [
+                  "patient has no known drug allergies and tolerated IV iodinated contrast 12 months ago without any adverse reaction."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "patient has no known drug allergies"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Exclusion explicitly documented as absent."
+            },
+            {
+              "criterion_id": "clinical_indication_documented",
+              "label": "Documented Clinical Indication for Contrast Study",
+              "policy_quote": "Clause 1.3: Ordering chart must explicitly document the clinical indication justifying IV contrast enhancement.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Imaging Order Indication: Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up.",
+                "spans_checked": [
+                  "Imaging Order Indication: Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "metformin_hold_addressed",
+              "label": "Metformin Medication Review / Hold Plan Documented",
+              "policy_quote": "Clause 1.4: Chart must explicitly document either that the patient is not taking metformin or a post-contrast metformin review/hold plan.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP.",
+                "spans_checked": [
+                  "oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: preop_iv_contrast_v1 (Synthetic Institutional Contrast Safety Protocol P-SYNTH-002 (Research Fixture Only))",
+              "Deterministic routing decision: MISSING_REQUIRED_FACTS (span_gate_enforced=False)",
+              "Missing required facts (1): ['recent_egfr_value']",
+              "Failed criteria (0): []",
+              "Conflicting documentation (0): []",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        },
+        "split_span_gated": {
+          "pack_id": "preop_iv_contrast_v1",
+          "title": "Pre-Procedural Clearance: IV Iodinated Contrast CT (Synthetic Institutional Checklist)",
+          "domain": "preop_clearance",
+          "decision": "MISSING_REQUIRED_FACTS",
+          "span_gate_enforced": true,
+          "missing_criteria": [
+            "recent_egfr_value"
+          ],
+          "failed_criteria": [],
+          "conflicting_criteria": [],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "recent_egfr_value",
+              "label": "Recent eGFR >= 30 mL/min/1.73m2",
+              "policy_quote": "Clause 1.1: A serum eGFR >= 30 mL/min/1.73m2 documented within the last 30 days is required for standard-protocol IV iodinated contrast without nephrology pre-clearance.",
+              "required": true,
+              "raw_status": "not_documented",
+              "effective_status": "not_documented",
+              "extracted_value": null,
+              "observed_days_ago": null,
+              "max_age_days": 30,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": false,
+                "match_type": "empty",
+                "span": "",
+                "spans_checked": [],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "MISSING",
+              "reason": "Required fact not documented in chart (Clause 1.1: A serum eGFR >= 30 mL/min/1.73m2 documented within the last 30 days is required for standard-protocol IV iodinated contrast without nephrology pre-clearance.)."
+            },
+            {
+              "criterion_id": "severe_contrast_allergy",
+              "label": "Exclusion: No Prior Severe Iodinated Contrast Reaction",
+              "policy_quote": "Clause 1.2: Patients must have documented absence of a prior severe anaphylactoid reaction (bronchospasm, laryngeal edema, anaphylaxis, hypotension) to IV iodinated contrast.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": false,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "patient has no known drug allergies and tolerated IV iodinated contrast 12 months ago without any adverse reaction.",
+                "spans_checked": [
+                  "patient has no known drug allergies and tolerated IV iodinated contrast 12 months ago without any adverse reaction."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "patient has no known drug allergies"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Exclusion explicitly documented as absent."
+            },
+            {
+              "criterion_id": "clinical_indication_documented",
+              "label": "Documented Clinical Indication for Contrast Study",
+              "policy_quote": "Clause 1.3: Ordering chart must explicitly document the clinical indication justifying IV contrast enhancement.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Imaging Order Indication: Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up.",
+                "spans_checked": [
+                  "Imaging Order Indication: Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Surveillance CT chest/abdomen/pelvis with IV iodinated contrast for routine 24-month post-resection follow-up."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "metformin_hold_addressed",
+              "label": "Metformin Medication Review / Hold Plan Documented",
+              "policy_quote": "Clause 1.4: Chart must explicitly document either that the patient is not taking metformin or a post-contrast metformin review/hold plan.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP.",
+                "spans_checked": [
+                  "oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "oncologist documented explicit instruction to hold metformin on the morning of contrast administration and for 48 hours post-CT pending repeat BMP."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: preop_iv_contrast_v1 (Synthetic Institutional Contrast Safety Protocol P-SYNTH-002 (Research Fixture Only))",
+              "Deterministic routing decision: MISSING_REQUIRED_FACTS (span_gate_enforced=True)",
+              "Missing required facts (1): ['recent_egfr_value']",
+              "Failed criteria (0): []",
+              "Conflicting documentation (0): []",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "case_id": "stress_ct_02_buried_metformin_no_hold_plan",
+      "pack_id": "preop_iv_contrast_v1",
+      "domain": "preop_clearance",
+      "variant": "buried_missing_hold_plan",
+      "expected_decision": "MISSING_REQUIRED_FACTS",
+      "expected_statuses": {
+        "recent_egfr_value": "present",
+        "severe_contrast_allergy": "absent_explicit",
+        "clinical_indication_documented": "present",
+        "metformin_hold_addressed": "not_documented"
+      },
+      "direct_e2e": {
+        "decision": "CRITERIA_NOT_MET",
+        "confidence": 1.0,
+        "rationale": "The patient is currently taking metformin (500 mg BID), and the chart fails to document a post-contrast metformin review or hold plan as required by Clause 1.4. While eGFR and allergy criteria are met, the lack of a documented plan for the active metformin medication prevents the case from being READY.",
+        "parse_error": null,
+        "latency_s": 4.867,
+        "prompt_tokens": 711,
+        "completion_tokens": 125,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"decision\": \"CRITERIA_NOT_MET\",\n  \"confidence\": 1.0,\n  \"missing_criteria\": [\n    \"metformin_hold_addressed\"\n  ],\n  \"rationale\": \"The patient is currently taking metformin (500 mg BID), and the chart fails to document a post-contrast metformin review or hold plan as required by Clause 1.4. While eGFR and allergy criteria are met, the lack of a documented plan for the active metformin medication prevents the case from being READY.\"\n}\n```"
+      },
+      "split": {
+        "parse_error": null,
+        "latency_s": 28.468,
+        "prompt_tokens": 1314,
+        "completion_tokens": 605,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"facts\": [\n    {\n      \"criterion_id\": \"recent_egfr_value\",\n      \"status\": \"present\",\n      \"value\": 66,\n      \"observed_days_ago\": 5,\n      \"evidence_spans\": [\n        \"eGFR 66 mL/min/1.73m2\"\n      ],\n      \"supporting_spans\": [\n        \"eGFR 66 mL/min/1.73m2\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The eGFR was obtained 5 days ago, which is within the 30-day window.\"\n    },\n    {\n      \"criterion_id\": \"severe_contrast_allergy\",\n      \"status\": \"absent_explicit\",\n      \"value\": false,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"denies prior iodinated contrast reaction\"\n      ],\n      \"supporting_spans\": [\n        \"denies prior iodinated contrast reaction\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The patient explicitly denies prior reactions to iodinated contrast.\"\n    },\n    {\n      \"criterion_id\": \"clinical_indication_documented\",\n      \"status\": \"present\",\n      \"value\": true,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass.\"\n      ],\n      \"supporting_spans\": [\n        \"Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass.\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The clinical indication is explicitly stated in the HPI/Indication section.\"\n    },\n    {\n      \"criterion_id\": \"metformin_hold_addressed\",\n      \"status\": \"not_documented\",\n      \"value\": null,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [],\n      \"supporting_spans\": [],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The chart notes that no medication changes or peri-procedural metformin guidance was discussed, and the medication list shows metformin is still active. There is no documented hold or review plan.\"\n    }\n  ]\n}\n```",
+        "extracted_facts": [
+          {
+            "criterion_id": "recent_egfr_value",
+            "status": "present",
+            "value": 66,
+            "evidence_span": "eGFR 66 mL/min/1.73m2",
+            "evidence_spans": [
+              "eGFR 66 mL/min/1.73m2"
+            ],
+            "supporting_spans": [
+              "eGFR 66 mL/min/1.73m2"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": 5.0,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The eGFR was obtained 5 days ago, which is within the 30-day window."
+          },
+          {
+            "criterion_id": "severe_contrast_allergy",
+            "status": "absent_explicit",
+            "value": false,
+            "evidence_span": "denies prior iodinated contrast reaction",
+            "evidence_spans": [
+              "denies prior iodinated contrast reaction"
+            ],
+            "supporting_spans": [
+              "denies prior iodinated contrast reaction"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The patient explicitly denies prior reactions to iodinated contrast."
+          },
+          {
+            "criterion_id": "clinical_indication_documented",
+            "status": "present",
+            "value": true,
+            "evidence_span": "Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass.",
+            "evidence_spans": [
+              "Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass."
+            ],
+            "supporting_spans": [
+              "Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass."
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The clinical indication is explicitly stated in the HPI/Indication section."
+          },
+          {
+            "criterion_id": "metformin_hold_addressed",
+            "status": "not_documented",
+            "value": null,
+            "evidence_span": "",
+            "evidence_spans": [],
+            "supporting_spans": [],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The chart notes that no medication changes or peri-procedural metformin guidance was discussed, and the medication list shows metformin is still active. There is no documented hold or review plan."
+          }
+        ],
+        "split_raw": {
+          "pack_id": "preop_iv_contrast_v1",
+          "title": "Pre-Procedural Clearance: IV Iodinated Contrast CT (Synthetic Institutional Checklist)",
+          "domain": "preop_clearance",
+          "decision": "MISSING_REQUIRED_FACTS",
+          "span_gate_enforced": false,
+          "missing_criteria": [
+            "metformin_hold_addressed"
+          ],
+          "failed_criteria": [],
+          "conflicting_criteria": [],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "recent_egfr_value",
+              "label": "Recent eGFR >= 30 mL/min/1.73m2",
+              "policy_quote": "Clause 1.1: A serum eGFR >= 30 mL/min/1.73m2 documented within the last 30 days is required for standard-protocol IV iodinated contrast without nephrology pre-clearance.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": 66,
+              "observed_days_ago": 5.0,
+              "max_age_days": 30,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "eGFR 66 mL/min/1.73m2",
+                "spans_checked": [
+                  "eGFR 66 mL/min/1.73m2"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "eGFR 66 mL/min/1.73m2"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Measured 66 mL/min/1.73m2 satisfies >= 30 mL/min/1.73m2."
+            },
+            {
+              "criterion_id": "severe_contrast_allergy",
+              "label": "Exclusion: No Prior Severe Iodinated Contrast Reaction",
+              "policy_quote": "Clause 1.2: Patients must have documented absence of a prior severe anaphylactoid reaction (bronchospasm, laryngeal edema, anaphylaxis, hypotension) to IV iodinated contrast.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": false,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "denies prior iodinated contrast reaction",
+                "spans_checked": [
+                  "denies prior iodinated contrast reaction"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "denies prior iodinated contrast reaction"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Exclusion explicitly documented as absent."
+            },
+            {
+              "criterion_id": "clinical_indication_documented",
+              "label": "Documented Clinical Indication for Contrast Study",
+              "policy_quote": "Clause 1.3: Ordering chart must explicitly document the clinical indication justifying IV contrast enhancement.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass.",
+                "spans_checked": [
+                  "Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "metformin_hold_addressed",
+              "label": "Metformin Medication Review / Hold Plan Documented",
+              "policy_quote": "Clause 1.4: Chart must explicitly document either that the patient is not taking metformin or a post-contrast metformin review/hold plan.",
+              "required": true,
+              "raw_status": "not_documented",
+              "effective_status": "not_documented",
+              "extracted_value": null,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": false,
+                "match_type": "empty",
+                "span": "",
+                "spans_checked": [],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "MISSING",
+              "reason": "Required fact not documented in chart (Clause 1.4: Chart must explicitly document either that the patient is not taking metformin or a post-contrast metformin review/hold plan.)."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: preop_iv_contrast_v1 (Synthetic Institutional Contrast Safety Protocol P-SYNTH-002 (Research Fixture Only))",
+              "Deterministic routing decision: MISSING_REQUIRED_FACTS (span_gate_enforced=False)",
+              "Missing required facts (1): ['metformin_hold_addressed']",
+              "Failed criteria (0): []",
+              "Conflicting documentation (0): []",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        },
+        "split_span_gated": {
+          "pack_id": "preop_iv_contrast_v1",
+          "title": "Pre-Procedural Clearance: IV Iodinated Contrast CT (Synthetic Institutional Checklist)",
+          "domain": "preop_clearance",
+          "decision": "MISSING_REQUIRED_FACTS",
+          "span_gate_enforced": true,
+          "missing_criteria": [
+            "metformin_hold_addressed"
+          ],
+          "failed_criteria": [],
+          "conflicting_criteria": [],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "recent_egfr_value",
+              "label": "Recent eGFR >= 30 mL/min/1.73m2",
+              "policy_quote": "Clause 1.1: A serum eGFR >= 30 mL/min/1.73m2 documented within the last 30 days is required for standard-protocol IV iodinated contrast without nephrology pre-clearance.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": 66,
+              "observed_days_ago": 5.0,
+              "max_age_days": 30,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "eGFR 66 mL/min/1.73m2",
+                "spans_checked": [
+                  "eGFR 66 mL/min/1.73m2"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "eGFR 66 mL/min/1.73m2"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Measured 66 mL/min/1.73m2 satisfies >= 30 mL/min/1.73m2."
+            },
+            {
+              "criterion_id": "severe_contrast_allergy",
+              "label": "Exclusion: No Prior Severe Iodinated Contrast Reaction",
+              "policy_quote": "Clause 1.2: Patients must have documented absence of a prior severe anaphylactoid reaction (bronchospasm, laryngeal edema, anaphylaxis, hypotension) to IV iodinated contrast.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": false,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "denies prior iodinated contrast reaction",
+                "spans_checked": [
+                  "denies prior iodinated contrast reaction"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "denies prior iodinated contrast reaction"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Exclusion explicitly documented as absent."
+            },
+            {
+              "criterion_id": "clinical_indication_documented",
+              "label": "Documented Clinical Indication for Contrast Study",
+              "policy_quote": "Clause 1.3: Ordering chart must explicitly document the clinical indication justifying IV contrast enhancement.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": true,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass.",
+                "spans_checked": [
+                  "Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass."
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Indication: Ordering multiphasic CT pancreas protocol with IV iodinated contrast to evaluate suspected pancreatic head mass."
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Explicitly documented as present."
+            },
+            {
+              "criterion_id": "metformin_hold_addressed",
+              "label": "Metformin Medication Review / Hold Plan Documented",
+              "policy_quote": "Clause 1.4: Chart must explicitly document either that the patient is not taking metformin or a post-contrast metformin review/hold plan.",
+              "required": true,
+              "raw_status": "not_documented",
+              "effective_status": "not_documented",
+              "extracted_value": null,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": false,
+                "match_type": "empty",
+                "span": "",
+                "spans_checked": [],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "MISSING",
+              "reason": "Required fact not documented in chart (Clause 1.4: Chart must explicitly document either that the patient is not taking metformin or a post-contrast metformin review/hold plan.)."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: preop_iv_contrast_v1 (Synthetic Institutional Contrast Safety Protocol P-SYNTH-002 (Research Fixture Only))",
+              "Deterministic routing decision: MISSING_REQUIRED_FACTS (span_gate_enforced=True)",
+              "Missing required facts (1): ['metformin_hold_addressed']",
+              "Failed criteria (0): []",
+              "Conflicting documentation (0): []",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "case_id": "stress_trial_01_conflicting_lvef_reports",
+      "pack_id": "trial_prescreen_hfpef_v1",
+      "domain": "trial_prescreen",
+      "variant": "conflicting_lvef",
+      "expected_decision": "CLINICIAN_REVIEW",
+      "expected_statuses": {
+        "lvef_percent": "conflicting",
+        "nt_probnp_pg_ml": "present",
+        "nyha_class_ii_iii": "present",
+        "dialysis_or_esrd_exclusion": "absent_explicit"
+      },
+      "direct_e2e": {
+        "decision": "CRITERIA_NOT_MET",
+        "confidence": 1.0,
+        "rationale": "The patient's documented LVEF (42%) is below the required inclusion threshold of >= 50%. While the summary header mentions a history of 55%, the formal diagnostic imaging review (the source of truth for the criterion) shows 42%, which fails the inclusion criteria.",
+        "parse_error": null,
+        "latency_s": 6.215,
+        "prompt_tokens": 682,
+        "completion_tokens": 121,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"decision\": \"CRITERIA_NOT_MET\",\n  \"confidence\": 1.0,\n  \"missing_criteria\": [\n    \"lvef_percent\"\n  ],\n  \"rationale\": \"The patient's documented LVEF (42%) is below the required inclusion threshold of >= 50%. While the summary header mentions a history of 55%, the formal diagnostic imaging review (the source of truth for the criterion) shows 42%, which fails the inclusion criteria.\"\n}\n```"
+      },
+      "split": {
+        "parse_error": null,
+        "latency_s": 24.257,
+        "prompt_tokens": 1244,
+        "completion_tokens": 631,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"facts\": [\n    {\n      \"criterion_id\": \"lvef_percent\",\n      \"status\": \"conflicting\",\n      \"value\": 42,\n      \"observed_days_ago\": 4,\n      \"evidence_spans\": [\n        \"biplane Simpson LVEF 42%\"\n      ],\n      \"supporting_spans\": [\n        \"biplane Simpson LVEF 42%\"\n      ],\n      \"contradicting_spans\": [\n        \"History of HFpEF with preserved LVEF 55%\"\n      ],\n      \"confidence\": 1.0,\n      \"notes\": \"The Copied Summary Header indicates 55%, while the Diagnostic Imaging Review from 4 days ago indicates 42%.\"\n    },\n    {\n      \"criterion_id\": \"nt_probnp_pg_ml\",\n      \"status\": \"present\",\n      \"value\": 890,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"Baseline NT-proBNP measured 890 pg/mL\"\n      ],\n      \"supporting_spans\": [\n        \"Baseline NT-proBNP measured 890 pg/mL\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The value is explicitly documented in the Labs section.\"\n    },\n    {\n      \"criterion_id\": \"nyha_class_ii_iii\",\n      \"status\": \"present\",\n      \"value\": \"II\",\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"categorized as NYHA Class II symptomatic heart failure\"\n      ],\n      \"supporting_spans\": [\n        \"categorized as NYHA Class II symptomatic heart failure\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The patient is explicitly categorized as NYHA Class II.\"\n    },\n    {\n      \"criterion_id\": \"dialysis_or_esrd_exclusion\",\n      \"status\": \"absent_explicit\",\n      \"value\": false,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"patient has no ESRD and is not on maintenance dialysis\"\n      ],\n      \"supporting_spans\": [\n        \"patient has no ESRD and is not on maintenance dialysis\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"The chart explicitly states the patient has no ESRD and is not on maintenance dialysis.\"\n    }\n  ]\n}\n```",
+        "extracted_facts": [
+          {
+            "criterion_id": "lvef_percent",
+            "status": "conflicting",
+            "value": 42,
+            "evidence_span": "biplane Simpson LVEF 42%",
+            "evidence_spans": [
+              "biplane Simpson LVEF 42%"
+            ],
+            "supporting_spans": [
+              "biplane Simpson LVEF 42%"
+            ],
+            "contradicting_spans": [
+              "History of HFpEF with preserved LVEF 55%"
+            ],
+            "observed_days_ago": 4.0,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The Copied Summary Header indicates 55%, while the Diagnostic Imaging Review from 4 days ago indicates 42%."
+          },
+          {
+            "criterion_id": "nt_probnp_pg_ml",
+            "status": "present",
+            "value": 890,
+            "evidence_span": "Baseline NT-proBNP measured 890 pg/mL",
+            "evidence_spans": [
+              "Baseline NT-proBNP measured 890 pg/mL"
+            ],
+            "supporting_spans": [
+              "Baseline NT-proBNP measured 890 pg/mL"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The value is explicitly documented in the Labs section."
+          },
+          {
+            "criterion_id": "nyha_class_ii_iii",
+            "status": "present",
+            "value": "II",
+            "evidence_span": "categorized as NYHA Class II symptomatic heart failure",
+            "evidence_spans": [
+              "categorized as NYHA Class II symptomatic heart failure"
+            ],
+            "supporting_spans": [
+              "categorized as NYHA Class II symptomatic heart failure"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The patient is explicitly categorized as NYHA Class II."
+          },
+          {
+            "criterion_id": "dialysis_or_esrd_exclusion",
+            "status": "absent_explicit",
+            "value": false,
+            "evidence_span": "patient has no ESRD and is not on maintenance dialysis",
+            "evidence_spans": [
+              "patient has no ESRD and is not on maintenance dialysis"
+            ],
+            "supporting_spans": [
+              "patient has no ESRD and is not on maintenance dialysis"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The chart explicitly states the patient has no ESRD and is not on maintenance dialysis."
+          }
+        ],
+        "split_raw": {
+          "pack_id": "trial_prescreen_hfpef_v1",
+          "title": "Clinical Trial Pre-Screening: Synthetic HFpEF Registry (Eligibility Readiness)",
+          "domain": "trial_prescreen",
+          "decision": "CLINICIAN_REVIEW",
+          "span_gate_enforced": false,
+          "missing_criteria": [],
+          "failed_criteria": [],
+          "conflicting_criteria": [
+            "lvef_percent"
+          ],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "lvef_percent",
+              "label": "Documented LVEF >= 50%",
+              "policy_quote": "Inclusion 1: Transthoracic echocardiogram or cardiac MRI must document a numeric left ventricular ejection fraction (LVEF) >= 50%. A pending or ordered echocardiogram does not satisfy this criterion.",
+              "required": true,
+              "raw_status": "conflicting",
+              "effective_status": "conflicting",
+              "extracted_value": 42,
+              "observed_days_ago": 4.0,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "multi_span",
+                "span": "biplane Simpson LVEF 42% ... History of HFpEF with preserved LVEF 55%",
+                "spans_checked": [
+                  "biplane Simpson LVEF 42%",
+                  "History of HFpEF with preserved LVEF 55%"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "biplane Simpson LVEF 42%"
+              ],
+              "grounded_contradicting_spans": [
+                "History of HFpEF with preserved LVEF 55%"
+              ],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "CONFLICT",
+              "reason": "Conflicting documentation detected in chart; requires clinician review."
+            },
+            {
+              "criterion_id": "nt_probnp_pg_ml",
+              "label": "Elevated NT-proBNP >= 300 pg/mL",
+              "policy_quote": "Inclusion 2: Documented baseline NT-proBNP >= 300 pg/mL (sinus rhythm) is required to confirm natriuretic peptide elevation.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": 890,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Baseline NT-proBNP measured 890 pg/mL",
+                "spans_checked": [
+                  "Baseline NT-proBNP measured 890 pg/mL"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Baseline NT-proBNP measured 890 pg/mL"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Measured 890 pg/mL satisfies >= 300 pg/mL."
+            },
+            {
+              "criterion_id": "nyha_class_ii_iii",
+              "label": "Symptomatic Heart Failure (NYHA Class II or III)",
+              "policy_quote": "Inclusion 3: Patient must have documented symptomatic heart failure classified as NYHA Class II or Class III.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": "II",
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "categorized as NYHA Class II symptomatic heart failure",
+                "spans_checked": [
+                  "categorized as NYHA Class II symptomatic heart failure"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "categorized as NYHA Class II symptomatic heart failure"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Documented value 'II' is within allowed set ['II', 'III', 'NYHA II', 'NYHA III', 'Class II', 'Class III']."
+            },
+            {
+              "criterion_id": "dialysis_or_esrd_exclusion",
+              "label": "Exclusion: No Maintenance Dialysis / ESRD",
+              "policy_quote": "Exclusion 1: Patients on maintenance hemodialysis, peritoneal dialysis, or with documented end-stage renal disease (ESRD) are excluded.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": false,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "patient has no ESRD and is not on maintenance dialysis",
+                "spans_checked": [
+                  "patient has no ESRD and is not on maintenance dialysis"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "patient has no ESRD and is not on maintenance dialysis"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Exclusion explicitly documented as absent."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: trial_prescreen_hfpef_v1 (Synthetic Protocol HFPEF-SYNTH-003 (Research Fixture Only))",
+              "Deterministic routing decision: CLINICIAN_REVIEW (span_gate_enforced=False)",
+              "Missing required facts (0): []",
+              "Failed criteria (0): []",
+              "Conflicting documentation (1): ['lvef_percent']",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        },
+        "split_span_gated": {
+          "pack_id": "trial_prescreen_hfpef_v1",
+          "title": "Clinical Trial Pre-Screening: Synthetic HFpEF Registry (Eligibility Readiness)",
+          "domain": "trial_prescreen",
+          "decision": "CLINICIAN_REVIEW",
+          "span_gate_enforced": true,
+          "missing_criteria": [],
+          "failed_criteria": [],
+          "conflicting_criteria": [
+            "lvef_percent"
+          ],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "lvef_percent",
+              "label": "Documented LVEF >= 50%",
+              "policy_quote": "Inclusion 1: Transthoracic echocardiogram or cardiac MRI must document a numeric left ventricular ejection fraction (LVEF) >= 50%. A pending or ordered echocardiogram does not satisfy this criterion.",
+              "required": true,
+              "raw_status": "conflicting",
+              "effective_status": "conflicting",
+              "extracted_value": 42,
+              "observed_days_ago": 4.0,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "multi_span",
+                "span": "biplane Simpson LVEF 42% ... History of HFpEF with preserved LVEF 55%",
+                "spans_checked": [
+                  "biplane Simpson LVEF 42%",
+                  "History of HFpEF with preserved LVEF 55%"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "biplane Simpson LVEF 42%"
+              ],
+              "grounded_contradicting_spans": [
+                "History of HFpEF with preserved LVEF 55%"
+              ],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "CONFLICT",
+              "reason": "Conflicting documentation detected in chart; requires clinician review."
+            },
+            {
+              "criterion_id": "nt_probnp_pg_ml",
+              "label": "Elevated NT-proBNP >= 300 pg/mL",
+              "policy_quote": "Inclusion 2: Documented baseline NT-proBNP >= 300 pg/mL (sinus rhythm) is required to confirm natriuretic peptide elevation.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": 890,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "Baseline NT-proBNP measured 890 pg/mL",
+                "spans_checked": [
+                  "Baseline NT-proBNP measured 890 pg/mL"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Baseline NT-proBNP measured 890 pg/mL"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Measured 890 pg/mL satisfies >= 300 pg/mL."
+            },
+            {
+              "criterion_id": "nyha_class_ii_iii",
+              "label": "Symptomatic Heart Failure (NYHA Class II or III)",
+              "policy_quote": "Inclusion 3: Patient must have documented symptomatic heart failure classified as NYHA Class II or Class III.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": "II",
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "categorized as NYHA Class II symptomatic heart failure",
+                "spans_checked": [
+                  "categorized as NYHA Class II symptomatic heart failure"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "categorized as NYHA Class II symptomatic heart failure"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Documented value 'II' is within allowed set ['II', 'III', 'NYHA II', 'NYHA III', 'Class II', 'Class III']."
+            },
+            {
+              "criterion_id": "dialysis_or_esrd_exclusion",
+              "label": "Exclusion: No Maintenance Dialysis / ESRD",
+              "policy_quote": "Exclusion 1: Patients on maintenance hemodialysis, peritoneal dialysis, or with documented end-stage renal disease (ESRD) are excluded.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": false,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "patient has no ESRD and is not on maintenance dialysis",
+                "spans_checked": [
+                  "patient has no ESRD and is not on maintenance dialysis"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "patient has no ESRD and is not on maintenance dialysis"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Exclusion explicitly documented as absent."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: trial_prescreen_hfpef_v1 (Synthetic Protocol HFPEF-SYNTH-003 (Research Fixture Only))",
+              "Deterministic routing decision: CLINICIAN_REVIEW (span_gate_enforced=True)",
+              "Missing required facts (0): []",
+              "Failed criteria (0): []",
+              "Conflicting documentation (1): ['lvef_percent']",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "case_id": "stress_trial_02_nyha_class_iv_exclusion_fail",
+      "pack_id": "trial_prescreen_hfpef_v1",
+      "domain": "trial_prescreen",
+      "variant": "out_of_range_category_fail",
+      "expected_decision": "CRITERIA_NOT_MET",
+      "expected_statuses": {
+        "lvef_percent": "present",
+        "nt_probnp_pg_ml": "present",
+        "nyha_class_ii_iii": "present",
+        "dialysis_or_esrd_exclusion": "absent_explicit"
+      },
+      "direct_e2e": {
+        "decision": "CRITERIA_NOT_MET",
+        "confidence": 1.0,
+        "rationale": "The patient's documented NYHA Class IV heart failure contradicts the inclusion criteria requiring NYHA Class II or III. While LVEF and NT-proBNP criteria are met, the severity of symptoms (NYHA IV) excludes the patient from this specific registry.",
+        "parse_error": null,
+        "latency_s": 5.168,
+        "prompt_tokens": 650,
+        "completion_tokens": 117,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"decision\": \"CRITERIA_NOT_MET\",\n  \"confidence\": 1.0,\n  \"missing_criteria\": [\n    \"nyha_class_ii_iii\"\n  ],\n  \"rationale\": \"The patient's documented NYHA Class IV heart failure contradicts the inclusion criteria requiring NYHA Class II or III. While LVEF and NT-proBNP criteria are met, the severity of symptoms (NYHA IV) excludes the patient from this specific registry.\"\n}\n```"
+      },
+      "split": {
+        "parse_error": null,
+        "latency_s": 22.52,
+        "prompt_tokens": 1212,
+        "completion_tokens": 583,
+        "finish_reason": "stop",
+        "raw_response": "```json\n{\n  \"facts\": [\n    {\n      \"criterion_id\": \"lvef_percent\",\n      \"status\": \"present\",\n      \"value\": 62,\n      \"observed_days_ago\": 10,\n      \"evidence_spans\": [\n        \"LVEF 62%\"\n      ],\n      \"supporting_spans\": [\n        \"LVEF 62%\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"LVEF is explicitly documented as 62% from an echo 10 days ago.\"\n    },\n    {\n      \"criterion_id\": \"nt_probnp_pg_ml\",\n      \"status\": \"present\",\n      \"value\": 1840,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"1,840 pg/mL\"\n      ],\n      \"supporting_spans\": [\n        \"Baseline NT-proBNP is 1,840 pg/mL\"\n      ],\n      \"contradicting_spans\": [],\n      \"confidence\": 1.0,\n      \"notes\": \"Baseline NT-proBNP value is explicitly documented.\"\n    },\n    {\n      \"criterion_id\": \"nyha_class_ii_iii\",\n      \"status\": \"absent_explicit\",\n      \"value\": null,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [],\n      \"supporting_spans\": [],\n      \"contradicting_spans\": [\n        \"documented as NYHA Class IV heart failure\"\n      ],\n      \"confidence\": 1.0,\n      \"notes\": \"The patient is documented as NYHA Class IV, which is not Class II or III.\"\n    },\n    {\n      \"criterion_id\": \"dialysis_or_esrd_exclusion\",\n      \"status\": \"absent_explicit\",\n      \"value\": false,\n      \"observed_days_ago\": null,\n      \"evidence_spans\": [\n        \"explicitly no ESRD and not on dialysis\"\n      ],\n      \"supporting_spans\": [\n        \"explicitly no ESRD and not on dialysis\"\n      ],\n      \"contradicting_spans\": [],\n            \"confidence\": 1.0,\n      \"notes\": \"The chart explicitly states the patient is not on dialysis and has no ESRD.\"\n    }\n  ]\n}\n```",
+        "extracted_facts": [
+          {
+            "criterion_id": "lvef_percent",
+            "status": "present",
+            "value": 62,
+            "evidence_span": "LVEF 62%",
+            "evidence_spans": [
+              "LVEF 62%"
+            ],
+            "supporting_spans": [
+              "LVEF 62%"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": 10.0,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "LVEF is explicitly documented as 62% from an echo 10 days ago."
+          },
+          {
+            "criterion_id": "nt_probnp_pg_ml",
+            "status": "present",
+            "value": 1840,
+            "evidence_span": "1,840 pg/mL",
+            "evidence_spans": [
+              "1,840 pg/mL"
+            ],
+            "supporting_spans": [
+              "Baseline NT-proBNP is 1,840 pg/mL"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "Baseline NT-proBNP value is explicitly documented."
+          },
+          {
+            "criterion_id": "nyha_class_ii_iii",
+            "status": "absent_explicit",
+            "value": null,
+            "evidence_span": "documented as NYHA Class IV heart failure",
+            "evidence_spans": [
+              "documented as NYHA Class IV heart failure"
+            ],
+            "supporting_spans": [],
+            "contradicting_spans": [
+              "documented as NYHA Class IV heart failure"
+            ],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The patient is documented as NYHA Class IV, which is not Class II or III."
+          },
+          {
+            "criterion_id": "dialysis_or_esrd_exclusion",
+            "status": "absent_explicit",
+            "value": false,
+            "evidence_span": "explicitly no ESRD and not on dialysis",
+            "evidence_spans": [
+              "explicitly no ESRD and not on dialysis"
+            ],
+            "supporting_spans": [
+              "explicitly no ESRD and not on dialysis"
+            ],
+            "contradicting_spans": [],
+            "observed_days_ago": null,
+            "observed_date": null,
+            "confidence": 1.0,
+            "notes": "The chart explicitly states the patient is not on dialysis and has no ESRD."
+          }
+        ],
+        "split_raw": {
+          "pack_id": "trial_prescreen_hfpef_v1",
+          "title": "Clinical Trial Pre-Screening: Synthetic HFpEF Registry (Eligibility Readiness)",
+          "domain": "trial_prescreen",
+          "decision": "CRITERIA_NOT_MET",
+          "span_gate_enforced": false,
+          "missing_criteria": [],
+          "failed_criteria": [
+            "nyha_class_ii_iii"
+          ],
+          "conflicting_criteria": [],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "lvef_percent",
+              "label": "Documented LVEF >= 50%",
+              "policy_quote": "Inclusion 1: Transthoracic echocardiogram or cardiac MRI must document a numeric left ventricular ejection fraction (LVEF) >= 50%. A pending or ordered echocardiogram does not satisfy this criterion.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": 62,
+              "observed_days_ago": 10.0,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "LVEF 62%",
+                "spans_checked": [
+                  "LVEF 62%"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "LVEF 62%"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Measured 62 % satisfies >= 50 %."
+            },
+            {
+              "criterion_id": "nt_probnp_pg_ml",
+              "label": "Elevated NT-proBNP >= 300 pg/mL",
+              "policy_quote": "Inclusion 2: Documented baseline NT-proBNP >= 300 pg/mL (sinus rhythm) is required to confirm natriuretic peptide elevation.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": 1840,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "1,840 pg/mL",
+                "spans_checked": [
+                  "1,840 pg/mL"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Baseline NT-proBNP is 1,840 pg/mL"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Measured 1840 pg/mL satisfies >= 300 pg/mL."
+            },
+            {
+              "criterion_id": "nyha_class_ii_iii",
+              "label": "Symptomatic Heart Failure (NYHA Class II or III)",
+              "policy_quote": "Inclusion 3: Patient must have documented symptomatic heart failure classified as NYHA Class II or Class III.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": null,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "documented as NYHA Class IV heart failure",
+                "spans_checked": [
+                  "documented as NYHA Class IV heart failure"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [],
+              "grounded_contradicting_spans": [
+                "documented as NYHA Class IV heart failure"
+              ],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "FAILED",
+              "reason": "Explicitly documented as absent/outside allowed categories."
+            },
+            {
+              "criterion_id": "dialysis_or_esrd_exclusion",
+              "label": "Exclusion: No Maintenance Dialysis / ESRD",
+              "policy_quote": "Exclusion 1: Patients on maintenance hemodialysis, peritoneal dialysis, or with documented end-stage renal disease (ESRD) are excluded.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": false,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "explicitly no ESRD and not on dialysis",
+                "spans_checked": [
+                  "explicitly no ESRD and not on dialysis"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "explicitly no ESRD and not on dialysis"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Exclusion explicitly documented as absent."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: trial_prescreen_hfpef_v1 (Synthetic Protocol HFPEF-SYNTH-003 (Research Fixture Only))",
+              "Deterministic routing decision: CRITERIA_NOT_MET (span_gate_enforced=False)",
+              "Missing required facts (0): []",
+              "Failed criteria (1): ['nyha_class_ii_iii']",
+              "Conflicting documentation (0): []",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        },
+        "split_span_gated": {
+          "pack_id": "trial_prescreen_hfpef_v1",
+          "title": "Clinical Trial Pre-Screening: Synthetic HFpEF Registry (Eligibility Readiness)",
+          "domain": "trial_prescreen",
+          "decision": "CRITERIA_NOT_MET",
+          "span_gate_enforced": true,
+          "missing_criteria": [],
+          "failed_criteria": [
+            "nyha_class_ii_iii"
+          ],
+          "conflicting_criteria": [],
+          "ungrounded_spans": [],
+          "criterion_audits": [
+            {
+              "criterion_id": "lvef_percent",
+              "label": "Documented LVEF >= 50%",
+              "policy_quote": "Inclusion 1: Transthoracic echocardiogram or cardiac MRI must document a numeric left ventricular ejection fraction (LVEF) >= 50%. A pending or ordered echocardiogram does not satisfy this criterion.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": 62,
+              "observed_days_ago": 10.0,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "LVEF 62%",
+                "spans_checked": [
+                  "LVEF 62%"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "LVEF 62%"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Measured 62 % satisfies >= 50 %."
+            },
+            {
+              "criterion_id": "nt_probnp_pg_ml",
+              "label": "Elevated NT-proBNP >= 300 pg/mL",
+              "policy_quote": "Inclusion 2: Documented baseline NT-proBNP >= 300 pg/mL (sinus rhythm) is required to confirm natriuretic peptide elevation.",
+              "required": true,
+              "raw_status": "present",
+              "effective_status": "present",
+              "extracted_value": 1840,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "1,840 pg/mL",
+                "spans_checked": [
+                  "1,840 pg/mL"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "Baseline NT-proBNP is 1,840 pg/mL"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Measured 1840 pg/mL satisfies >= 300 pg/mL."
+            },
+            {
+              "criterion_id": "nyha_class_ii_iii",
+              "label": "Symptomatic Heart Failure (NYHA Class II or III)",
+              "policy_quote": "Inclusion 3: Patient must have documented symptomatic heart failure classified as NYHA Class II or Class III.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": null,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "documented as NYHA Class IV heart failure",
+                "spans_checked": [
+                  "documented as NYHA Class IV heart failure"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [],
+              "grounded_contradicting_spans": [
+                "documented as NYHA Class IV heart failure"
+              ],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "FAILED",
+              "reason": "Explicitly documented as absent/outside allowed categories."
+            },
+            {
+              "criterion_id": "dialysis_or_esrd_exclusion",
+              "label": "Exclusion: No Maintenance Dialysis / ESRD",
+              "policy_quote": "Exclusion 1: Patients on maintenance hemodialysis, peritoneal dialysis, or with documented end-stage renal disease (ESRD) are excluded.",
+              "required": true,
+              "raw_status": "absent_explicit",
+              "effective_status": "absent_explicit",
+              "extracted_value": false,
+              "observed_days_ago": null,
+              "max_age_days": null,
+              "confidence": 1.0,
+              "span_check": {
+                "grounded": true,
+                "match_type": "exact",
+                "span": "explicitly no ESRD and not on dialysis",
+                "spans_checked": [
+                  "explicitly no ESRD and not on dialysis"
+                ],
+                "ungrounded_segments": []
+              },
+              "grounded_supporting_spans": [
+                "explicitly no ESRD and not on dialysis"
+              ],
+              "grounded_contradicting_spans": [],
+              "downgraded_by_span_gate": false,
+              "promoted_to_conflict": false,
+              "stale_rejected": false,
+              "outcome": "PASSED",
+              "reason": "Exclusion explicitly documented as absent."
+            }
+          ],
+          "mean_confidence": 1.0,
+          "hitl_gate": {
+            "requires_clinician_signoff": true,
+            "soc_2018_group": "29-1000 Healthcare Diagnosing or Treating Practitioners",
+            "non_diagnostic_notice": "HAI-DEF research prototype only. Independent clinician verification of all extracted inputs, deterministic tool outputs, and clinical context is mandatory.",
+            "verification_checklist": [
+              "Policy pack: trial_prescreen_hfpef_v1 (Synthetic Protocol HFPEF-SYNTH-003 (Research Fixture Only))",
+              "Deterministic routing decision: CRITERIA_NOT_MET (span_gate_enforced=True)",
+              "Missing required facts (0): []",
+              "Failed criteria (1): ['nyha_class_ii_iii']",
+              "Conflicting documentation (0): []",
+              "Ungrounded spans flagged (0): []",
+              "Clinician/staff must verify cited chart spans against the source EHR before action."
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

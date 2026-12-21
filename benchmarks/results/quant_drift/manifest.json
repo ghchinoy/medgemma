@@ -1,0 +1,87 @@
+{
+  "audit_id": "medgemma_wbd_quant_drift_v1",
+  "host": "Apple M5 32 GiB unified RAM (macOS 27.3)",
+  "notes": "26B BF16 (47.04 GiB) requires 64 GB+ Mac or Vertex AI; 26B Q6_K (21.58 GiB) serves as local high-precision 26B reference (pushed 32 GiB host to 5% free RAM, confirming Q6_K belongs on 48 GB+ Macs). E4B BF16 (14.02 GiB) runs lossless locally as the uncompressed bfloat16 reference.",
+  "arms": [
+    {
+      "arm_id": "E4B-GGUF-BF16",
+      "family": "E4B",
+      "quant": "BF16",
+      "runtime": "llama-server",
+      "is_reference": true,
+      "peak_ram_note": "14.0 GiB GGUF (MP 15%)",
+      "stress_receipt": "benchmarks/results/quant_drift/eval_abstention_E4B-GGUF-BF16_20261221T191122Z.json",
+      "parity_receipt": "benchmarks/results/quant_drift/eval_clinical_E4B-GGUF-BF16_20261221T192607Z.json"
+    },
+    {
+      "arm_id": "E4B-GGUF-Q8_0",
+      "family": "E4B",
+      "quant": "Q8_0",
+      "runtime": "llama-server",
+      "is_reference": false,
+      "peak_ram_note": "7.5 GiB GGUF (MP 22%)",
+      "stress_receipt": "benchmarks/results/quant_drift/eval_abstention_E4B-GGUF-Q8_0_20261221T183434Z.json",
+      "parity_receipt": "benchmarks/results/eval_clinical_E4B-llama-Q8_20261208T071816Z.json"
+    },
+    {
+      "arm_id": "E4B-GGUF-Q4_K_M",
+      "family": "E4B",
+      "quant": "Q4_K_M",
+      "runtime": "llama-server",
+      "is_reference": false,
+      "peak_ram_note": "5.3 GiB GGUF",
+      "stress_receipt": "benchmarks/results/quant_drift/eval_abstention_E4B-GGUF-Q4_K_M_20261221T185317Z.json",
+      "parity_receipt": "benchmarks/results/quant_drift/eval_clinical_E4B-GGUF-Q4_K_M_20261221T185934Z.json"
+    },
+    {
+      "arm_id": "E4B-MLX-8bit",
+      "family": "E4B",
+      "quant": "MLX-8bit",
+      "runtime": "mlx-lm",
+      "is_reference": false,
+      "peak_ram_note": "8.2 GB MLX",
+      "stress_receipt": "benchmarks/results/stress_v1_2/eval_abstention_E4B-mlx-8bit-v1.2-nothink_20261219T232814Z.json",
+      "parity_receipt": null
+    },
+    {
+      "arm_id": "E4B-MLX-8bit-LoRA",
+      "family": "E4B",
+      "quant": "MLX-8bit+LoRA",
+      "runtime": "mlx-lm",
+      "is_reference": false,
+      "peak_ram_note": "8.2 GB + LoRA",
+      "stress_receipt": "benchmarks/results/quant_drift/eval_abstention_E4B-MLX-8bit-LoRA_20261221T184015Z.json",
+      "parity_receipt": null
+    },
+    {
+      "arm_id": "26B-GGUF-Q6_K",
+      "family": "26B",
+      "quant": "Q6_K",
+      "runtime": "llama-server",
+      "is_reference": true,
+      "peak_ram_note": "21.6 GiB GGUF (MP 5%)",
+      "stress_receipt": "benchmarks/results/quant_drift/eval_abstention_26B-GGUF-Q6_K_20261221T193134Z.json",
+      "parity_receipt": "benchmarks/results/quant_drift/eval_clinical_26B-GGUF-Q6_K_20261221T193619Z.json"
+    },
+    {
+      "arm_id": "26B-GGUF-Q4_K_M",
+      "family": "26B",
+      "quant": "Q4_K_M",
+      "runtime": "llama-server",
+      "is_reference": false,
+      "peak_ram_note": "15.3 GiB GGUF (MP 13%)",
+      "stress_receipt": "benchmarks/results/quant_drift/eval_abstention_26B-GGUF-Q4_K_M_20261221T184512Z.json",
+      "parity_receipt": "benchmarks/results/eval_clinical_26B-llama-Q4_20261208T072331Z.json"
+    },
+    {
+      "arm_id": "26B-MLX-4bit",
+      "family": "26B",
+      "quant": "MLX-4bit",
+      "runtime": "mlx-lm",
+      "is_reference": false,
+      "peak_ram_note": "14.4 GB MLX",
+      "stress_receipt": "benchmarks/results/quant_drift/eval_abstention_26B-MLX-4bit_20261221T184839Z.json",
+      "parity_receipt": null
+    }
+  ]
+}

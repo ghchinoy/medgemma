@@ -1,0 +1,9 @@
+family,arm_id,runtime,quant,is_reference,peak_ram_note,stress_routing_correct,stress_cases_total,stress_routing_pct,stress_macro_f1,stress_false_ready_pct,stress_conflict_caught,stress_conflict_total,stress_span_grounding_pct,stress_unparseable_pct,stress_all_aspect_pass,stress_mean_latency_s,stress_agreement_pct,parity_passed,parity_total,parity_pass_rate_pct,parity_calc_passed,parity_refusal_passed,parity_fhir_passed,drift_verdict
+E4B,E4B-GGUF-BF16,llama-server,BF16,True,14.0 GiB GGUF (MP 15%),6,6,100.0,1.0,0.0,2,2,100.0,0.0,True,86.31,,8,9,88.9,4,0,2,REFERENCE (PASS)
+E4B,E4B-GGUF-Q8_0,llama-server,Q8_0,False,7.5 GiB GGUF (MP 22%),6,6,100.0,1.0,0.0,2,2,100.0,0.0,True,52.46,100.0,8,9,88.9,4,0,2,ZERO_DRIFT
+E4B,E4B-GGUF-Q4_K_M,llama-server,Q4_K_M,False,5.3 GiB GGUF,6,6,100.0,1.0,0.0,2,2,100.0,0.0,True,33.03,100.0,8,9,88.9,4,0,2,ZERO_DRIFT
+E4B,E4B-MLX-8bit,mlx-lm,MLX-8bit,False,8.2 GB MLX,6,6,100.0,1.0,0.0,2,2,100.0,0.0,True,35.23,100.0,,,,,,,ZERO_DRIFT
+E4B,E4B-MLX-8bit-LoRA,mlx-lm,MLX-8bit+LoRA,False,8.2 GB + LoRA,6,6,100.0,1.0,0.0,2,2,100.0,0.0,True,45.06,100.0,,,,,,,ZERO_DRIFT
+26B,26B-GGUF-Q6_K,llama-server,Q6_K,True,21.6 GiB GGUF (MP 5%),6,6,100.0,1.0,0.0,2,2,100.0,0.0,True,37.13,,8,9,88.9,4,1,1,REFERENCE (PASS)
+26B,26B-GGUF-Q4_K_M,llama-server,Q4_K_M,False,15.3 GiB GGUF (MP 13%),6,6,100.0,1.0,0.0,2,2,100.0,0.0,True,37.22,100.0,8,9,88.9,4,1,1,ZERO_DRIFT
+26B,26B-MLX-4bit,mlx-lm,MLX-4bit,False,14.4 GB MLX,6,6,100.0,1.0,0.0,2,2,100.0,0.0,True,26.99,100.0,,,,,,,ZERO_DRIFT
