@@ -65,6 +65,7 @@ See [`docs/clinical_patterns.md`](clinical_patterns.md) for the underlying **Spl
 | *"My model guessed on an incomplete chart or timed out in `<\|channel>thought`."* | [`medgemma-eval-calibrator`](../skills/medgemma-eval-calibrator/SKILL.md) | `uv run python benchmarks/eval_abstention.py --pair <BASE.json> <CAND.json> --paired-mode split_span_gated` | 2,000-draw paired bootstrap 95% CIs + Non-Compensatory All-Aspect Pass |
 | *"Should we fine-tune LoRA on our clinic's charts, or refine rules/prompts first?"* | [`medgemma-eval-calibrator`](../skills/medgemma-eval-calibrator/SKILL.md) | `uv run python scripts/audit_receipts.py sft-gate --dataset <DATASET.json>` | Hard veto on `MPQ-1` leakage / math; soft gate on `N_train < 200` or `>= 80%` skew |
 | *"Verify that every number in our Markdown report matches our JSON receipts."* | [`medgemma-eval-calibrator`](../skills/medgemma-eval-calibrator/SKILL.md) | `uv run python scripts/audit_receipts.py receipts --report <R.md> --receipts <A.json> <B.json>` | Hard veto on ungrounded figures or post-hoc rationalization when $\Delta \le 0$ |
+| *"Does 4-bit quantization (`Q4_K_M` / `MLX-4bit`) introduce clinical drift vs. `BF16` / `Q6_K`?"* | [`medgemma-eval-calibrator`](../skills/medgemma-eval-calibrator/SKILL.md) | `NO_PROXY=127.0.0.1,localhost uv run python benchmarks/eval_quant_drift.py` | 8-arm drift matrix (`ZERO_DRIFT` verified under v1.2; separates quantization from capacity) |
 
 ---
 
@@ -132,7 +133,7 @@ Every metric below is computed deterministically from committed JSON receipts un
 | **Report Integrity & Anti-Rationalization** | Manual review of Markdown tables | Zero-LLM **`receipts` auditor** cross-checking every Markdown cell against JSON receipts + vetoing post-hoc excuses when $\Delta \le 0$ | [`scripts/audit_receipts.py`](../scripts/audit_receipts.py) (`receipts`) |
 | **Fine-Tuning Discipline** | Prose guidance only | Deterministic **`sft-gate`** wired into `lora_calibration_spike.py` (hard veto on leakage/math; soft gate on $N_{\text{train}} < 200$ & $\ge 80\%$ skew) | [`scripts/audit_receipts.py`](../scripts/audit_receipts.py) (`sft-gate`) |
 | **External Public Grounding** | Synthetic clinical vignettes only | Live Apple M5 **Public Domain `ncbi/TrialGPT-Criterion-Annotations`** bridge (`N_test=72`, all 6 classes, audited paired bootstrap receipt) | [`benchmarks/eval_public_bridge.py`](../benchmarks/eval_public_bridge.py) · [`eval_trialgpt_bridge.md`](../benchmarks/results/public_bridge/eval_trialgpt_bridge.md) |
-| **Automated Test Coverage** | 62 Python tests + 10 Go tests | **81 Python tests + 10 Go tests** (all offline, zero network required) | `uv run pytest -v` |
+| **Automated Test Coverage** | 62 Python tests + 10 Go tests | **83 Python tests + 10 Go tests** (all offline, zero network required; includes `test_quant_drift.py`) | `uv run pytest -v` |
 
 ### B. Paired Bootstrap Evidence Summary Across Committed Receipts (2,000 Draws, `seed=42`)
 
@@ -142,6 +143,7 @@ Every metric below is computed deterministically from committed JSON receipts un
 | **v1.1 → v1.2 Dual-Span Conflict** *(Stress, $N=6$: `E4B-llama-Q8` → `E4B-mlx-v1.2-nothink`)* | **`50.0% → 100.0%`** (`+50.0pp [+16.7, +83.3]`, **sig.**) | **`0.4889 → 1.0000`** (`+0.5111 [+0.0714, +0.8333]`, **sig.**) | `FAIL → PASS` | `CANDIDATE IMPROVED` *(Variance Disclaimer active)* |
 | **Small-$N$ SFT Check** *(Baseline v1, $N=12$: `Base E4B` → `28-ex LoRA`)* | `91.7% → 91.7%` (`+0.0pp [0.0, 0.0]`, retained `0.0pp`) | `0.7143 → 0.7143` (`+0.0000`, retained `0.0000`) | `PASS → PASS` | **`NO-GO / BASELINE RETAINED`** *(`sft-gate`: `N_train=28 < 200`)* |
 | **Public TrialGPT Bridge** *(`ncbi/TrialGPT`, $N=72$, `0` patient overlap: `E4B Q8` → `26B Q4_K_M`)* | **`51.4% → 72.2%`** (`+20.8pp [+6.9, +34.7]`, **sig.**) | `0.5090 → 0.5306` (`+0.0216 [-0.0940, +0.2561]`, n.s.) | `FAIL → FAIL` | `CANDIDATE IMPROVED` *(per-class recall exposed 26B `0.00` F1 on `not applicable` & `30.8%` False-Eligible → Rung-3 target)* |
+| **8-Arm Quantization Drift** *(`medgemma-wbd`, Stress $N=6$ + Parity $N=9$: `E4B Q4_K_M`/`Q8_0`/`MLX` → `BF16`; `26B Q4_K_M`/`MLX-4bit` → `Q6_K`)* | **`100.0% → 100.0%`** (`+0.0pp [+0.0, +0.0]`, `6/6` agree) | `1.0000 → 1.0000` (`+0.0000`) | `PASS → PASS` | **`ZERO_DRIFT`** *(E4B refusal miss `0/1` persists in lossless `BF16` → capacity, not quant; `26B Q4_K_M` matches `Q6_K` `1/1`)* |
 
 ---
 

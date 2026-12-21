@@ -52,6 +52,12 @@ HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost \
 # 26B-A4B MoE feasibility (24 GB+ Macs; add --gguf-file / --mmproj-file on 36 GB+ Macs)
 HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost \
   uv run python benchmarks/feasibility_26b.py --output-dir benchmarks/results/<chip>-<ram>gb
+
+# Optional (32 GB+ Macs): Quantization Clinical-Fidelity Drift Audit (medgemma-wbd)
+# Compares Q4_K_M / Q8_0 / MLX against lossless E4B BF16 & 26B Q6_K on Stress v1 + 9-case parity
+# (Note: 26B Q6_K is 21.6 GiB -> leaves ~5% free RAM on 32 GiB Macs; best on 36-48 GB+ Macs)
+HF_HUB_DISABLE_XET=1 NO_PROXY=127.0.0.1,localhost \
+  uv run python benchmarks/eval_quant_drift.py --output-dir benchmarks/results/<chip>-<ram>gb/quant_drift
 ```
 
 ### Step 4 — Audit Receipts Before Sharing

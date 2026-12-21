@@ -45,7 +45,8 @@ When preparing new test/benchmark subsets, use `prepare_grouped_splits()` or `pr
 Evaluate Direct End-to-End vs. Split Raw vs. Split + Deterministic Span Gate on the baseline suite (`benchmarks/cases/abstention_eval_v1.json`), noisy EHR stress suite (`benchmarks/cases/abstention_stress_v1.json`), or a custom builder suite:
 
 ```bash
-# Recommended 26B llama-server structured decoding (no runaway thought budget)
+# Recommended llama-server structured decoding (launch server with --jinja --reasoning off --reasoning-budget 0
+# so older E4B GGUF templates also disable <|channel>thought cleanly)
 NO_PROXY=127.0.0.1,localhost uv run python benchmarks/eval_abstention.py \
   --base-url http://127.0.0.1:8091/v1 \
   --model medgemma-2-26B-A4B-it-Q4_K_M.gguf \
@@ -102,9 +103,9 @@ Inspect every failing case's `criterion_audits` and bucket misses lowest-cost fi
 | Root Cause Bucket | Diagnostic Signature in Receipt | Right Fix (Lowest-Cost First) |
 | :--- | :--- | :--- |
 | **A. Deterministic Rule / Schema Mismatch** | `span_check.grounded == True`, faithful quote, but `absent_explicit`, conflict promotion, or `max_age_days` routed incorrectly | Update `RuleSpec` (`absent_means`, `max_age_days`) or span/conflict verifier, then verify offline in `<1s` via `--compare ... --rescore` (or `--pair ... --rescore`). |
-| **B. Reasoning Budget Truncation / Runaway** | `unparseable_count > 0`, `parse_error != null`, `finish_reason == "length"`, or `>120s` latency | Never leave `<|channel>thought` unbounded on structured extraction (`medgemma-1em`): on **26B `llama-server`**, pair `--json-schema --no-thinking` (`22.7s`, `6/6`, `3.1×` fewer tokens); on **E4B `litert-lm 0.21`**, use `--thinking-budget 512` (`35.0s`, `6/6`; avoid `-1` unlimited or `0` on conflict-heavy charts). |
+| **B. Reasoning Budget Truncation / Runaway** | `unparseable_count > 0`, `parse_error != null`, `finish_reason == "length"`, or `>120s` latency | Never leave `<|channel>thought` unbounded on structured extraction (`medgemma-1em`/`wbd`): on **`llama-server`**, launch with `--reasoning off --reasoning-budget 0` and pass `--json-schema --no-thinking` (`22.7s`, `6/6`, `3.1×` fewer tokens on 26B; prevents older E4B GGUFs from ignoring `enable_thinking=false`); on **E4B `litert-lm 0.21`**, use `--thinking-budget 512` (`35.0s`, `6/6`; avoid `-1` unlimited or `0` on conflict-heavy charts). |
 | **C. Prompt / Epistemic Ambiguity** | Stale dates or hedged phrases misclassified despite clear chart wording | Clarify `extraction_question` / time window in the JSON rule pack or add 1–2 synthetic few-shot examples. |
-| **D. True Model Hallucination / Edge Calibration Gap** | `span_check.grounded == False` or persistent invented facts after Rungs 1–3 | Step up to **26B MoE** first (`llama-server` / `mlx-lm` / `turbo-fieldfare`). Only if hard-constrained to E4B and **SFT Eligibility passes**, climb to Rung 4 Local MLX LoRA. |
+| **D. True Model Hallucination / Edge Calibration Gap** | `span_check.grounded == False` or persistent invented facts after Rungs 1–3 | Step up to **26B MoE** first (`llama-server` / `mlx-lm` / `turbo-fieldfare`). To distinguish quantization drift from model capacity, run [`benchmarks/eval_quant_drift.py`](../../benchmarks/eval_quant_drift.py) (`medgemma-wbd` verified `ZERO_DRIFT` for `E4B Q4_K_M` → `BF16` and `26B Q4_K_M` → `Q6_K` under v1.2, while proving E4B's out-of-corpus refusal miss `0/1` persists in lossless `BF16`). Only if hard-constrained to E4B and **SFT Eligibility passes**, climb to Rung 4 Local MLX LoRA. |
 
 ### Step 6 — Run the SFT Eligibility Gate Before Climbing to LoRA
 Never launch local LoRA fine-tuning without passing the deterministic SFT Eligibility Gate:

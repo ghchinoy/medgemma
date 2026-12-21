@@ -42,9 +42,9 @@ Calibrated from live Apple M5 benchmarks (`medgemma-9u4.1` & `medgemma-9u4.2`):
 | :--- | :--- | :---: | :--- |
 | **8–16 GB (macOS 26+ 26B)** | **26B MoE via `turbo-fieldfare` (`.gturbo`, `--model medgemma2`)** | **`2.15 GiB`** | Live verified `20.0–21.9 tok/s` decode (`1.62 GiB` RSS); faster and lower RAM than E4B. |
 | **8–16 GB (edge/imaging/macOS < 26)** | **E4B via `litert-lm` (`>= 0.20.1`)** | `3.2 GB` | Fastest cold-start 4/4 medical imaging (`11.7–14.8s`); cross-platform. |
-| **16–24 GB (tools/vision)** | **E4B via `llama-server` (`Q8_0` + `mmproj`, `--jinja`)** | `6.7 GB` | Single OpenAI-compatible server for text, 4/4 medical imaging, and structured tool calling. |
-| **32 GB+ (text speed)** | **26B MoE via `mlx-lm` (`4-bit affine g64`)** | `14.4 GB` | `45.3 tok/s` decode (`2.8x` faster than E4B 8-bit); text-only. |
-| **32 GB+ (tools/vision)** | **26B MoE via `llama-server` (`Q4_K_M`, `--jinja`)** | `17.2 GB` | `31.5 tok/s` decode, verified structured tool calling, optional `mmproj` vision. |
+| **16–24 GB (tools/vision)** | **E4B via `llama-server` (`Q4_K_M` `5.3 GiB` or `Q8_0` + `mmproj`, `--jinja`)** | `5.3–6.7 GB` | Single OpenAI server for text, 4/4 imaging & tools (`Q4_K_M` verified `ZERO_DRIFT` vs `BF16` under v1.2). |
+| **32 GB+ (text speed)** | **26B MoE via `mlx-lm` (`4-bit affine g64`)** | `14.4 GB` | `45.3 tok/s` decode (`2.8x` faster than E4B 8-bit); text-only; `ZERO_DRIFT` vs `Q6_K` under v1.2. |
+| **32 GB+ (tools/vision)** | **26B MoE via `llama-server` (`Q4_K_M`, `--jinja`)** | `15.3–17.2 GB` | `31.5 tok/s` decode, verified tools + `mmproj`, `ZERO_DRIFT` vs `Q6_K` (`Q6_K` `21.6 GiB` leaves only `5%` free RAM on 32 GB Macs). |
 | **64 GB+** | **26B MoE `8-bit` / `Q8_0`** | `~25 GB` | Zero 4-bit quantization loss; full-precision `bfloat16` E4B (`~18 GB`) also fits. |
 
 See [`references/runtime_recipes.md`](references/runtime_recipes.md) for exact download, import, and server launch commands across `litert-lm`, `llama-server`, `mlx-lm`, `LocalMgr`, and `turbo-fieldfare-dgem`.
@@ -67,7 +67,7 @@ make stop         # stop only the repo-managed server PID
 | Symptom | Cause | Fix |
 | :--- | :--- | :--- |
 | `STABLEHLO_COMPOSITE` unsupported on Metal GPU in `litert-lm` | Outdated `litert-lm` (`0.15.0`) | Run `uv tool upgrade litert-lm` (requires `>= 0.20.1`). |
-| Empty `message.content`, truncated structured JSON, or missing tool call on MedGemma 2 | `<|channel>thought` reasoning exhausted `max_tokens` (multimodal + JSON consumed `~2,032` tokens on a 4.1 MB PA CXR in Caduceus field tests, truncating at `1536`) | Set `max_tokens >= 1024` for short text, `>= 2048` for 26B MoE / multi-tool flows, and **`>= 3072` for multimodal + structured JSON**. For deterministic JSON extraction (`medgemma-1em`), use **`response_format=json_schema` + `chat_template_kwargs: {"enable_thinking": false}`** on 26B `llama-server` (`6/6`, `3.1×` fewer tokens, `22.7s`) or **`--thinking-budget 512`** on E4B `litert-lm 0.21` (`6/6`, `35.0s`, avoids `-1` runaway). |
+| Empty `message.content`, truncated structured JSON, or missing tool call on MedGemma 2 | `<|channel>thought` reasoning exhausted `max_tokens` (multimodal + JSON consumed `~2,032` tokens on a 4.1 MB PA CXR in Caduceus field tests, truncating at `1536`), or older E4B GGUF template ignored `enable_thinking: false` | Set `max_tokens >= 1024` for short text, `>= 2048` for 26B MoE / multi-tool / structured JSON, and **`>= 3072` for multimodal + structured JSON**. For deterministic JSON extraction (`medgemma-1em`/`wbd`), launch `llama-server` with **`--reasoning off --reasoning-budget 0`** alongside `response_format=json_schema` + `chat_template_kwargs: {"enable_thinking": false}` (`6/6`, `3.1×` fewer tokens, `22.7s` on 26B), or use **`--thinking-budget 512`** on E4B `litert-lm 0.21` (`6/6`, `35.0s`). |
 | `litert-lm serve` hangs on Turn 2 after tool execution | Conversation cache hit missing `name` on `role: "tool"` | Include `"name": tool_name` on `role: "tool"` messages and omit `tools` on the synthesis turn. |
 | `400 Direct IP access is not allowed` on `127.0.0.1` | Shell `HTTP_PROXY` intercepting loopback | Set `NO_PROXY=127.0.0.1,localhost` or strip proxy env vars for local clients. |
 | Hugging Face download >5 GB stalls or expires on macOS | Signed `hf-xet` URL timeout | Prefix downloads with `HF_HUB_DISABLE_XET=1`. |

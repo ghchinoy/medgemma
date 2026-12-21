@@ -17,35 +17,47 @@
   - [`LocalMgr`](https://github.com/ghchinoy/localmgr) — native macOS orchestrator with OpenAI-compatible reverse proxy (`http://127.0.0.1:4891/v1`) and kernel memory-pressure protection.
   - [`turbo-fieldfare`](https://github.com/drumih/turbo-fieldfare) / [`ghchinoy/turbo-fieldfare`](https://github.com/ghchinoy/turbo-fieldfare) — Swift 6.2 + Metal 4 SSD-streaming runtime for Gemma 4 26B-A4B MoE (`.gturbo`, `~2.1 GiB` RAM on 8–16 GB Macs).
 - **Verified MedGemma 2 / Gemma 4 API invariants:**
-  - **Reasoning token budget:** Always set `max_tokens >= 1024` for short text, **`2048` recommended for 26B MoE / multi-tool flows**, and **`>= 3072` for multimodal + structured JSON** (Caduceus field tests observed `~2,032` output tokens on a 4.1 MB PA CXR via `litert-lm serve :9379`, truncating at `1536`) so `<|channel>thought` reasoning completes cleanly before emitting final answers or structured tool calls.
+  - **Reasoning token budget & thinking-off flags:** Always set `max_tokens >= 1024` for short text, **`2048` recommended for 26B MoE / multi-tool / structured extraction flows**, and **`>= 3072` for multimodal + structured JSON** (Caduceus field tests observed `~2,032` output tokens on a 4.1 MB PA CXR via `litert-lm serve :9379`, truncating at `1536`) so `<|channel>thought` reasoning completes cleanly before emitting final answers or structured tool calls. For deterministic JSON extraction on `llama-server` GGUFs, launch with **`--jinja --reasoning off --reasoning-budget 0`** alongside `response_format=json_schema` (older E4B GGUF templates ignore `chat_template_kwargs.enable_thinking=false` without the CLI flags); on `litert-lm >= 0.21`, bound reasoning with **`--thinking-budget 512`**.
   - **Tool-calling Turn 2:** Always include `"name": tool_name` on `role: "tool"` messages and omit `tools` on the synthesis turn to avoid a `litert-lm serve` conversation-cache hang.
   - **Multimodal ordering:** Always place `image_url` content blocks **before** `text` in user messages.
   - **Loopback proxy bypass:** Set `NO_PROXY=127.0.0.1,localhost` when calling local servers (`:9379`, `:8091`, `:4891`) in shells with `HTTP_PROXY` active.
+- **Verified Quantization Clinical-Fidelity Envelope (`medgemma-wbd`):** Live 8-arm Apple M5 drift auditing ([`benchmarks/eval_quant_drift.py`](benchmarks/eval_quant_drift.py), [`quant_drift_matrix.md`](benchmarks/results/quant_drift/quant_drift_matrix.md)) verified **`ZERO_DRIFT`** (`6/6 = 100%`, `0%` False-READY, `100%` verdict agreement) from `E4B Q4_K_M` (`5.3 GiB`) → lossless `BF16` (`14.0 GiB`) and `26B Q4_K_M` (`15.3 GiB`) → `Q6_K` (`21.6 GiB`, `5%` free RAM on 32 GiB Macs) under Extract-Verify v1.2. E4B's out-of-corpus refusal miss (`0/1`) persists in lossless `BF16` (model capacity, not quantization), whereas `26B Q4_K_M` matches `Q6_K` (`1/1`).
 - **Disable Xet for >5 GB HF downloads on macOS:** Set `HF_HUB_DISABLE_XET=1` when downloading weights >5 GB on macOS to prevent signed `hf-xet` URLs from expiring mid-transfer.
 - **Scratch model hygiene:** Keep downloaded/converted model weights (`.litertlm`, `.gguf`, `.gturbo`, MLX directories) in Hugging Face cache or scratch directories outside git; never commit weight blobs. Commit only lightweight JSON/CSV/Markdown receipts under `benchmarks/results/`.
 
 ---
 
-## 3. Multi-Agent Coordination & Resource Locking
+## 3. Benchmarking, Calibration, Auditing & Tuning Processes
+- **Statistical Calibration (`benchmarks/eval_stats.py`):** Always evaluate clinical extraction/routing candidates using **Macro-F1**, explicit **`UNPARSEABLE` sentinels** (never drop malformed responses), **2,000-draw paired bootstrap 95% CIs** (`benchmarks/eval_abstention.py --pair`), **Baseline Retention** ($\Delta_{\text{retained}} = \max(0, M_{\text{opt}} - M_{\text{base}})$), **Non-Compensatory All-Aspect Pass** (`False-READY <= 0%`, `Guesses <= 0%`, `UNPARSEABLE == 0%`, `Span Grounding >= 95%`, `Routing >= 85%`), and automatic **Small-Sample Variance Disclaimers** ($N_{\text{test}} < 100$ or minority $< 30$). Use `prepare_grouped_splits()` / `prepare_bootstrap_sample_manifest()` for deterministic `MPQ-1` splits.
+- **Zero-LLM Deterministic Auditors (`scripts/audit_receipts.py`):**
+  - `data-hygiene`: Hard-vetoes `MPQ-1` entity/patient/pack/domain split overlap, cross-split normalized duplicate texts, and corrupted labels before any eval or training run.
+  - `receipts`: Hard-vetoes Markdown benchmark reports whose metrics diverge from authoritative JSON receipts or contain post-hoc rationalization prose when $\Delta \le 0$ (`NO-GO / BASELINE RETAINED`).
+  - `sft-gate`: Wired into [`scripts/lora_calibration_spike.py`](scripts/lora_calibration_spike.py); enforces unconditional `HARD_VETO` on `MPQ-1` leakage or multi-step clinical math SFT, and soft-gates `N_train < 200` (`NO_GO_PREFER_PROMPTING`) or `>= 80%` class/background skew under unweighted loss (`arXiv:2612.25603v2`).
+- **Benchmarking Harnesses:** Use [`benchmarks/eval_abstention.py`](benchmarks/eval_abstention.py) for incomplete-chart / stress ablations, [`benchmarks/eval_quant_drift.py`](benchmarks/eval_quant_drift.py) for quantization clinical-fidelity drift audits, and [`benchmarks/eval_public_bridge.py`](benchmarks/eval_public_bridge.py) for external Public Domain NIH `ncbi/TrialGPT-Criterion-Annotations` validation.
+- **Adaptation Ladder & Judge Prohibition:** Always exhaust Rungs 1–3 (`split_span_gated` v1.2, `json_schema` + thinking bounds, deterministic `absent_means`/`max_age_days`, E4B → 26B step-up) and pass `sft-gate` before running Rung 4 Local MLX LoRA (and always fuse real adapters with `mlx_lm.fuse`). **Never** use reference-free LLM-as-a-judge loops for clinical optimization.
+
+---
+
+## 4. Multi-Agent Coordination & Resource Locking
 - **Single-model-owner rule on Apple Silicon:** Parallel agents must **not** load models or run benchmarks concurrently on the same Mac (unified RAM and Metal contention invalidates `tok/s` and `memory_pressure` telemetry). Check `memory_pressure -Q` and `pgrep -fl "TurboFieldfare|llama-server|mlx_lm|serve_local_mlx|litert-lm|diffgemma|LocalMgr"` before benchmarking, and always stop temporary servers in a `finally:` block (or route through `LocalMgr`).
 - **Beads (`bd`) task ownership:** Claim a distinct issue (`bd update <id> --status in_progress`) before editing. Avoid parallel edits to shared files (`README.md`, `scripts/preflight.py`, `.beads/issues.jsonl`) across concurrent agents.
 - **Commit & push boundary:** Keep commits atomic per `bd` issue and leave `git push` to the human operator unless explicitly instructed.
 
 ---
 
-## 4. Visual QA & Documentation Sync
+## 5. Visual QA & Documentation Sync
 - **Visually inspect compiled PDFs and charts:** Whenever compiling Typst PDFs (`docs/onboarding.pdf`) or generating benchmark charts, visually inspect every page/image with `read_file` before committing (check for clipped labels, split tables/code blocks, stretched justification, and Typst `~` non-breaking space traps). Report compiled PDF sizes before committing.
 - **Keep Markdown & Typst synchronized:** Keep `docs/onboarding.md`, `docs/onboarding.typ`, and `docs/onboarding.pdf` in sync whenever benchmark telemetry or deployment guidance changes.
 
 ---
 
-## 5. Beads (`bd`) & Git Commit Hygiene
+## 6. Beads (`bd`) & Git Commit Hygiene
 - **Orphaned Dolt lock recovery:** If `bd` fails with `database "dolt" is locked`, follow `bd-dolt-troubleshooter`: run `find-dolt-server.sh` to isolate and stop **only** the PID bound to *this* repo's `.beads/dolt` (never `pkill` across other repos), clear stale `.beads/dolt-server.*` runtime files, then run `bd dolt start && bd dolt status`.
 - **Export before commit:** After closing or updating `bd` issues, run `bd export -o .beads/issues.jsonl` and verify `git status` before staging/committing so `.beads/issues.jsonl` stays cleanly in sync.
 
 ---
 
-## 6. Pre-Commit Audit
+## 7. Pre-Commit Audit
 Before every commit or push, verify:
 1. **Secrets, PHI & local-path hygiene:** Zero leaked tokens (`hf_...`), zero real PHI, and no hardcoded personal home paths (`/Users/...`) in committed docs or code (use `~`, `PATH`, or env vars).
-2. **Tests, lint & link integrity:** `uv run pytest -v` passes, `uv run ruff check` passes, all `.json` receipts/fixtures parse cleanly, and all relative Markdown links resolve to existing files.
+2. **Tests, lint, auditors & link integrity:** `uv run pytest -v` passes, `uv run ruff check` passes, `uv run python scripts/audit_receipts.py data-hygiene` (and `receipts` when editing benchmark reports) passes, all `.json` receipts/fixtures parse cleanly, and all relative Markdown links resolve to existing files.

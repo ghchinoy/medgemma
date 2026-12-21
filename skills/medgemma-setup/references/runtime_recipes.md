@@ -75,7 +75,7 @@ llama-server -m <path/medgemma-2-E4B-it-Q8_0.gguf> \
   --host 127.0.0.1 --port 8092 -ngl 99 -np 1 -c 8192 --jinja
 ```
 
-> **Fastest Structured JSON on 26B `llama-server` (`medgemma-1em`):** Pair `response_format={"type": "json_schema", "json_schema": {...}}` with `chat_template_kwargs={"enable_thinking": False}` (cuts output tokens **3.1×** from `1,928 → 626`, `22.7s` mean, `6/6` `100%` on `abstention_stress_v1`). Using `json_schema` *without* disabling thinking still lets `<|channel>thought` run before GBNF kicks in.
+> **Fastest Structured JSON on `llama-server` (`medgemma-1em` / `medgemma-wbd`):** Launch `llama-server` with **`--reasoning off --reasoning-budget 0`** alongside `--jinja -np 1`, and pass `response_format={"type": "json_schema", "json_schema": {...}}` + `chat_template_kwargs={"enable_thinking": False}` (cuts output tokens **3.1×** from `1,928 → 626`, `22.7s` mean, `6/6` `100%` on `abstention_stress_v1`). Older E4B GGUF templates ignore `enable_thinking=false` without the CLI `--reasoning off --reasoning-budget 0` flags, and using `json_schema` without disabling thinking still lets `<|channel>thought` burn ~2K tokens before GBNF kicks in. Both `E4B Q4_K_M` (`5.3 GiB`) and `26B Q4_K_M` (`15.3 GiB`) verified **`ZERO_DRIFT`** vs. lossless `BF16`/`Q6_K` under Extract-Verify v1.2 (`Q6_K` `21.6 GiB` leaves only `5%` free RAM on 32 GiB Macs).
 
 ---
 

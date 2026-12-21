@@ -70,3 +70,12 @@ Our empirical M5 LoRA result (`28` training examples → `0%` net lift, determin
 - **Public Clinical Benchmark Bridge (`ncbi/TrialGPT-Criterion-Annotations`, Public Domain):** Evaluated sequentially on Apple M5 over an `MPQ-1` patient-grouped split (`N_test = 72`, all 6 labels, `0` patient overlap after rejecting the leaky upstream `44/44`-overlap split; full audited receipt in [`public_bridge/eval_trialgpt_bridge.md`](public_bridge/eval_trialgpt_bridge.md)):
   - **E4B `Q8_0` → 26B `Q4_K_M`** (`llama-server`, `json_schema + --reasoning off`): Exact Accuracy **`51.4% → 72.2%`** (`+20.8pp [+6.9, +34.7]`, statistically significant), `0.0%` `UNPARSEABLE`, `100.0%` sentence-index grounding, `4.37s → 4.18s` mean latency, Macro-F1 `0.5090 → 0.5306` (CI `[-0.0940, +0.2561]`).
   - Both zero-shot direct arms still failed Non-Compensatory All-Aspect Pass (`False-Eligible` `23.1%` E4B / `30.8%` 26B; 26B `F1=0.0000` on `not applicable`), reinforcing the Adaptation Ladder: tighten boundary rules and deterministic verification before training weights.
+
+---
+
+## 6. Quantization Clinical-Fidelity Drift Audit (`medgemma-wbd`)
+
+To verify that 4-bit/8-bit local quantization does not silently degrade deterministic clinical verification or mask model-size limits, [`benchmarks/eval_quant_drift.py`](../eval_quant_drift.py) audited **8 arms sequentially on Apple M5** against lossless `E4B BF16` (`14.0 GiB`) and high-precision `26B Q6_K` (`21.6 GiB`, `5%` free RAM on 32 GiB M5; full receipt in [`quant_drift/quant_drift_matrix.md`](quant_drift/quant_drift_matrix.md)):
+
+- **`ZERO_DRIFT` across all 8 arms under v1.2 `split_span_gated`:** `E4B-GGUF-Q4_K_M` (`5.3 GiB`), `E4B-GGUF-Q8_0` (`7.5 GiB`), `E4B-MLX-8bit`, `E4B-MLX-8bit-LoRA`, `26B-GGUF-Q4_K_M` (`15.3 GiB`), and `26B-MLX-4bit` (`14.4 GB`) all hit **`6/6 (100.0%)` routing, `0.0%` False-READY, `2/2` conflicts, and `100.0%` verdict agreement** with their `BF16`/`Q6_K` references (`+0.0pp [+0.0, +0.0]`).
+- **Capacity vs. Quantization Separation:** On 9-case clinical parity, E4B missed out-of-corpus refusal (`0/1`, `8/9`) even in lossless `BF16`, proving that refusal reliability is a **model-capacity boundary**, not quantization loss — whereas `26B Q4_K_M` matched `Q6_K` (`1/1` refusal, `8/9` parity) without exhausting 32 GiB unified memory.
