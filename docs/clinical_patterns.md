@@ -1,6 +1,8 @@
 # Clinical AI Verification Patterns, Trust-Calibration Process & Adaptation Ladder
 
 > **Non-Diagnostic Research Playbook (HAI-DEF · SOC-2018 `29-1000`):** Every pattern in this guide is scoped strictly to **clinical support, readiness, and documentation verification workflows** for Healthcare Diagnosing or Treating Practitioners (`SOC-2018 29-1000`) operating with mandatory **Clinician-in-the-Loop (HITL)** verification gates. None of these patterns are intended to make autonomous coverage, eligibility, or diagnostic decisions. Preclinical cellular perturbation modeling belongs in the sibling [`cellgemma`](https://github.com/ghchinoy/cellgemma) repository (`SOC-2018 19-1000`).
+>
+> **Hands-On Operator Playbook:** To run these patterns step by step with our four portable Agent Skills (`medgemma-setup`, `medgemma-benchmark`, `medgemma-clinical-builder`, `medgemma-eval-calibrator`) and inspect our receipt-backed before-vs-after epic scorecard, see the [**Clinician-Technologist Skills Guide**](clinician_technologist_skills_guide.md).
 
 ---
 
@@ -156,5 +158,6 @@ To validate these guardrails beyond our synthetic suites, [`benchmarks/eval_publ
 - **Per-class recall pinpointed the exact Rung-3 target:** 26B excelled on `included` (`F1=1.0000`), `not excluded` (`0.8101`), and `not enough information` (`0.6875`), but scored `0.0000` F1 on `not applicable` (`n=7`), inflating `False-Eligible` to `30.8%` and failing the Non-Compensatory All-Aspect Pass gate on both models — demonstrating on real public NIH clinical data why direct zero-shot classification must be paired with explicit boundary definitions and deterministic verification gates.
 
 ### References
+- **Clinician-Technologist Skills Playbook:** [`docs/clinician_technologist_skills_guide.md`](clinician_technologist_skills_guide.md) (end-to-end 4-skill operator workflow & audited before-vs-after epic scorecard).
 - Gao, C., et al. (2026). *Model Specializer: An Agentic System to Democratize LLM Fine-Tuning.* Google. [`arXiv:2612.25603v2`](https://arxiv.org/abs/2612.25603).
 
