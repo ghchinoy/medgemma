@@ -93,7 +93,7 @@ Measured live on an *Apple M5 (32 GiB unified RAM, macOS 26.7.3)* with zero comp
   #set text(size: 8.6pt)
   #table(
     columns: (1.5fr, 1.8fr, 0.9fr, 0.85fr, 0.85fr, 1.15fr, 0.95fr),
-    inset: 5pt,
+    inset: 4pt,
     stroke: 0.5pt + luma(200),
     fill: (_, y) => if y == 0 { rgb("#e8f1f3") } else { none },
     [*Runtime*], [*Format / Quant*], [*Peak RAM*], [*Prefill*], [*Decode*], [*Tool Calling*], [*Verdict*],
@@ -114,7 +114,7 @@ Measured live on an *Apple M5 (32 GiB unified RAM, macOS 26.7.3)* with zero comp
   #set text(size: 8.6pt)
   #table(
     columns: (1.25fr, 1.5fr, 1.25fr, 1.55fr, 0.95fr, 0.95fr, 0.85fr),
-    inset: 5pt,
+    inset: 4pt,
     stroke: 0.5pt + luma(200),
     fill: (_, y) => if y == 0 { rgb("#e8f1f3") } else { none },
     [*Runtime*], [*Format*], [*Text (2 cases)*], [*Imaging (4 modalities)*], [*Prefill*], [*Decode*], [*RAM*],
@@ -130,7 +130,8 @@ Measured live on an *Apple M5 (32 GiB unified RAM, macOS 26.7.3)* with zero comp
 - *Long-Context EHR TTFT (100 to 4K tok):* `mlx-lm` 26B led (`0.45s` to `5.77s`, up to `1,040 tok/s` prefill), ahead of `llama-e4b` (`0.52s` to `6.23s`) and `llama-26b` (`0.63s` to `9.33s`); `turbo-fieldfare` passed all 3 tiers; `litert-e4b` warned at `4K`.
 - *26B + `mmproj` vs. E4B Vision:* `26B Q4_K_M + mmproj` passed 4/4 modalities in *16.6--23.9s* (`31 tok/s`) -- approx. 2x faster than E4B `Q8_0 + mmproj` (29.2--48.5s).
 - *LiteRT-LM v0.21 & Antigravity SDK (`medgemma-at4`/`ayd`):* On M5 (`macOS 27.3`), `litert-lm-nightly 0.21.0` hits *3,278 tok/s prefill / 33.8 tok/s decode* on E4B Metal GPU (>2x `0.20.1`), and `examples/agy-sdk-local/` runs offline E4B text + CXR `from_file()`. Apple Core AI ANE is live on `macOS 27.3` (`54.2 tok/s` on `gemma-4-E2B_coreai`), while MedGemma 2 E4B awaits a `*_coreai_*.litertlm` & MTP export (`docs/litert_v021_agy_report.md`).
-- *Split Verification & Trust Calibration (`medgemma-l88`):* Splitting grounded 4-state extraction (`workflows/extract_verify.py`) from declarative JSON checklists achieved *0% False-READY* and *100% verbatim span grounding* on 12 synthetic cases (`26B-llama-Q4` `43.9s` vs. `E4B-llama-Q8` `62.8s`; `12/12` routing after v1.1 multi-span + `absent_means` rules with zero fine-tuning), while showing raw model confidence (`1.00` even on misses) must never replace deterministic span gates + HITL review (see `docs/clinical_patterns.md`).
+- *Split Verification & Trust Calibration (`medgemma-l88`):* Splitting grounded 4-state extraction (`workflows/extract_verify.py`) from declarative checklists achieved *0% False-READY* and *100% verbatim span grounding* on 12 synthetic cases (`26B-llama-Q4` `43.9s` vs. `E4B-llama-Q8` `62.8s`; `12/12` routing post-v1.1 with zero fine-tuning), while showing raw confidence (`1.00` even on misses) must never replace span gates + HITL (`docs/clinical_patterns.md`).
+- *Statistical Calibration & Public TrialGPT Bridge (`medgemma-ale`, Gao et al. `arXiv:2612.25603v2`):* Adds 2,000-draw paired bootstrap 95% CIs, Macro-F1 + `UNPARSEABLE` sentinel, Non-Compensatory All-Aspect Pass (`benchmarks/eval_stats.py`), and zero-LLM `MPQ-1`, Receipt-Grounding, and `N_train >= 200` SFT validators (`scripts/audit_receipts.py`). On a patient-grouped `ncbi/TrialGPT-Criterion-Annotations` split (`N=72`, removing 44/44 upstream patient leakage), *26B `Q4_K_M`* lifted accuracy over *E4B `Q8_0`* from *51.4% to 72.2%* (`+20.8pp [+6.9, +34.7]`, `0%` `UNPARSEABLE`, `4.18s`), while per-class recall exposed `0.00` F1 on `not applicable` (`30.8%` False-Eligible, All-Aspect Pass `FAIL`).
 
 #pagebreak()
 
