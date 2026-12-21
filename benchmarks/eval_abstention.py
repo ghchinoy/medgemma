@@ -49,6 +49,7 @@ from benchmarks.eval_stats import (  # noqa: E402
     build_small_sample_disclaimer,
     compute_classification_metrics,
     evaluate_abstention_all_aspect_pass,
+    normalize_text_for_dedup,
     paired_bootstrap_ci,
 )
 from workflows.client import DEFAULT_BASE_URL, DEFAULT_MODEL, MedGemmaClient  # noqa: E402
@@ -100,10 +101,42 @@ def sanitize_label(label: str) -> str:
     return slug or "model"
 
 
+def validate_abstention_suite_hygiene(suite: dict[str, Any]) -> None:
+    """Enforce deterministic MPQ-1 suite hygiene: unique case_ids, unique charts, valid labels."""
+    seen_ids: set[str] = set()
+    seen_charts: dict[str, str] = {}
+    valid_decisions = set(DECISION_LABELS)
+    for idx, case in enumerate(suite["cases"]):
+        cid = str(case.get("case_id", "")).strip()
+        if not cid:
+            raise ValueError(f"Case at index {idx} missing non-empty case_id.")
+        if cid in seen_ids:
+            raise ValueError(f"Duplicate case_id {cid!r} in abstention suite.")
+        seen_ids.add(cid)
+
+        exp = case.get("expected_decision")
+        if exp not in valid_decisions:
+            raise ValueError(
+                f"Case {cid!r} has invalid expected_decision={exp!r}; "
+                f"must be one of {sorted(valid_decisions)}."
+            )
+
+        norm_chart = normalize_text_for_dedup(str(case.get("chart_text", "")))
+        if not norm_chart:
+            raise ValueError(f"Case {cid!r} has empty chart_text.")
+        if norm_chart in seen_charts:
+            raise ValueError(
+                f"Duplicate normalized chart_text between cases {seen_charts[norm_chart]!r} "
+                f"and {cid!r}."
+            )
+        seen_charts[norm_chart] = cid
+
+
 def load_abstention_suite(path: Path) -> dict[str, Any]:
     data = json.loads(path.read_text(encoding="utf-8"))
     if "cases" not in data or not isinstance(data["cases"], list) or not data["cases"]:
         raise ValueError(f"Abstention suite {path} must contain a non-empty 'cases' list.")
+    validate_abstention_suite_hygiene(data)
     return data
 
 

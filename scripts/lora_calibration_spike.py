@@ -30,6 +30,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from scripts.audit_receipts import evaluate_lora_dataset_sft_readiness  # noqa: E402
 from workflows.extract_verify import (  # noqa: E402
     EXTRACTOR_SYSTEM_PROMPT,
     ChecklistSpec,
@@ -282,6 +283,14 @@ def main() -> int:
     parser.add_argument("--num-layers", type=int, default=8)
     parser.add_argument("--lr", type=float, default=3e-5)
     parser.add_argument("--generate-only", action="store_true")
+    parser.add_argument(
+        "--allow-small-n-spike",
+        action="store_true",
+        help=(
+            "Explicitly acknowledge SFT Eligibility Gate soft-veto (e.g., N_train < 200) "
+            "to run a hardware/calibration spike. Cannot bypass MPQ-1 leakage hard vetoes."
+        ),
+    )
     parser.add_argument("--skip-26b-probe", action="store_true")
     parser.add_argument("--skip-train", action="store_true")
     parser.add_argument("--skip-eval", action="store_true")
@@ -294,6 +303,26 @@ def main() -> int:
     results_dir = Path(args.results_dir)
     results_dir.mkdir(parents=True, exist_ok=True)
 
+    readiness = evaluate_lora_dataset_sft_readiness(Path(args.dataset))
+    sft_gate = readiness["sft_eligibility"]
+    if sft_gate["status"] == "HARD_VETO":
+        raise RuntimeError(
+            "SFT Eligibility Gate HARD VETO: " + "; ".join(sft_gate["hard_blocks"])
+        )
+    if not sft_gate["eligible"]:
+        print(
+            f"[SFT Eligibility Gate] {sft_gate['status']}: "
+            + " | ".join(sft_gate["soft_gates"]),
+            flush=True,
+        )
+        if not args.generate_only and not args.skip_train and not args.allow_small_n_spike:
+            raise RuntimeError(
+                "SFT Eligibility Gate blocked live training "
+                f"(status={sft_gate['status']}, n_train={sft_gate['n_train']} < "
+                f"{sft_gate['min_train_examples']}). Pass --allow-small-n-spike only for "
+                "explicit hardware/calibration spikes, or exhaust prompting/json_schema first."
+            )
+
     counts = generate_lora_dataset(data_dir, Path(args.dataset))
     print(f"Generated verified zero-PHI LoRA dataset: {counts} in {data_dir}", flush=True)
     if args.generate_only:
@@ -302,6 +331,8 @@ def main() -> int:
     telemetry: dict[str, Any] = {
         "timestamp_utc": datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ"),
         "dataset": counts,
+        "sft_eligibility": sft_gate,
+        "mpq1_hygiene": readiness["mpq1_hygiene"],
     }
 
     if not args.skip_train:
