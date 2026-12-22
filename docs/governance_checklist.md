@@ -40,6 +40,18 @@ Every item below maps a standard hospital AI governance or IRB review question d
 
 ---
 
-## 3. Related Companion Repositories
+## 3. HAI-DEF Builder UI Copy & Framing Checklist
+
+When building clinician-facing desktop or web interfaces around MedGemma 2—especially when iterating with AI design tools or rapid UI mockups—apply these five framing rules before shipping:
+
+1. **Plain Status Naming:** Prefer clear clinician-facing status labels (`MedGemma 2 Ready`, `Loading MedGemma 2…`, `MedGemma 2 Active`) rather than ML-engineering jargon such as *"model weights ready"*.
+2. **Non-Diagnostic & Provenance Framing:** Frame all UI badges, subtitles, and exports strictly around *chart completeness*, *verbatim quote provenance*, and *readiness verification*—never *"diagnostic indicators"*, *"clinical diagnosis"*, or *"autonomous coverage/clinical decisions"*.
+3. **Human-Readable Sign-Off Headers:** Display actionable **Clinician Sign-Off** (or **Clinician Verification Checklist**) headers in visible UI chrome, reserving `HITLGate` for internal JSON schemas and engineering docs.
+4. **Scrub AI-Generated Design Copy:** Explicitly audit AI-generated design specs, wireframes, and marketing/onboarding mockups for unintended diagnostic claims or exaggerated accuracy language before implementing them in code.
+5. **Canonical HAI-DEF Attribution:** Include the standard Google Health AI Developer Foundations Terms of Use notice and link ([`https://developers.google.com/health-ai-developer-foundations/terms`](https://developers.google.com/health-ai-developer-foundations/terms)) in application About, Privacy, and export-footer views.
+
+---
+
+## 4. Related Companion Repositories
 - **Clinician EHR / FHIR R4 Workbench (`caduceus`):** Open-EMR integration using Medplum FHIR R4 where AI-drafted `ClinicalImpression`, `DocumentReference`, and `DetectedIssue` resources remain in `preliminary` / `in-progress` status until promoted by a clinician.
 - **Preclinical Cellular Perturbation (`cellgemma`):** Strictly separated `SOC-2018 19-1000` life-sciences workbench (never mix preclinical perturbation weights or prompts into clinical `29-1000` workflows).

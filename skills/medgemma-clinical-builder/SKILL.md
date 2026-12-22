@@ -13,7 +13,7 @@ Use this skill to help a clinician, clinical informaticist, or health-tech build
 
 ## 1. Non-Negotiable Scope & Safety Guardrails
 
-1. **HAI-DEF Non-Diagnostic Framing:** Every prototype supports clinical staff or clinicians (`HITLGate`); never design autonomous coverage denials, autonomous clinical orders, or direct patient diagnoses.
+1. **HAI-DEF Non-Diagnostic Framing & UI Copy Hygiene:** Every prototype supports clinical staff or clinicians (`HITLGate` in schemas; **"Clinician Sign-Off"** in visible UI); never design autonomous coverage denials, autonomous clinical orders, or direct patient diagnoses. When building UIs or reviewing AI-generated mockups, enforce the 5-bullet **HAI-DEF Builder UI Copy & Framing Checklist** in [`docs/governance_checklist.md`](../../docs/governance_checklist.md#3-hai-def-builder-ui-copy--framing-checklist) (plain `MedGemma 2 Ready / Loading / Active` labels over *"weights"*, provenance framing over *"diagnostic indicators"*, and canonical [`HAI-DEF Terms`](https://developers.google.com/health-ai-developer-foundations/terms) attribution).
 2. **SOC-2018 `29-1000` Boundary:** Keep clinical support workflows here (`medgemma`). Preclinical cellular perturbation / wet-lab modeling belongs in `cellgemma` (`SOC-2018 19-1000`).
 3. **Zero Real PHI:** Build and validate exclusively on synthetic clinical notes, synthetic FHIR R4 bundles, or publicly licensed de-identified medical images.
 4. **Separate Reading from Policy:** Prefer the **Split Neuro-Symbolic pattern** (`workflows/extract_verify.py`) whenever deterministic rules, checklists, or coverage criteria govern the decision — and never use LLM SFT for multi-step arithmetic or clinical calculators.
