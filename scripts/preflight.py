@@ -40,8 +40,8 @@ ModalityChoice = Literal["text", "multimodal"]
 MIN_LITERT_VERSION = (0, 20, 1)
 
 GATED_MODELS = [
-    "google/medgemma-2-e4b-it",
-    "google/medgemma-2-26b-a4b-it",
+    "google/medgemma-2-E4B-it",
+    "google/medgemma-2-26B-A4B-it",
     "litert-community/medgemma-2-e4b-it-litert-lm",
 ]
 

@@ -66,8 +66,8 @@
 
 Built on *Gemma 4*, MedGemma 2 adds native chain-of-thought reasoning (`<|channel>thought`), structured tool calling, and source grounding with passage citations across two model sizes:
 
-- *MedGemma 2 26B-A4B MoE* (`google/medgemma-2-26b-a4b-it`): 26B total parameters, approx. 4B active per token (approx. 58 GB `bfloat16`; 14.4--17.2 GB in 4-bit). Best for multi-step clinical reasoning, deterministic tool orchestration, and EHR/FHIR workflows.
-- *MedGemma 2 E4B* (`google/medgemma-2-e4b-it` & `.litertlm`): Effective 4B multimodal model (approx. 18 GB `bfloat16`; 3.2 GB in 4/8-bit `.litertlm`; 6.6 GB in `Q8_0` GGUF + `mmproj`). Best for offline edge workstations, mobile devices, and low-RAM medical imaging.
+- *MedGemma 2 26B-A4B MoE* (`google/medgemma-2-26B-A4B-it`): 26B total parameters, approx. 4B active per token (approx. 58 GB `bfloat16`; 14.4--17.2 GB in 4-bit). Best for multi-step clinical reasoning, deterministic tool orchestration, and EHR/FHIR workflows.
+- *MedGemma 2 E4B* (`google/medgemma-2-E4B-it` & `.litertlm`): Effective 4B multimodal model (approx. 18 GB `bfloat16`; 3.2 GB in 4/8-bit `.litertlm`; 6.6 GB in `Q8_0` GGUF + `mmproj`). Best for offline edge workstations, mobile devices, and low-RAM medical imaging.
 
 *Strict Scope Separation:* This repository (`medgemma`) is scoped strictly to *SOC-2018 29-1000 (Healthcare Diagnosing or Treating Practitioners)* under clinician oversight. Preclinical cellular perturbation modeling (`cellgemma`, SOC-2018 19-1000 Life Scientists) remains strictly separated in its sibling repository.
 
@@ -178,10 +178,13 @@ Measured live on an *Apple M5 (32 GiB unified RAM, macOS 26.7.3)* with zero comp
 ]
 
 *Verified Field Gotchas:*
-- *`litert-lm >= 0.20.1` required:* Version `0.15.0` fails on macOS Metal GPU (`STABLEHLO_COMPOSITE` ops unsupported). Upgrade with `uv tool upgrade litert-lm`.
-- *Tool-response `"name"` field:* Always include `"name": tool_name` in `role: "tool"` messages and omit `tools` on the synthesis turn to avoid a `litert-lm serve` cache hang.
-- *Downloads >5 GB on macOS:* Set `HF_HUB_DISABLE_XET=1` to prevent signed `hf-xet` URL expiry.
-- *Loopback proxy bypass:* Set `NO_PROXY=127.0.0.1,localhost` if `HTTP_PROXY` is active in your shell.
-- *Gemma 4 modality order:* Place `image_url` items *before* `text` in multimodal chat messages.
-- *Apple Silicon GPU vs. Neural Engine (ANE):* All M1--M5 Macs have an ANE and `macOS 27+` unlocks Apple Core AI, *but* `medgemma-2-e4b-it.litertlm` currently ships `CPU GPU` graphs only (`--backend npu` silently falls back to 18.4 tok/s CPU vs. 33.8 tok/s Metal GPU on M5). Check `litert-lm describe` and keep `--backend gpu` until a `*_coreai_*.litertlm` MedGemma export ships.
-- *Structured JSON & Reasoning Budgets (`medgemma-1em`/`wbd`):* On *`llama-server` (`--jinja -np 1`)*, launch with `--reasoning off --reasoning-budget 0` and pass `response_format=json_schema` + `enable_thinking: false` (6/6 Stress v1, 0% False-READY, 3.1x fewer tokens, 22.7s on 26B; older E4B GGUF templates ignore `enable_thinking: false` without CLI flags). On *E4B `litert-lm 0.21`*, use `--thinking-budget 512` (6/6 in 35.0s).
+#block(width: 100%)[
+  #set text(size: 9.2pt)
+  #set par(leading: 0.56em)
+  - *`litert-lm >= 0.20.1` required:* Version `0.15.0` fails on macOS Metal GPU (`STABLEHLO_COMPOSITE` ops unsupported). Upgrade with `uv tool upgrade litert-lm`.
+  - *Tool-response `"name"` field:* Always include `"name": tool_name` in `role: "tool"` messages and omit `tools` on the synthesis turn to avoid a `litert-lm serve` cache hang.
+  - *Downloads >5 GB & native HF `307` redirects:* Set `HF_HUB_DISABLE_XET=1` on macOS. Use canonical mixed-case slugs (`google/medgemma-2-E4B-it`, `google/medgemma-2-26B-A4B-it`, `ggml-org/medgemma-2-*-GGUF`)—lowercase `google/` slugs return `HTTP 307` and native clients (`URLSession`, `net/http`, `reqwest`) strip `Authorization` by default (preserve on same-origin `huggingface.co`, strip on CDN/S3). Fine-grained tokens require *"Read access to contents of all public gated repos you can access"* (verify via `/api/whoami-v2`).
+  - *Loopback proxy bypass & modality order:* Set `NO_PROXY=127.0.0.1,localhost` if `HTTP_PROXY` is active, and place `image_url` items *before* `text` in multimodal chat messages.
+  - *Apple Silicon GPU vs. Neural Engine (ANE):* All M1--M5 Macs have an ANE and `macOS 27+` unlocks Apple Core AI, *but* `medgemma-2-e4b-it.litertlm` currently ships `CPU GPU` graphs only (`--backend npu` silently falls back to 18.4 tok/s CPU vs. 33.8 tok/s Metal GPU on M5). Check `litert-lm describe` and keep `--backend gpu` until a `*_coreai_*.litertlm` MedGemma export ships.
+  - *Structured JSON & Reasoning Budgets (`medgemma-1em`/`wbd`):* On *`llama-server` (`--jinja -np 1`)*, launch with `--reasoning off --reasoning-budget 0` and pass `response_format=json_schema` + `enable_thinking: false` (6/6 Stress v1, 0% False-READY, 3.1x fewer tokens, 22.7s on 26B; older E4B GGUF templates ignore `enable_thinking: false` without CLI flags). On *E4B `litert-lm 0.21`*, use `--thinking-budget 512` (6/6 in 35.0s).
+]

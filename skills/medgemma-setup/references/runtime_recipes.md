@@ -127,3 +127,34 @@ HF_HUB_DISABLE_XET=1 .build/release/TurboFieldfareRepack \
 ## 5. `LocalMgr` (`http://127.0.0.1:4891/v1`)
 
 - **[`LocalMgr`](https://github.com/ghchinoy/localmgr):** Fronts `llama-server`, `mlx_lm.server`, `litert-lm`, and experimental `TurboFieldfareServer` behind `http://127.0.0.1:4891/v1` with kernel memory-pressure hooks. Point `MEDGEMMA_BASE_URL=http://127.0.0.1:4891/v1` to switch runtimes transparently.
+
+---
+
+## 6. Native HTTP Client Auth, HTTP 307 Redirects & Non-Developer Token Checklist
+
+Python's `huggingface_hub` handles case-canonicalization redirects automatically, whereas native HTTP stacks (**Apple `URLSession`**, **Go `net/http`**, **Rust `reqwest`**) strip `Authorization: Bearer ...` on *every* redirect by default—causing misleading `HTTP 401 Unauthorized` errors even with valid tokens and accepted HAI-DEF terms.
+
+### Canonical Hugging Face Repository IDs
+Always use canonical repository casing in code, deep-links, and preflight checks:
+- `google/medgemma-2-E4B-it` *(lowercase `google/medgemma-2-e4b-it` returns `HTTP 307`)*
+- `google/medgemma-2-26B-A4B-it` *(lowercase `google/medgemma-2-26b-a4b-it` returns `HTTP 307`)*
+- `ggml-org/medgemma-2-E4B-it-GGUF`
+- `ggml-org/medgemma-2-26B-A4B-it-GGUF`
+- `nativ-community/medgemma-2-E4B-it-8bit` / `nativ-community/medgemma-2-26B-A4B-it-4bit`
+- `litert-community/medgemma-2-e4b-it-litert-lm` *(canonical slug is lowercase; returns `HTTP 200`)*
+
+### Safe Redirect Rule for Native HTTP Clients
+When implementing custom redirect delegates (`URLSessionTaskDelegate`, `http.Client.CheckRedirect`, `reqwest::redirect::Policy`):
+1. **Same-origin `huggingface.co` redirects** (e.g., `HTTP 307` case canonicalization or `/resolve/` metadata redirects on `https://huggingface.co`): **preserve** the `Authorization: Bearer <token>` header.
+2. **Cross-origin CDN / S3 / LFS download redirects** (e.g., `cas-bridge.xethub.hf.co`, `cdn-lfs*.hf.co`, `*.amazonaws.com`): **strip** the `Authorization` header (never leak the user's HF token to third-party storage hosts; signed query params authorize the blob fetch).
+
+### Non-Developer Fine-Grained Token Checklist
+1. **Create a Fine-Grained Read-Only Token** at `https://huggingface.co/settings/tokens/new?tokenType=fineGrained`.
+2. Under **Repositories Permissions**, explicitly enable:
+   - **`Read access to contents of all public gated repos you can access`** *(leave all write/create permissions unchecked)*.
+3. **Accept HAI-DEF Terms of Use** on the target gated repo page(s) above until the page confirms *"You have been granted access to this model"*.
+4. **Preflight Validation & Error Triage:**
+   - First check token validity via `GET https://huggingface.co/api/whoami-v2` with `Authorization: Bearer <hf_...>`.
+   - **`HTTP 401 Unauthorized` on `/api/whoami-v2`:** Token is mistyped, expired, or revoked → mint a fresh fine-grained read-only token.
+   - **`HTTP 200` on `/api/whoami-v2`, then `HTTP 401` on gated model `HEAD`/`GET`:** Almost always a client stripping `Authorization` on a `307` redirect (check canonical casing + same-origin redirect rule above).
+   - **`HTTP 200` on `/api/whoami-v2`, then `HTTP 403 Forbidden` on gated model `HEAD`/`GET`:** Either the user has not clicked **Agree** on the HAI-DEF model license gate, or the fine-grained token is missing **"Read access to contents of all public gated repos you can access"**.

@@ -92,3 +92,11 @@ def test_macos27_litert_e4b_emits_coreai_silent_fallback_advisory() -> None:
     rec = recommend_runtime(profile, model="e4b", modality="text", need_tools=False)
     assert "litert-lm" in rec.primary_runtime
     assert any("Apple Core AI note" in a and "--backend gpu" in a for a in rec.advisories)
+
+
+def test_gated_models_use_canonical_hf_casing() -> None:
+    from scripts.preflight import GATED_MODELS
+
+    assert "google/medgemma-2-E4B-it" in GATED_MODELS
+    assert "google/medgemma-2-26B-A4B-it" in GATED_MODELS
+    assert "litert-community/medgemma-2-e4b-it-litert-lm" in GATED_MODELS

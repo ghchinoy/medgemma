@@ -27,7 +27,7 @@ Run, benchmark, and prototype clinical AI workflows with Google's [**MedGemma 2*
 
 ## Installation
 
-Prerequisites: **macOS on Apple Silicon**, **Python 3.11+**, [`uv`](https://docs.astral.sh/uv/), and accepted **HAI-DEF Terms of Use** on Hugging Face for [`google/medgemma-2-e4b-it`](https://huggingface.co/google/medgemma-2-e4b-it), [`google/medgemma-2-26b-a4b-it`](https://huggingface.co/google/medgemma-2-26b-a4b-it), and/or [`litert-community/medgemma-2-e4b-it-litert-lm`](https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm).
+Prerequisites: **macOS on Apple Silicon**, **Python 3.11+**, [`uv`](https://docs.astral.sh/uv/), and accepted **HAI-DEF Terms of Use** on Hugging Face for [`google/medgemma-2-E4B-it`](https://huggingface.co/google/medgemma-2-E4B-it), [`google/medgemma-2-26B-A4B-it`](https://huggingface.co/google/medgemma-2-26B-A4B-it), and/or [`litert-community/medgemma-2-e4b-it-litert-lm`](https://huggingface.co/litert-community/medgemma-2-e4b-it-litert-lm) *(plus [`ggml-org/medgemma-2-E4B-it-GGUF`](https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF) / [`ggml-org/medgemma-2-26B-A4B-it-GGUF`](https://huggingface.co/ggml-org/medgemma-2-26B-A4B-it-GGUF) for GGUF)*.
 
 ```bash
 git clone https://github.com/ghchinoy/medgemma.git
@@ -189,6 +189,7 @@ This repository is a local research starter and benchmark toolkit — it is **no
 | Empty `message.content` or missing tool call on MedGemma 2 | `<\|channel>thought` reasoning hit `max_tokens` (or older E4B GGUF ignored `enable_thinking=false`) | Set `max_tokens >= 1024` (`>= 2048` 26B/structured JSON; `>= 3072` multimodal JSON). For deterministic JSON on `llama-server`, launch with `--reasoning off --reasoning-budget 0`; on `litert-lm >= 0.21`, use `--thinking-budget 512`. |
 | `litert-lm serve` hangs on Turn 2 after tool call | Missing `"name"` on `role: "tool"` message | Pass `"name": tool_name` and omit `tools` on synthesis turn. |
 | `HTTP 400 Direct IP access is not allowed` | Shell `HTTP_PROXY` intercepting `127.0.0.1` | Prefix local commands with `NO_PROXY=127.0.0.1,localhost`. |
+| False `HTTP 401` or `403` from native Swift/Go/Rust HF clients | Lowercase repo slug triggered `HTTP 307` redirect and client stripped `Authorization`, or fine-grained token lacked gated-repo permission | Use canonical mixed-case slugs (`google/medgemma-2-E4B-it`, `google/medgemma-2-26B-A4B-it`), preserve `Authorization` on same-origin `huggingface.co` redirects (strip on CDN/S3), check `/api/whoami-v2`, and enable **"Read access to contents of all public gated repos you can access"** (see [`runtime_recipes.md`](skills/medgemma-setup/references/runtime_recipes.md#6-native-http-client-auth-http-307-redirects--non-developer-token-checklist)). |
 
 ---
 
