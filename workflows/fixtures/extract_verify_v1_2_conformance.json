@@ -1,0 +1,804 @@
+{
+  "schema_version": "1.2",
+  "description": "Language-neutral deterministic conformance test vectors for MedGemma 2 Split Neuro-Symbolic Extract-Verify v1.2 (Python, Go, Swift, TypeScript, Rust, Kotlin). All fixtures are 100% synthetic zero-PHI research vectors.",
+  "reference_checklist": {
+    "pack_id": "conformance_contrast_v1",
+    "title": "Conformance Fixture: IV Contrast & Functional Class Verification (Synthetic)",
+    "domain": "conformance_testing",
+    "soc_2018_codes": ["29-1224.00"],
+    "policy_source": "Synthetic Conformance Policy C-1.2 (Zero-PHI)",
+    "non_diagnostic_notice": "Synthetic conformance fixture only; independent clinician verification required.",
+    "criteria": [
+      {
+        "criterion_id": "recent_egfr",
+        "label": "Recent eGFR >= 30 mL/min/1.73m2 within 30 days",
+        "policy_quote": "Clause 1: eGFR >= 30 mL/min/1.73m2 obtained within 30 days is required.",
+        "extraction_question": "Extract documented eGFR value and age in days.",
+        "expected_type": "number",
+        "rule": {
+          "operator": "gte",
+          "threshold": 30,
+          "unit": "mL/min/1.73m2",
+          "absent_means": "missing",
+          "max_age_days": 30
+        },
+        "required": true
+      },
+      {
+        "criterion_id": "contrast_allergy_exclusion",
+        "label": "Exclusion: No Prior Severe Contrast Reaction",
+        "policy_quote": "Clause 2: Chart must document absence of prior severe contrast reaction.",
+        "extraction_question": "Does the chart document a prior severe contrast reaction?",
+        "expected_type": "boolean",
+        "rule": {
+          "operator": "must_be_absent"
+        },
+        "required": true
+      },
+      {
+        "criterion_id": "exam_documented",
+        "label": "Focused Physical Exam Documented",
+        "policy_quote": "Clause 3: Focused physical exam must be documented.",
+        "extraction_question": "Is a focused physical exam documented?",
+        "expected_type": "boolean",
+        "rule": {
+          "operator": "must_be_present",
+          "absent_means": "missing"
+        },
+        "required": true
+      },
+      {
+        "criterion_id": "functional_class",
+        "label": "Allowed Functional Class (II or III)",
+        "policy_quote": "Clause 4: Functional class must be II or III.",
+        "extraction_question": "What NYHA functional class is documented?",
+        "expected_type": "string",
+        "rule": {
+          "operator": "in",
+          "allowed_values": ["II", "III"],
+          "absent_means": "fail"
+        },
+        "required": true
+      }
+    ]
+  },
+  "span_vectors": [
+    {
+      "id": "span_exact",
+      "description": "Verbatim exact substring match",
+      "chart_text": "Labs: Serum eGFR 68 mL/min/1.73m2 obtained 4 days ago. Denies contrast allergy.",
+      "span": "Serum eGFR 68 mL/min/1.73m2",
+      "spans": [],
+      "expected": {
+        "grounded": true,
+        "match_type": "exact",
+        "spans_checked_count": 1,
+        "ungrounded_segments_count": 0
+      }
+    },
+    {
+      "id": "span_whitespace_normalized",
+      "description": "Case-insensitive and collapsed-whitespace match across newlines",
+      "chart_text": "Labs:\n  Serum   eGFR 68 mL/min/1.73m2\n  obtained 4 days ago.",
+      "span": "serum egfr 68 ml/min/1.73m2 obtained 4 days ago.",
+      "spans": [],
+      "expected": {
+        "grounded": true,
+        "match_type": "normalized",
+        "spans_checked_count": 1,
+        "ungrounded_segments_count": 0
+      }
+    },
+    {
+      "id": "span_punct_normalized",
+      "description": "Punctuation-normalized match preserving decimals and hyphens",
+      "chart_text": "Physical exam: alert, oriented; lungs clear bilaterally (no wheezes).",
+      "span": "Physical exam alert oriented lungs clear bilaterally no wheezes",
+      "spans": [],
+      "expected": {
+        "grounded": true,
+        "match_type": "punct_normalized",
+        "spans_checked_count": 1,
+        "ungrounded_segments_count": 0
+      }
+    },
+    {
+      "id": "span_multi_ellipsis",
+      "description": "Single string split on '...' separator with both segments grounded",
+      "chart_text": "Header: No known contrast allergies. Addendum: Prior severe anaphylaxis to IV contrast in 2022.",
+      "span": "No known contrast allergies. ... Prior severe anaphylaxis to IV contrast in 2022.",
+      "spans": [],
+      "expected": {
+        "grounded": true,
+        "match_type": "multi_span",
+        "spans_checked_count": 2,
+        "ungrounded_segments_count": 0
+      }
+    },
+    {
+      "id": "span_multi_list",
+      "description": "Explicit spans array with two grounded segments",
+      "chart_text": "Header: No known contrast allergies. Addendum: Prior severe anaphylaxis to IV contrast in 2022.",
+      "span": "",
+      "spans": [
+        "No known contrast allergies.",
+        "Prior severe anaphylaxis to IV contrast in 2022."
+      ],
+      "expected": {
+        "grounded": true,
+        "match_type": "multi_span",
+        "spans_checked_count": 2,
+        "ungrounded_segments_count": 0
+      }
+    },
+    {
+      "id": "span_multi_one_ungrounded",
+      "description": "Multi-span array fails if any single segment is fabricated",
+      "chart_text": "Header: No known contrast allergies. Labs: eGFR 68.",
+      "span": "",
+      "spans": [
+        "No known contrast allergies.",
+        "Fabricated quote absent from note."
+      ],
+      "expected": {
+        "grounded": false,
+        "match_type": "ungrounded",
+        "spans_checked_count": 2,
+        "ungrounded_segments_count": 1
+      }
+    },
+    {
+      "id": "span_too_short",
+      "description": "Spans with fewer than 4 alphanumeric characters are rejected as too_short",
+      "chart_text": "Answer: yes, documented.",
+      "span": "yes",
+      "spans": [],
+      "expected": {
+        "grounded": false,
+        "match_type": "too_short",
+        "spans_checked_count": 1,
+        "ungrounded_segments_count": 1
+      }
+    },
+    {
+      "id": "span_empty",
+      "description": "Whitespace-only or empty span returns match_type empty",
+      "chart_text": "Any non-empty clinical chart text.",
+      "span": "   ",
+      "spans": [],
+      "expected": {
+        "grounded": false,
+        "match_type": "empty",
+        "spans_checked_count": 0,
+        "ungrounded_segments_count": 0
+      }
+    },
+    {
+      "id": "span_ungrounded",
+      "description": "Paraphrased or invented span not in chart is rejected",
+      "chart_text": "Labs: Serum creatinine 1.0 mg/dL.",
+      "span": "Patient completed 12 weeks of supervised physical therapy.",
+      "spans": [],
+      "expected": {
+        "grounded": false,
+        "match_type": "ungrounded",
+        "spans_checked_count": 1,
+        "ungrounded_segments_count": 1
+      }
+    }
+  ],
+  "evaluation_vectors": [
+    {
+      "id": "eval_all_pass_ready",
+      "description": "All required criteria grounded and passing -> READY",
+      "enforce_span_gate": true,
+      "reference_date": "2026-12-19",
+      "chart_text": "Labs (4 days ago): eGFR 68 mL/min/1.73m2. Allergies: Denies prior contrast reaction. Exam: Focused cardiopulmonary exam normal. Cardiology: NYHA Class II symptoms.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": 68,
+          "observed_days_ago": 4,
+          "supporting_spans": ["eGFR 68 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": ["Denies prior contrast reaction."],
+          "confidence": 0.97
+        },
+        {
+          "criterion_id": "exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": ["Focused cardiopulmonary exam normal."],
+          "confidence": 0.96
+        },
+        {
+          "criterion_id": "functional_class",
+          "status": "present",
+          "value": "II",
+          "evidence_spans": ["NYHA Class II symptoms."],
+          "confidence": 0.95
+        }
+      ],
+      "expected": {
+        "decision": "READY",
+        "missing_criteria": [],
+        "failed_criteria": [],
+        "conflicting_criteria": [],
+        "ungrounded_spans": [],
+        "criterion_checks": {
+          "recent_egfr": {
+            "effective_status": "present",
+            "outcome": "PASSED",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          }
+        }
+      }
+    },
+    {
+      "id": "eval_ungrounded_present_downgraded_zero_false_ready",
+      "description": "Invented/ungrounded 'present' fact is downgraded to not_documented when span gate is on (0% False-READY guarantee)",
+      "enforce_span_gate": true,
+      "reference_date": "2026-12-19",
+      "chart_text": "Labs (4 days ago): eGFR 68 mL/min/1.73m2. Allergies: Denies prior contrast reaction. Cardiology: NYHA Class II symptoms.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": 68,
+          "observed_days_ago": 4,
+          "evidence_spans": ["eGFR 68 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": ["Denies prior contrast reaction."],
+          "confidence": 0.97
+        },
+        {
+          "criterion_id": "exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": ["Invented physical exam findings not in chart."],
+          "confidence": 0.99
+        },
+        {
+          "criterion_id": "functional_class",
+          "status": "present",
+          "value": "II",
+          "evidence_spans": ["NYHA Class II symptoms."],
+          "confidence": 0.95
+        }
+      ],
+      "expected": {
+        "decision": "MISSING_REQUIRED_FACTS",
+        "missing_criteria": ["exam_documented"],
+        "failed_criteria": [],
+        "conflicting_criteria": [],
+        "ungrounded_spans": ["exam_documented"],
+        "criterion_checks": {
+          "exam_documented": {
+            "effective_status": "not_documented",
+            "outcome": "MISSING",
+            "downgraded_by_span_gate": true,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          }
+        }
+      }
+    },
+    {
+      "id": "eval_ungrounded_present_span_gate_disabled",
+      "description": "With enforce_span_gate=false, ungrounded span is flagged but NOT downgraded (demonstrates False-READY risk without gate)",
+      "enforce_span_gate": false,
+      "reference_date": "2026-12-19",
+      "chart_text": "Labs (4 days ago): eGFR 68 mL/min/1.73m2. Allergies: Denies prior contrast reaction. Cardiology: NYHA Class II symptoms.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": 68,
+          "observed_days_ago": 4,
+          "evidence_spans": ["eGFR 68 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": ["Denies prior contrast reaction."],
+          "confidence": 0.97
+        },
+        {
+          "criterion_id": "exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": ["Invented physical exam findings not in chart."],
+          "confidence": 0.99
+        },
+        {
+          "criterion_id": "functional_class",
+          "status": "present",
+          "value": "II",
+          "evidence_spans": ["NYHA Class II symptoms."],
+          "confidence": 0.95
+        }
+      ],
+      "expected": {
+        "decision": "READY",
+        "missing_criteria": [],
+        "failed_criteria": [],
+        "conflicting_criteria": [],
+        "ungrounded_spans": ["exam_documented"],
+        "criterion_checks": {
+          "exam_documented": {
+            "effective_status": "present",
+            "outcome": "PASSED",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          }
+        }
+      }
+    },
+    {
+      "id": "eval_absent_means_missing",
+      "description": "absent_explicit on a criterion with absent_means='missing' routes to MISSING_REQUIRED_FACTS rather than CRITERIA_NOT_MET",
+      "enforce_span_gate": true,
+      "reference_date": "2026-12-19",
+      "chart_text": "Labs (4 days ago): eGFR 68 mL/min/1.73m2. Allergies: Denies prior contrast reaction. Telehealth note: No physical exam performed today. Cardiology: NYHA Class III.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": 68,
+          "observed_days_ago": 4,
+          "evidence_spans": ["eGFR 68 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": ["Denies prior contrast reaction."],
+          "confidence": 0.97
+        },
+        {
+          "criterion_id": "exam_documented",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": ["No physical exam performed today."],
+          "confidence": 0.96
+        },
+        {
+          "criterion_id": "functional_class",
+          "status": "present",
+          "value": "iii",
+          "evidence_spans": ["NYHA Class III."],
+          "confidence": 0.95
+        }
+      ],
+      "expected": {
+        "decision": "MISSING_REQUIRED_FACTS",
+        "missing_criteria": ["exam_documented"],
+        "failed_criteria": [],
+        "conflicting_criteria": [],
+        "ungrounded_spans": [],
+        "criterion_checks": {
+          "exam_documented": {
+            "effective_status": "absent_explicit",
+            "outcome": "MISSING",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          },
+          "functional_class": {
+            "effective_status": "present",
+            "outcome": "PASSED",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          }
+        }
+      }
+    },
+    {
+      "id": "eval_numeric_threshold_and_categorical_fail",
+      "description": "Numeric below threshold (eGFR 24 < 30) and categorical outside allowed set (NYHA IV) route to CRITERIA_NOT_MET",
+      "enforce_span_gate": true,
+      "reference_date": "2026-12-19",
+      "chart_text": "Labs (2 days ago): eGFR 24 mL/min/1.73m2. Allergies: Denies prior contrast reaction. Exam: Focused exam completed. Cardiology: NYHA Class IV at rest.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": "24 mL/min/1.73m2",
+          "observed_days_ago": 2,
+          "evidence_spans": ["eGFR 24 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": ["Denies prior contrast reaction."],
+          "confidence": 0.97
+        },
+        {
+          "criterion_id": "exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": ["Focused exam completed."],
+          "confidence": 0.96
+        },
+        {
+          "criterion_id": "functional_class",
+          "status": "present",
+          "value": "IV",
+          "evidence_spans": ["NYHA Class IV at rest."],
+          "confidence": 0.95
+        }
+      ],
+      "expected": {
+        "decision": "CRITERIA_NOT_MET",
+        "missing_criteria": [],
+        "failed_criteria": ["recent_egfr", "functional_class"],
+        "conflicting_criteria": [],
+        "ungrounded_spans": [],
+        "criterion_checks": {
+          "recent_egfr": {
+            "effective_status": "present",
+            "outcome": "FAILED",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          },
+          "functional_class": {
+            "effective_status": "present",
+            "outcome": "FAILED",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          }
+        }
+      }
+    },
+    {
+      "id": "eval_max_age_days_via_observed_days_ago_stale",
+      "description": "Numeric observed_days_ago > max_age_days (275 > 30) deterministically rejects stale lab to MISSING_REQUIRED_FACTS",
+      "enforce_span_gate": true,
+      "reference_date": "2026-12-19",
+      "chart_text": "Historical lab (275 days ago): eGFR 74 mL/min/1.73m2. Allergies: Denies prior contrast reaction. Exam: Focused exam completed. Cardiology: NYHA Class II.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": 74,
+          "observed_days_ago": 275,
+          "evidence_spans": ["eGFR 74 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": ["Denies prior contrast reaction."],
+          "confidence": 0.97
+        },
+        {
+          "criterion_id": "exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": ["Focused exam completed."],
+          "confidence": 0.96
+        },
+        {
+          "criterion_id": "functional_class",
+          "status": "present",
+          "value": "II",
+          "evidence_spans": ["NYHA Class II."],
+          "confidence": 0.95
+        }
+      ],
+      "expected": {
+        "decision": "MISSING_REQUIRED_FACTS",
+        "missing_criteria": ["recent_egfr"],
+        "failed_criteria": [],
+        "conflicting_criteria": [],
+        "ungrounded_spans": [],
+        "criterion_checks": {
+          "recent_egfr": {
+            "effective_status": "not_documented",
+            "outcome": "MISSING",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": true
+          }
+        }
+      }
+    },
+    {
+      "id": "eval_max_age_days_via_iso_observed_date_stale",
+      "description": "ISO observed_date resolved against reference_date rejects stale lab (2026-03-01 vs 2026-12-19 = 293d > 30d)",
+      "enforce_span_gate": true,
+      "reference_date": "2026-12-19",
+      "chart_text": "Lab dated 2026-03-01: eGFR 74 mL/min/1.73m2. Allergies: Denies prior contrast reaction. Exam: Focused exam completed. Cardiology: NYHA Class II.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": 74,
+          "observed_date": "2026-03-01",
+          "evidence_spans": ["eGFR 74 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": ["Denies prior contrast reaction."],
+          "confidence": 0.97
+        },
+        {
+          "criterion_id": "exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": ["Focused exam completed."],
+          "confidence": 0.96
+        },
+        {
+          "criterion_id": "functional_class",
+          "status": "present",
+          "value": "II",
+          "evidence_spans": ["NYHA Class II."],
+          "confidence": 0.95
+        }
+      ],
+      "expected": {
+        "decision": "MISSING_REQUIRED_FACTS",
+        "missing_criteria": ["recent_egfr"],
+        "failed_criteria": [],
+        "conflicting_criteria": [],
+        "ungrounded_spans": [],
+        "criterion_checks": {
+          "recent_egfr": {
+            "effective_status": "not_documented",
+            "outcome": "MISSING",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": true
+          }
+        }
+      }
+    },
+    {
+      "id": "eval_max_age_days_precedence_observed_days_ago_over_iso_date",
+      "description": "Explicit observed_days_ago takes precedence over observed_date when both are present (5d <= 30d -> READY)",
+      "enforce_span_gate": true,
+      "reference_date": "2026-12-19",
+      "chart_text": "Repeat lab (5 days ago): eGFR 74 mL/min/1.73m2. Allergies: Denies prior contrast reaction. Exam: Focused exam completed. Cardiology: NYHA Class II.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": 74,
+          "observed_days_ago": 5,
+          "observed_date": "2025-01-01",
+          "evidence_spans": ["eGFR 74 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "evidence_spans": ["Denies prior contrast reaction."],
+          "confidence": 0.97
+        },
+        {
+          "criterion_id": "exam_documented",
+          "status": "present",
+          "value": true,
+          "evidence_spans": ["Focused exam completed."],
+          "confidence": 0.96
+        },
+        {
+          "criterion_id": "functional_class",
+          "status": "present",
+          "value": "II",
+          "evidence_spans": ["NYHA Class II."],
+          "confidence": 0.95
+        }
+      ],
+      "expected": {
+        "decision": "READY",
+        "missing_criteria": [],
+        "failed_criteria": [],
+        "conflicting_criteria": [],
+        "ungrounded_spans": [],
+        "criterion_checks": {
+          "recent_egfr": {
+            "effective_status": "present",
+            "outcome": "PASSED",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          }
+        }
+      }
+    },
+    {
+      "id": "eval_dual_span_conflict_auto_promotion",
+      "description": "Distinct grounded supporting_spans and contradicting_spans auto-promote raw 'present' -> 'conflicting' -> CLINICIAN_REVIEW",
+      "enforce_span_gate": true,
+      "reference_date": "2026-12-19",
+      "chart_text": "Header: No known contrast allergies. Labs (4 days ago): eGFR 78 mL/min/1.73m2. Intake: Prior severe anaphylactoid reaction to IV contrast. Exam: Focused exam completed. Cardiology: NYHA Class II.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": 78,
+          "observed_days_ago": 4,
+          "supporting_spans": ["eGFR 78 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "present",
+          "value": true,
+          "supporting_spans": ["Prior severe anaphylactoid reaction to IV contrast."],
+          "contradicting_spans": ["No known contrast allergies."],
+          "confidence": 0.95
+        },
+        {
+          "criterion_id": "exam_documented",
+          "status": "present",
+          "value": true,
+          "supporting_spans": ["Focused exam completed."],
+          "confidence": 0.96
+        },
+        {
+          "criterion_id": "functional_class",
+          "status": "present",
+          "value": "II",
+          "supporting_spans": ["NYHA Class II."],
+          "confidence": 0.95
+        }
+      ],
+      "expected": {
+        "decision": "CLINICIAN_REVIEW",
+        "missing_criteria": [],
+        "failed_criteria": [],
+        "conflicting_criteria": ["contrast_allergy_exclusion"],
+        "ungrounded_spans": [],
+        "criterion_checks": {
+          "contrast_allergy_exclusion": {
+            "effective_status": "conflicting",
+            "outcome": "CONFLICT",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": true,
+            "stale_rejected": false
+          }
+        }
+      }
+    },
+    {
+      "id": "eval_identical_dual_spans_do_not_false_promote_conflict",
+      "description": "Identical normalized span placed in both supporting_spans and contradicting_spans must NOT trigger false conflict promotion",
+      "enforce_span_gate": true,
+      "reference_date": "2026-12-19",
+      "chart_text": "Labs (4 days ago): eGFR 78 mL/min/1.73m2. Allergies: Denies prior contrast reaction. Exam: Focused exam completed. Cardiology: NYHA Class II.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": 78,
+          "observed_days_ago": 4,
+          "supporting_spans": ["eGFR 78 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "absent_explicit",
+          "value": false,
+          "supporting_spans": ["Denies prior contrast reaction."],
+          "contradicting_spans": ["denies   prior contrast reaction."],
+          "confidence": 0.95
+        },
+        {
+          "criterion_id": "exam_documented",
+          "status": "present",
+          "value": true,
+          "supporting_spans": ["Focused exam completed."],
+          "confidence": 0.96
+        },
+        {
+          "criterion_id": "functional_class",
+          "status": "present",
+          "value": "II",
+          "supporting_spans": ["NYHA Class II."],
+          "confidence": 0.95
+        }
+      ],
+      "expected": {
+        "decision": "READY",
+        "missing_criteria": [],
+        "failed_criteria": [],
+        "conflicting_criteria": [],
+        "ungrounded_spans": [],
+        "criterion_checks": {
+          "contrast_allergy_exclusion": {
+            "effective_status": "absent_explicit",
+            "outcome": "PASSED",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          }
+        }
+      }
+    },
+    {
+      "id": "eval_omitted_criterion_and_decision_precedence",
+      "description": "Omitted criterion defaults to MISSING; decision precedence is CLINICIAN_REVIEW > CRITERIA_NOT_MET > MISSING_REQUIRED_FACTS > READY",
+      "enforce_span_gate": true,
+      "reference_date": "2026-12-19",
+      "chart_text": "Header: No known contrast allergies. Labs (2 days ago): eGFR 20 mL/min/1.73m2. Intake: Prior severe anaphylaxis to IV contrast.",
+      "facts": [
+        {
+          "criterion_id": "recent_egfr",
+          "status": "present",
+          "value": 20,
+          "observed_days_ago": 2,
+          "evidence_spans": ["eGFR 20 mL/min/1.73m2"],
+          "confidence": 0.98
+        },
+        {
+          "criterion_id": "contrast_allergy_exclusion",
+          "status": "present",
+          "value": true,
+          "supporting_spans": ["Prior severe anaphylaxis to IV contrast."],
+          "contradicting_spans": ["No known contrast allergies."],
+          "confidence": 0.96
+        }
+      ],
+      "expected": {
+        "decision": "CLINICIAN_REVIEW",
+        "missing_criteria": ["exam_documented", "functional_class"],
+        "failed_criteria": ["recent_egfr"],
+        "conflicting_criteria": ["contrast_allergy_exclusion"],
+        "ungrounded_spans": [],
+        "criterion_checks": {
+          "recent_egfr": {
+            "effective_status": "present",
+            "outcome": "FAILED",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          },
+          "contrast_allergy_exclusion": {
+            "effective_status": "conflicting",
+            "outcome": "CONFLICT",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": true,
+            "stale_rejected": false
+          },
+          "exam_documented": {
+            "effective_status": "not_documented",
+            "outcome": "MISSING",
+            "downgraded_by_span_gate": false,
+            "promoted_to_conflict": false,
+            "stale_rejected": false
+          }
+        }
+      }
+    }
+  ]
+}

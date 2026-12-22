@@ -36,7 +36,12 @@ READY  |  MISSING_REQUIRED_FACTS  |  CRITERIA_NOT_MET  |  CLINICIAN_REVIEW
 - **`not_documented`** — Omitted, unknown, or only ordered/pending without a result (e.g., *"Echo ordered for next Thursday"*). Model must abstain.
 - **`conflicting`** — Two sections of the same chart contradict each other (a classic copy-forward EHR failure mode, e.g., header says *"No contrast allergies"* while nurse intake documents prior contrast anaphylaxis). Always routes to `CLINICIAN_REVIEW`.
 
-Reference implementation: [`workflows/extract_verify.py`](../workflows/extract_verify.py) with built-in declarative packs under `workflows/fixtures/checklists/`.
+Reference implementation: [`workflows/extract_verify.py`](../workflows/extract_verify.py) (plus Go port [`examples/genkit-go/checklist.go`](../examples/genkit-go/checklist.go)) with built-in declarative packs under `workflows/fixtures/checklists/`.
+
+**Cross-Language Conformance, Formal Pack Schema & Single-Pass Metadata Extensions:**
+- **Formal Checklist Pack JSON Schema:** [`workflows/fixtures/checklist_pack.schema.json`](../workflows/fixtures/checklist_pack.schema.json) (Draft 2020-12) formally validates `pack_id`, SOC-2018 codes, HAI-DEF `non_diagnostic_notice`, and conditional `RuleSpec` fields (`threshold` for numeric comparisons, `allowed_values` for `in`, `absent_means`, `max_age_days`).
+- **Language-Neutral Conformance Suite:** [`workflows/fixtures/extract_verify_v1_2_conformance.json`](../workflows/fixtures/extract_verify_v1_2_conformance.json) ships 9 span-verification vectors and 11 evaluation vectors (exact/normalized/multi-span/too-short/ungrounded spans, ungrounded downgrade `0%` False-READY guarantee, `observed_days_ago` precedence over ISO `observed_date`, and dual-span conflict auto-promotion) verified continuously by both Python (`pytest`) and Go (`go test -race`) for Swift, TypeScript, Rust, or Kotlin ports.
+- **Optional Single-Pass Metadata Extensions:** Interactive apps that need a zero-PHI short clinical topic label (e.g., `note_topic_label`) alongside `facts` can add optional top-level string properties to the extraction `response_format=json_schema` object without altering `facts[]` or running a second inference pass. Keep `facts` strictly required, constrain optional metadata to short non-PHI strings, and never feed metadata fields into deterministic rule predicates.
 
 ---
 

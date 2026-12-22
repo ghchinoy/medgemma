@@ -133,7 +133,7 @@ Every metric below is computed deterministically from committed JSON receipts un
 | **Report Integrity & Anti-Rationalization** | Manual review of Markdown tables | Zero-LLM **`receipts` auditor** cross-checking every Markdown cell against JSON receipts + vetoing post-hoc excuses when $\Delta \le 0$ | [`scripts/audit_receipts.py`](../scripts/audit_receipts.py) (`receipts`) |
 | **Fine-Tuning Discipline** | Prose guidance only | Deterministic **`sft-gate`** wired into `lora_calibration_spike.py` (hard veto on leakage/math; soft gate on $N_{\text{train}} < 200$ & $\ge 80\%$ skew) | [`scripts/audit_receipts.py`](../scripts/audit_receipts.py) (`sft-gate`) |
 | **External Public Grounding** | Synthetic clinical vignettes only | Live Apple M5 **Public Domain `ncbi/TrialGPT-Criterion-Annotations`** bridge (`N_test=72`, all 6 classes, audited paired bootstrap receipt) | [`benchmarks/eval_public_bridge.py`](../benchmarks/eval_public_bridge.py) · [`eval_trialgpt_bridge.md`](../benchmarks/results/public_bridge/eval_trialgpt_bridge.md) |
-| **Automated Test Coverage** | 62 Python tests + 10 Go tests | **83 Python tests + 10 Go tests** (all offline, zero network required; includes `test_quant_drift.py`) | `uv run pytest -v` |
+| **Automated Test Coverage** | 62 Python tests + 10 Go tests | **86 Python tests + 11 Go tests** (all offline, zero network required; includes `test_quant_drift.py` & cross-language v1.2 conformance) | `uv run pytest -v` |
 
 ### B. Paired Bootstrap Evidence Summary Across Committed Receipts (2,000 Draws, `seed=42`)
 

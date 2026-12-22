@@ -56,8 +56,10 @@ Map the builder's answers to the simplest pattern that satisfies their trust bar
 For Split Neuro-Symbolic workflows, author two lightweight JSON artifacts — **zero custom Python required**:
 
 1. **Declarative Rule Pack** (`workflows/fixtures/checklists/<pack_id>.json`):
+   - Validate against the formal JSON Schema [`workflows/fixtures/checklist_pack.schema.json`](../../workflows/fixtures/checklist_pack.schema.json) (and test any non-Python port against [`workflows/fixtures/extract_verify_v1_2_conformance.json`](../../workflows/fixtures/extract_verify_v1_2_conformance.json)).
    - Define `pack_id`, `title`, `domain`, `soc_2018_codes`, `policy_source`, `non_diagnostic_notice`, and `criteria[]`.
    - For every criterion include `policy_quote`, unambiguous fact-only `extraction_question`, `expected_type`, and `rule` (`operator`, `threshold?`, `allowed_values?`, `unit?`, `absent_means: "missing" | "fail"`, optional `max_age_days`).
+   - *(Optional single-pass UI metadata)* Interactive apps needing a zero-PHI short clinical topic label can add an optional top-level string property (e.g., `note_topic_label`) beside `facts` in the extraction JSON Schema without a second LLM pass; never feed UI metadata into rule evaluation.
 2. **Paired Zero-PHI Synthetic Evaluation Suite** (`benchmarks/cases/<suite_id>.json`):
    - Tag every case with an explicit **`MPQ-1` grouping key** (e.g., `patient_id` or `pack_id`) and prepare any splits strictly via `prepare_grouped_splits()` / `prepare_bootstrap_sample_manifest()` in [`benchmarks/eval_stats.py`](../../benchmarks/eval_stats.py).
    - Include at least **5 canonical variants** per rule pack:

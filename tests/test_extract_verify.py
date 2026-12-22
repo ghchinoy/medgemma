@@ -661,3 +661,114 @@ def test_json_schema_and_no_thinking_wiring() -> None:
     assert captured["response_format"] == rf
     assert captured["extra_body"] == {"chat_template_kwargs": {"enable_thinking": False}}
 
+
+def test_checklist_pack_json_schema_validates_all_builtin_packs() -> None:
+    import json
+    import re
+
+    from workflows.extract_verify import CHECKLISTS_DIR, ChecklistSpec
+
+    schema_path = CHECKLISTS_DIR.parent / "checklist_pack.schema.json"
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
+    required_top = set(schema["required"])
+    allowed_top = set(schema["properties"].keys())
+    rule_def = schema["$defs"]["RuleSpec"]
+    crit_def = schema["$defs"]["CriterionSpec"]
+    allowed_ops = set(rule_def["properties"]["operator"]["enum"])
+    allowed_absent = set(rule_def["properties"]["absent_means"]["enum"])
+    allowed_types = set(crit_def["properties"]["expected_type"]["enum"])
+    pack_id_re = re.compile(schema["properties"]["pack_id"]["pattern"])
+    crit_id_re = re.compile(crit_def["properties"]["criterion_id"]["pattern"])
+    soc_re = re.compile(schema["properties"]["soc_2018_codes"]["items"]["pattern"])
+
+    conformance_path = CHECKLISTS_DIR.parent / "extract_verify_v1_2_conformance.json"
+    conformance = json.loads(conformance_path.read_text(encoding="utf-8"))
+    pack_payloads: list[tuple[str, dict]] = [
+        (p.name, json.loads(p.read_text(encoding="utf-8")))
+        for p in sorted(CHECKLISTS_DIR.glob("*.json"))
+    ]
+    pack_payloads.append(("conformance:reference_checklist", conformance["reference_checklist"]))
+
+    for name, payload in pack_payloads:
+        assert required_top.issubset(payload.keys()), f"{name} missing required keys"
+        assert set(payload.keys()).issubset(allowed_top), f"{name} has unknown top-level keys"
+        assert pack_id_re.match(payload["pack_id"]), f"{name} invalid pack_id"
+        for code in payload.get("soc_2018_codes", []):
+            assert soc_re.match(code), f"{name} invalid SOC-2018 code {code!r}"
+        assert len(payload["criteria"]) >= 1
+        seen_ids: set[str] = set()
+        for crit in payload["criteria"]:
+            assert set(crit_def["required"]).issubset(crit.keys()), f"{name} criterion missing keys"
+            assert set(crit.keys()).issubset(crit_def["properties"].keys())
+            cid = crit["criterion_id"]
+            assert crit_id_re.match(cid), f"{name} invalid criterion_id {cid!r}"
+            assert cid not in seen_ids, f"{name} duplicate criterion_id {cid!r}"
+            seen_ids.add(cid)
+            if "expected_type" in crit:
+                assert crit["expected_type"] in allowed_types
+            rule = crit["rule"]
+            assert set(rule.keys()).issubset(rule_def["properties"].keys())
+            op = rule["operator"]
+            assert op in allowed_ops
+            if "absent_means" in rule:
+                assert rule["absent_means"] in allowed_absent
+            if op in {"gte", "lte", "gt", "lt"}:
+                assert isinstance(rule.get("threshold"), (int, float))
+            if op == "in":
+                assert len(rule.get("allowed_values", [])) >= 1
+        ChecklistSpec.model_validate(payload)
+
+
+def test_extract_verify_v1_2_conformance_vectors() -> None:
+    import json
+    from datetime import date
+
+    from workflows.extract_verify import CHECKLISTS_DIR, ChecklistSpec
+
+    conformance_path = CHECKLISTS_DIR.parent / "extract_verify_v1_2_conformance.json"
+    suite = json.loads(conformance_path.read_text(encoding="utf-8"))
+    assert suite["schema_version"] == "1.2"
+    checklist = ChecklistSpec.model_validate(suite["reference_checklist"])
+
+    assert len(suite["span_vectors"]) >= 9
+    for vec in suite["span_vectors"]:
+        res = verify_evidence_span(
+            vec["chart_text"],
+            vec.get("span", ""),
+            spans=vec.get("spans") or None,
+        )
+        exp = vec["expected"]
+        assert res.grounded is exp["grounded"], vec["id"]
+        assert res.match_type == exp["match_type"], vec["id"]
+        assert len(res.spans_checked) == exp["spans_checked_count"], vec["id"]
+        assert len(res.ungrounded_segments) == exp["ungrounded_segments_count"], vec["id"]
+
+    assert len(suite["evaluation_vectors"]) >= 11
+    for vec in suite["evaluation_vectors"]:
+        facts = [ExtractedFact.model_validate(f) for f in vec["facts"]]
+        ref_date = date.fromisoformat(vec["reference_date"]) if vec.get("reference_date") else None
+        res = evaluate_checklist(
+            checklist,
+            vec["chart_text"],
+            facts,
+            enforce_span_gate=vec["enforce_span_gate"],
+            reference_date=ref_date,
+        )
+        exp = vec["expected"]
+        assert res.decision == exp["decision"], vec["id"]
+        assert res.missing_criteria == exp["missing_criteria"], vec["id"]
+        assert res.failed_criteria == exp["failed_criteria"], vec["id"]
+        assert res.conflicting_criteria == exp["conflicting_criteria"], vec["id"]
+        assert res.ungrounded_spans == exp["ungrounded_spans"], vec["id"]
+        audit_by_id = {a.criterion_id: a for a in res.criterion_audits}
+        for cid, checks in exp.get("criterion_checks", {}).items():
+            a = audit_by_id[cid]
+            assert a.effective_status == checks["effective_status"], f"{vec['id']}:{cid}"
+            assert a.outcome == checks["outcome"], f"{vec['id']}:{cid}"
+            assert a.downgraded_by_span_gate is checks["downgraded_by_span_gate"], (
+                f"{vec['id']}:{cid}"
+            )
+            assert a.promoted_to_conflict is checks["promoted_to_conflict"], f"{vec['id']}:{cid}"
+            assert a.stale_rejected is checks["stale_rejected"], f"{vec['id']}:{cid}"
+

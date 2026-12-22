@@ -1,0 +1,191 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/ghchinoy/medgemma/blob/main/workflows/fixtures/checklist_pack.schema.json",
+  "title": "MedGemma 2 Extract-Verify v1.2 Declarative Checklist Pack",
+  "description": "Versioned declarative clinical checklist pack for Split Neuro-Symbolic Extract-Verify v1.2 verification (HAI-DEF non-diagnostic, SOC-2018 29-1000, clinician-in-the-loop).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pack_id",
+    "title",
+    "domain",
+    "policy_source",
+    "non_diagnostic_notice",
+    "criteria"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional JSON Schema URI for IDE validation."
+    },
+    "schema_version": {
+      "type": "string",
+      "const": "1.2",
+      "description": "Optional explicit Extract-Verify contract version."
+    },
+    "pack_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_.-]{2,63}$",
+      "description": "Stable machine identifier for this checklist pack (e.g., preop_iv_contrast_v1)."
+    },
+    "title": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Human-readable title displayed in clinician review headers."
+    },
+    "domain": {
+      "type": "string",
+      "minLength": 2,
+      "description": "Clinical workflow family slug (e.g., prior_authorization, preop_clearance, trial_prescreening, specialty_referral)."
+    },
+    "soc_2018_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^29-[0-9]{4}(\\.[0-9]{2})?$"
+      },
+      "default": [],
+      "description": "SOC-2018 29-1000 Healthcare Diagnosing or Treating Practitioners occupation codes."
+    },
+    "policy_source": {
+      "type": "string",
+      "minLength": 3,
+      "description": "Citation of the institutional protocol, guideline, or payer LCD quoted by this pack."
+    },
+    "non_diagnostic_notice": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Mandatory HAI-DEF non-diagnostic & clinician-in-the-loop disclaimer."
+    },
+    "criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/CriterionSpec"
+      },
+      "description": "Ordered list of deterministic criteria evaluated from grounded chart extractions."
+    }
+  },
+  "$defs": {
+    "RuleSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["operator"],
+      "properties": {
+        "operator": {
+          "type": "string",
+          "enum": [
+            "must_be_present",
+            "must_be_absent",
+            "gte",
+            "lte",
+            "gt",
+            "lt",
+            "in"
+          ]
+        },
+        "threshold": {
+          "type": ["number", "null"],
+          "description": "Numeric threshold required for gte, lte, gt, and lt operators."
+        },
+        "allowed_values": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "default": [],
+          "description": "Case-insensitive allowed values required for the 'in' operator."
+        },
+        "unit": {
+          "type": ["string", "null"],
+          "description": "Optional measurement unit rendered in audit reasons (e.g., mL/min/1.73m2, weeks)."
+        },
+        "absent_means": {
+          "type": "string",
+          "enum": ["fail", "missing"],
+          "default": "fail",
+          "description": "How explicit pertinent-negative / unavailable status ('absent_explicit') routes on must_be_present or numeric rules."
+        },
+        "max_age_days": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Maximum allowed age in days for deterministic temporal staleness rejection (observed_days_ago takes precedence over ISO observed_date)."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "operator": { "enum": ["gte", "lte", "gt", "lt"] }
+            },
+            "required": ["operator"]
+          },
+          "then": {
+            "required": ["threshold"],
+            "properties": {
+              "threshold": { "type": "number" }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "operator": { "const": "in" }
+            },
+            "required": ["operator"]
+          },
+          "then": {
+            "required": ["allowed_values"],
+            "properties": {
+              "allowed_values": { "minItems": 1 }
+            }
+          }
+        }
+      ]
+    },
+    "CriterionSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "criterion_id",
+        "label",
+        "policy_quote",
+        "extraction_question",
+        "rule"
+      ],
+      "properties": {
+        "criterion_id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$",
+          "description": "Unique identifier for this criterion within the pack."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "description": "Short clinician-facing criterion label."
+        },
+        "policy_quote": {
+          "type": "string",
+          "minLength": 5,
+          "description": "Verbatim policy or guideline clause quoted in the clinician audit trail."
+        },
+        "extraction_question": {
+          "type": "string",
+          "minLength": 5,
+          "description": "Fact-only chart reading question for MedGemma 2 (never ask for coverage/eligibility decisions)."
+        },
+        "expected_type": {
+          "type": "string",
+          "enum": ["boolean", "number", "string"],
+          "default": "boolean"
+        },
+        "rule": {
+          "$ref": "#/$defs/RuleSpec"
+        },
+        "required": {
+          "type": "boolean",
+          "default": true,
+          "description": "When true, MISSING/FAILED/CONFLICT outcomes impact the overall checklist triage decision."
+        }
+      }
+    }
+  }
+}
