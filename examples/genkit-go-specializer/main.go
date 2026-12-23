@@ -53,6 +53,15 @@ func main() {
 	pairedReceipt := flag.String("paired-receipt", "", "Optional paired bootstrap JSON receipt path.")
 	candidateReport := flag.String("candidate-report", "", "Optional Markdown report path for Stage 5 Receipt-Grounding Audit.")
 	dryRun := flag.Bool("dry-run", false, "Skip live LLM orchestrator calls (deterministic offline control-plane verification).")
+	runShootout := flag.Bool("shootout", false, "Run Spike 2 closed-loop Rung 1-3 TrialGPT prompt/boundary shootout and exit.")
+	armName := flag.String("arm-name", "vertexai_neon_helium", "Arm label for -shootout (e.g., vertexai_neon_helium or local_26b).")
+	shootoutIters := flag.Int("iterations", 3, "Number of optimization iterations for -shootout.")
+	maxValRows := flag.Int("max-val-rows", 48, "Max disjoint patient-grouped validation rows for -shootout.")
+	targetBaseURL := flag.String("target-base-url", "http://127.0.0.1:8092/v1", "Local MedGemma 2 target server URL for -shootout.")
+	targetModel := flag.String("target-model", "medgemma-2-E4B-it-Q8_0.gguf", "Target model ID for -shootout.")
+	baselineTestReceipt := flag.String("baseline-test-receipt", "", "Committed baseline blind test receipt for 2,000-draw paired bootstrap.")
+	runBlindTest := flag.Bool("run-blind-test", false, "Evaluate winning validation candidate ONCE on locked blind N_test=72 split.")
+	shootoutOutDir := flag.String("shootout-out-dir", "", "Output directory for -shootout artifacts.")
 	flag.Parse()
 
 	ctx := context.Background()
@@ -65,6 +74,29 @@ func main() {
 	cp, err := NewSpecializerControlPlane(ctx, cfg)
 	if err != nil {
 		log.Fatalf("init specializer control plane: %v", err)
+	}
+
+	if *runShootout {
+		resp, err := cp.RunRung13Shootout(ctx, ShootoutRequest{
+			RunID:               *runID,
+			ArmName:             *armName,
+			Iterations:          *shootoutIters,
+			MaxValRows:          *maxValRows,
+			TargetBaseURL:       *targetBaseURL,
+			TargetModel:         *targetModel,
+			BaselineTestReceipt: *baselineTestReceipt,
+			RunFinalBlindTest:   *runBlindTest,
+			OutputDir:           *shootoutOutDir,
+		})
+		if err != nil {
+			log.Fatalf("rung13 shootout failed: %v", err)
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(resp); err != nil {
+			log.Fatalf("encode shootout response: %v", err)
+		}
+		return
 	}
 
 	if *runOnce {

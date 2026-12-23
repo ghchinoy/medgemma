@@ -1,0 +1,11 @@
+arm,iteration,role,split,label,n_eval,exact_accuracy_pct,macro_f1,not_applicable_f1,not_enough_info_f1,not_excluded_f1,false_eligible_pct,guess_on_incomplete_pct,unparseable_rate_pct,sentence_grounding_pct,mean_sentence_f1,all_aspect_pass,wall_s,failed_aspects
+shared_baseline,0,val_baseline,val,vertexai_neon_helium_iter0_base,36,69.4,0.4752,0.0,0.64,0.5882,20.0,20.0,0.0,100.0,0.8472,False,126.53,macro_f1
+arm_a_vertexai_neon_helium,1,val_candidate,val,vertexai_neon_helium_iter1,36,69.4,0.6111,0.5,0.5,0.6667,13.3,20.0,0.0,100.0,0.6713,True,149.8,
+arm_a_vertexai_neon_helium,2,val_candidate,val,vertexai_neon_helium_iter2,36,72.2,0.6698,0.8,0.6,0.6667,26.7,40.0,0.0,100.0,0.6713,False,170.26,false_eligible_pct
+arm_a_vertexai_neon_helium,3,val_candidate,val,vertexai_neon_helium_iter3,36,66.7,0.6434,0.8,0.4762,0.6316,20.0,40.0,2.8,100.0,0.6435,False,206.41,unparseable_rate_pct
+arm_b_local_26b,1,val_candidate,val,local_26b_iter1,36,75.0,0.6528,0.6667,0.5,0.75,33.3,50.0,0.0,100.0,0.6713,False,171.2,false_eligible_pct
+arm_b_local_26b,2,val_candidate,val,local_26b_iter2,36,69.4,0.4559,0.5714,0.5926,0.5714,0.0,0.0,0.0,100.0,0.6611,False,160.25,macro_f1
+arm_b_local_26b,3,val_candidate,val,local_26b_iter3,36,58.3,0.5685,0.8,0.4444,0.1667,6.7,20.0,5.6,100.0,0.7444,False,252.48,unparseable_rate_pct
+baseline_e4b_q8,0,blind_test,test,E4B-Q8-baseline-blind92,92,48.9,0.377,0.25,0.506,0.5135,24.3,27.6,0.0,100.0,0.7766,False,368.16,macro_f1;false_eligible_pct
+arm_a_vertexai_neon_helium,2,blind_test,test,vertexai_neon_helium_best_iter2_blind_test,92,69.6,0.5514,0.6,0.6769,0.7527,27.0,24.1,0.0,100.0,0.7768,False,401.62,false_eligible_pct
+arm_b_local_26b,1,blind_test,test,local_26b_best_iter1_blind_test,92,79.3,0.6008,0.7692,0.7347,0.8846,32.4,37.9,0.0,100.0,0.7911,False,405.46,false_eligible_pct

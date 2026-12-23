@@ -137,6 +137,14 @@ func NewSpecializerControlPlane(ctx context.Context, cfg SpecializerConfig) (*Sp
 		},
 	)
 
+	genkit.DefineFlow(
+		g,
+		"rung13ShootoutFlow",
+		func(fctx context.Context, req ShootoutRequest) (ShootoutResponse, error) {
+			return cp.RunRung13Shootout(fctx, req)
+		},
+	)
+
 	return cp, nil
 }
 
