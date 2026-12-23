@@ -1,0 +1,4 @@
+arm,mode,label,n_test,exact_accuracy_pct,macro_f1,excluded_f1,not_applicable_f1,not_enough_info_f1,not_excluded_f1,included_f1,not_included_f1,false_eligible_pct,guess_on_incomplete_pct,unparseable_rate_pct,sentence_grounding_pct,mean_sentence_f1,all_aspect_pass,wall_s,failed_aspects
+g1a_gguf_neon_iter1,rung3_gbnf,G1A-gguf-E4B-Q8-neon-iter1-blind92,92,59.8,0.5257,0.0,0.7143,0.5974,0.5897,0.7273,0.0,18.9,20.7,0.0,100.0,0.7531,True,459.1,
+g1_hybrid_mlx_lora50_neon_iter1,hybrid_r3_r4_iter50,g1_hybrid_mlx_lora50_neon_iter1-blind92,92,62.0,0.5124,0.0,0.5882,0.641,0.6053,0.7273,0.0,13.5,13.8,0.0,100.0,0.7811,True,229.02,
+g1_hybrid_mlx_lora100_neon_iter1,hybrid_r3_r4_iter100,g1_hybrid_mlx_lora100_neon_iter1-blind92,92,46.7,0.4218,0.0,0.2593,0.8,0.3226,0.7273,0.0,10.8,13.8,0.0,100.0,0.7746,False,218.9,macro_f1
