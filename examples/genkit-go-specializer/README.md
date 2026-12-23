@@ -9,7 +9,8 @@ specializerFlow (Genkit Go v1.15+ · Dev UI Traceable · Append-Only JSONL Ledge
   ├─ Stage 1: auditMPQ1DataHygiene      ──▶ scripts/audit_receipts.py data-hygiene  [HARD_VETO on leakage]
   ├─ Stage 2: evaluateSFTEligibility    ──▶ scripts/audit_receipts.py sft-gate      [HARD_VETO math / NO_GO N<200]
   ├─ Stage 3: Baseline Receipt Check    ──▶ validates authoritative baseline JSON receipt
-  ├─ Stage 4: Candidate Proposal        ──▶ pluggable orchestrator/worker (gemini-4-neon / gemini-helium / local 26B)
+  ├─ Stage 4: Candidate Proposal / Job  ──▶ pluggable orchestrator (gemini-4-neon / gemini-helium / local 26B)
+  │           + startTrainJob / pollTrainJob / fuseAdapter (AppleSiliconMutex + scripts/mlx_lora_worker.py)
   └─ Stage 5: auditBenchmarkReceipts    ──▶ scripts/audit_receipts.py receipts      [HARD_VETO ungrounded / rationalized]
 ```
 

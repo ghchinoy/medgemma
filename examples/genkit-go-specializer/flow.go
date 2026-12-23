@@ -21,16 +21,17 @@ const orchestratorSystemPrompt = "You are the MedGemma 2 Specializer Orchestrato
 	"Never use reference-free LLM-as-a-judge loops, never rationalize delta <= 0 runs, " +
 	"and never recommend SFT for clinical arithmetic or when N_train < 200."
 
-// SpecializerControlPlane holds the registered Genkit flow, tools, ledger, and deterministic auditor.
+// SpecializerControlPlane holds the registered Genkit flow, tools, ledger, worker, and deterministic auditor.
 type SpecializerControlPlane struct {
 	Config  SpecializerConfig
 	Genkit  *genkit.Genkit
 	Ledger  *RunLedger
 	Auditor *DeterministicAuditor
+	Worker  *AsyncLoRAWorker
 	Flow    *core.Flow[SpecializerRequest, SpecializerResponse, struct{}]
 }
 
-// NewSpecializerControlPlane registers all deterministic Auditor tools and the 5-stage specializerFlow.
+// NewSpecializerControlPlane registers all deterministic Auditor + async LoRA tools and specializerFlow.
 func NewSpecializerControlPlane(ctx context.Context, cfg SpecializerConfig) (*SpecializerControlPlane, error) {
 	ledger, err := NewRunLedger(cfg.LedgerDir)
 	if err != nil {
@@ -41,12 +42,17 @@ func NewSpecializerControlPlane(ctx context.Context, cfg SpecializerConfig) (*Sp
 		return nil, err
 	}
 	auditor := NewDeterministicAuditor(cfg.RepoRoot, cfg.PythonBin)
+	worker, err := NewAsyncLoRAWorker(cfg.RepoRoot, cfg.LedgerDir, cfg.PythonBin)
+	if err != nil {
+		return nil, err
+	}
 
 	cp := &SpecializerControlPlane{
 		Config:  cfg,
 		Genkit:  g,
 		Ledger:  ledger,
 		Auditor: auditor,
+		Worker:  worker,
 	}
 
 	// Register deterministic tools for Genkit Dev UI & orchestrator invocation.
@@ -93,6 +99,33 @@ func NewSpecializerControlPlane(ctx context.Context, cfg SpecializerConfig) (*Sp
 				CompletedStages: CompletedStages(entries),
 				Entries:         entries,
 			}, nil
+		},
+	)
+
+	genkit.DefineTool(
+		g,
+		"startTrainJob",
+		"Acquires the Apple Silicon Single-Model-Owner RAM mutex, stops any repo-managed eval server, and starts an async mlx_lm.lora training job with checkpointing and optional class_weighted oversampling.",
+		func(tctx *ai.ToolContext, in TrainJobRequest) (TrainJobHandle, error) {
+			return worker.StartTrainJob(tctx.Context, in)
+		},
+	)
+
+	genkit.DefineTool(
+		g,
+		"pollTrainJob",
+		"Polls a background mlx_lm.lora job status from durable status.json + OS PID liveness, surfacing INTERRUPTED_RESUMABLE and last_checkpoint_path if interrupted.",
+		func(_ *ai.ToolContext, in PollJobInput) (TrainJobStatus, error) {
+			return worker.PollTrainJob(in.JobID)
+		},
+	)
+
+	genkit.DefineTool(
+		g,
+		"fuseAdapter",
+		"Acquires the Single-Model-Owner mutex and fuses trained LoRA adapters into a standalone MLX model via mlx_lm.fuse before serving.",
+		func(tctx *ai.ToolContext, in FuseAdapterRequest) (FuseAdapterResult, error) {
+			return worker.FuseAdapter(tctx.Context, in)
 		},
 	)
 
