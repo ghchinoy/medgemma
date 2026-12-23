@@ -165,5 +165,6 @@ To validate these guardrails beyond our synthetic suites, [`benchmarks/eval_publ
 
 ### References
 - **Clinician-Technologist Skills Playbook:** [`docs/clinician_technologist_skills_guide.md`](clinician_technologist_skills_guide.md) (end-to-end 4-skill operator workflow & audited before-vs-after epic scorecard).
+- **Experimental Genkit Go Specializer Guide:** [`docs/genkit_go_specializer.md`](genkit_go_specializer.md) (Genkit Go adaptation of *Model Specializer*, Spikes 1–4 receipts, practitioner guide & graduation assessment).
 - Gao, C., et al. (2026). *Model Specializer: An Agentic System to Democratize LLM Fine-Tuning.* Google. [`arXiv:2612.25603v2`](https://arxiv.org/abs/2612.25603).
 
