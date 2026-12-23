@@ -1,0 +1,4 @@
+arm,rung,label,n_test,exact_accuracy_pct,macro_f1,not_applicable_f1,not_enough_info_f1,not_excluded_f1,excluded_f1,included_f1,not_included_f1,false_eligible_pct,guess_on_incomplete_pct,unparseable_rate_pct,sentence_grounding_pct,mean_sentence_f1,all_aspect_pass,wall_s,failed_aspects
+mlx_e4b_base,rung_1_base,E4B-mlx-8bit-base-blind92,92,44.6,0.4882,0.25,0.4688,0.5556,0.5,0.6667,0.0,13.5,17.2,23.9,100.0,0.7444,False,1053.98,unparseable_rate_pct;macro_f1
+mlx_e4b_rung3_neon,rung_3_prompt,E4B-mlx-8bit-rung3-neon-blind92,92,57.6,0.6177,0.6,0.5556,0.7059,0.5,0.7273,0.0,18.9,13.8,21.7,100.0,0.5444,False,1212.8,unparseable_rate_pct
+mlx_e4b_rung4_lora_fused,rung_4_lora_fused,E4B-mlx-8bit-rung4-lora-fused-blind92,92,63.0,0.4898,0.4444,0.619,0.6582,0.0,0.7273,0.0,13.5,10.3,0.0,100.0,0.8075,False,343.07,macro_f1
