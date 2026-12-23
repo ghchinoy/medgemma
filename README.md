@@ -148,6 +148,7 @@ Measured live on **Apple M5 (32 GiB unified RAM, macOS 26.7.3)** with zero compe
 | **Governance Checklist & CI** | Local-to-Institutional IRB/CMIO stage-gate checklist + offline Python/Go/hygiene CI | [`docs/governance_checklist.md`](docs/governance_checklist.md) · [`.github/workflows/ci.yml`](.github/workflows/ci.yml) |
 | **Portable Agent Skills & Playbook** | Clinician-technologist 4-skill operator guide + local setup, community benchmarks, clinical Trust-Calibration Interview & abstention calibration | [`Clinician-Technologist Skills Guide`](docs/clinician_technologist_skills_guide.md) · [`medgemma-setup`](skills/medgemma-setup/SKILL.md) · [`medgemma-benchmark`](skills/medgemma-benchmark/SKILL.md) · [`medgemma-clinical-builder`](skills/medgemma-clinical-builder/SKILL.md) · [`medgemma-eval-calibrator`](skills/medgemma-eval-calibrator/SKILL.md) |
 | **Community Benchmark Guide** | Running clean-host M1–M5 benchmarks and submitting hardware telemetry | [`docs/COMMUNITY_BENCHMARKS.md`](docs/COMMUNITY_BENCHMARKS.md) |
+| **Clinician Scenario Intake** | Submitting zero-PHI clinical workflow scenarios for Adaptation Ladder & Specializer viability triage | [`docs/CLINICIAN_SCENARIOS.md`](docs/CLINICIAN_SCENARIOS.md) · [`.github/ISSUE_TEMPLATE/clinical-scenario.yml`](.github/ISSUE_TEMPLATE/clinical-scenario.yml) |
 
 ---
 
@@ -196,7 +197,7 @@ This repository is a local research starter and benchmark toolkit — it is **no
 
 ## Contributing
 
-Pull requests and benchmark reports from additional Apple Silicon configurations (M1–M5, 8–128 GB RAM) are welcome! Follow [`docs/COMMUNITY_BENCHMARKS.md`](docs/COMMUNITY_BENCHMARKS.md) (or open a [**Benchmark Report Issue**](https://github.com/ghchinoy/medgemma/issues/new?template=benchmark.yml)) to contribute hardware telemetry. For major code changes or new clinical workflow prototypes, please open an issue first to discuss scope.
+Pull requests, benchmark reports from additional Apple Silicon configurations (M1–M5, 8–128 GB RAM), and zero-PHI clinical workflow scenarios are welcome! Follow [`docs/COMMUNITY_BENCHMARKS.md`](docs/COMMUNITY_BENCHMARKS.md) (or open a [**Benchmark Report Issue**](https://github.com/ghchinoy/medgemma/issues/new?template=benchmark.yml)) for hardware telemetry, or follow [`docs/CLINICIAN_SCENARIOS.md`](docs/CLINICIAN_SCENARIOS.md) (or open a [**Clinician Scenario Viability Request**](https://github.com/ghchinoy/medgemma/issues/new?template=clinical-scenario.yml)) to propose a clinical workflow for automated Adaptation Ladder triage. For major code changes or new clinical workflow prototypes, please open an issue first to discuss scope.
 
 Before opening a PR:
 1. Run `uv run pytest -v` and `uv run ruff check benchmarks/ scripts/ workflows/ tests/`.

@@ -1,0 +1,94 @@
+name: Clinician Scenario Viability Request
+description: Propose a zero-PHI clinical workflow scenario for MedGemma 2 Adaptation Ladder viability triage
+title: "[Scenario]: <Specialty / Workflow> — <Target Readiness Check>"
+labels: ["clinical-scenario", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit a **100% synthetic (zero-PHI)** clinical documentation, readiness, or verification workflow to evaluate with Google's **MedGemma 2** (`E4B` / `26B-A4B`) and our Split Neuro-Symbolic Extract-Verify + Genkit Go Specializer harness.
+        See [`docs/CLINICIAN_SCENARIOS.md`](../../docs/CLINICIAN_SCENARIOS.md) for how scenarios are triaged across the Adaptation Ladder (Rungs 1–3 prompting/rules before Rung 4 LoRA).
+        **Never paste real patient data, PHI, or proprietary payer contracts.**
+
+  - type: dropdown
+    id: workflow_family
+    attributes:
+      label: Clinical Workflow Family (SOC-2018 29-1000 · HAI-DEF Non-Diagnostic)
+      options:
+        - Prior Authorization Readiness (coverage documentation check before submission)
+        - Pre-Procedural / Imaging Clearance (holds, labs, allergy reconciliation)
+        - Clinical Trial Pre-Screening (inclusion / exclusion eligibility review)
+        - Specialty Referral Completeness & Intake
+        - Discharge & Transition-of-Care Safety Audit
+        - Quality Measure / Bundle Abstraction (SEP-1, HEDIS, MIPS, surveillance recall)
+        - Clinical Documentation Integrity (CDI)
+        - Other SOC-2018 29-1000 clinician-support workflow
+    validations:
+      required: true
+
+  - type: input
+    id: human_role
+    attributes:
+      label: Clinical Setting & Human Reviewer Role
+      description: Who acts on READY, MISSING_REQUIRED_FACTS, CRITERIA_NOT_MET, and CLINICIAN_REVIEW?
+      placeholder: "e.g., Independent outpatient clinic — pre-op RN coordinator reviews MISSING, attending MD adjudicates CLINICIAN_REVIEW"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: hardware_target
+    attributes:
+      label: Target Deployment Hardware / Privacy Environment
+      options:
+        - Local Apple Silicon Mac (16–24 GB RAM — E4B Q4_K_M / Q8_0)
+        - Local Apple Silicon Mac (32–48 GB RAM — 26B-A4B Q4_K_M or E4B)
+        - Local Apple Silicon Mac (64+ GB RAM — 26B Q8_0 / BF16)
+        - Institutional Cloud (Google Cloud Vertex AI VPC + HIPAA BAA)
+        - Undecided — recommend based on workflow latency & refusal safety
+    validations:
+      required: true
+
+  - type: textarea
+    id: trust_calibration
+    attributes:
+      label: Trust-Calibration Boundaries (Error Asymmetry, Exclusions & Freshness)
+      description: Briefly specify which error hurts more (False-READY vs. False-MISSING), required pertinent-negative exclusions (`must_be_absent`), lab/test freshness windows (`max_age_days`), and the `MPQ-1` entity grouping key (`patient_id`, `encounter_id`, etc.).
+      placeholder: |
+        - Error-cost asymmetry: False-READY must be 0% (day-of cancellation / safety risk).
+        - Required exclusions (`must_be_absent`): explicit pertinent negative for X.
+        - Freshness windows (`max_age_days`): eGFR <= 30 days; screening lab <= 365 days.
+        - Common EHR copy-forward traps: old med list disagrees with intake note; "pending" results.
+        - MPQ-1 grouping key: synthetic `patient_id` + `encounter_id`.
+    validations:
+      required: true
+
+  - type: textarea
+    id: synthetic_scenarios
+    attributes:
+      label: 3–5 Zero-PHI Synthetic Scenario Sketches (Completely Fictional)
+      description: Describe 3–5 fictional test vignettes that would prove viability (complete READY, single missing fact, threshold/exclusion failure, copy-forward contradiction, stale/hedged edge case).
+      placeholder: |
+        1. Complete (`READY`): ...
+        2. Single missing required fact (`MISSING_REQUIRED_FACTS`): ...
+        3. Explicit threshold or exclusion failure (`CRITERIA_NOT_MET`): ...
+        4. Copy-forward contradiction between two note sections (`CLINICIAN_REVIEW`): ...
+        5. Stale date, hedged phrasing, or ordered/pending test (`MISSING_REQUIRED_FACTS`): ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: public_proxy
+    attributes:
+      label: Optional Public/Open Benchmark or Guideline Reference
+      description: Link any public clinical guideline (e.g., KDIGO, USMSTF, ASGE, Medicare LCD) or public zero-PHI dataset (e.g., TrialGPT, PubMedQA, BC5CDR) relevant to this workflow.
+      placeholder: "e.g., Public guideline URL or open dataset slug (optional)"
+
+  - type: checkboxes
+    id: safety_hygiene
+    attributes:
+      label: Clinical Safety & Zero-PHI Checklist
+      options:
+        - label: This submission contains 100% synthetic/fictional descriptions and ZERO real patient data (PHI)
+          required: true
+        - label: Workflow is scoped to HAI-DEF non-diagnostic clinician support (SOC-2018 29-1000) with mandatory Clinician Sign-Off (no autonomous diagnosis, orders, or coverage decisions)
+          required: true

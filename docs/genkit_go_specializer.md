@@ -151,4 +151,4 @@ Now that we have an audited, non-saturated baseline across Rungs 1, 3, and 4 on 
 
 ### References
 - Gao, C., et al. (2026). *Model Specializer: An Agentic System to Democratize LLM Fine-Tuning.* Google. [`arXiv:2612.25603v2`](https://arxiv.org/abs/2612.25603).
-- Companion clinical patterns & skills playbook: [`docs/clinical_patterns.md`](clinical_patterns.md) · [`docs/clinician_technologist_skills_guide.md`](clinician_technologist_skills_guide.md).
+- Companion guides: [`docs/CLINICIAN_SCENARIOS.md`](CLINICIAN_SCENARIOS.md) · [`docs/clinical_patterns.md`](clinical_patterns.md) · [`docs/clinician_technologist_skills_guide.md`](clinician_technologist_skills_guide.md).
