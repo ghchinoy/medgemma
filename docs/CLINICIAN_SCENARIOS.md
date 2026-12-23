@@ -25,7 +25,7 @@ Stage A: Clinician Intake & Zero-PHI Formalization  (skills/medgemma-clinical-bu
   • 5-variant zero-PHI synthetic suite + 3 Adversarial Personas (Novice, Skeptical, Confused)
           │
           ▼
-Stage B: Automated Adaptation Ladder Triage         (examples/genkit-go-specializer)
+Stage B: Automated Adaptation Ladder Triage         (specializer/ + skills/medgemma-specializer)
   • Stage 1: MPQ-1 zero-leakage split audit (HARD_VETO on patient/entity overlap)
   • Stage 2: sft-gate (HARD_VETO on clinical math; NO_GO_PREFER_PROMPTING when N_train < 200)
   • Rung 1–3: Split Extract-Verify v1.2 + GBNF json_schema + closed-loop boundary-rule search

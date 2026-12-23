@@ -69,9 +69,7 @@ def compute_classification_metrics(
     ``unparseable_count`` and ``unparseable_rate_pct``.
     """
     if len(y_true) != len(y_pred):
-        raise ValueError(
-            f"Length mismatch: len(y_true)={len(y_true)} != len(y_pred)={len(y_pred)}"
-        )
+        raise ValueError(f"Length mismatch: len(y_true)={len(y_true)} != len(y_pred)={len(y_pred)}")
     total = len(y_true)
     if total == 0:
         return {
@@ -371,9 +369,7 @@ def build_small_sample_disclaimer(
         positive_counts = {k: int(v) for k, v in class_counts.items() if int(v) > 0}
         if positive_counts:
             min_count = min(positive_counts.values())
-            low_classes = sorted(
-                k for k, v in positive_counts.items() if v < min_minority_class
-            )
+            low_classes = sorted(k for k, v in positive_counts.items() if v < min_minority_class)
             if low_classes:
                 detail = ", ".join(f"{k}={positive_counts[k]}" for k in low_classes)
                 reasons.append(f"minority class count < {min_minority_class} ({detail})")
@@ -674,6 +670,7 @@ def prepare_grouped_splits(
         if empty_splits:
             chosen = empty_splits[0]
         else:
+
             def _score_split(split_name: str) -> tuple[float, float]:
                 size_after = len(assigned[split_name]) + len(g_rows)
                 target = max(targets[split_name], 1.0)

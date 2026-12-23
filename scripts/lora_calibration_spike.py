@@ -306,13 +306,10 @@ def main() -> int:
     readiness = evaluate_lora_dataset_sft_readiness(Path(args.dataset))
     sft_gate = readiness["sft_eligibility"]
     if sft_gate["status"] == "HARD_VETO":
-        raise RuntimeError(
-            "SFT Eligibility Gate HARD VETO: " + "; ".join(sft_gate["hard_blocks"])
-        )
+        raise RuntimeError("SFT Eligibility Gate HARD VETO: " + "; ".join(sft_gate["hard_blocks"]))
     if not sft_gate["eligible"]:
         print(
-            f"[SFT Eligibility Gate] {sft_gate['status']}: "
-            + " | ".join(sft_gate["soft_gates"]),
+            f"[SFT Eligibility Gate] {sft_gate['status']}: " + " | ".join(sft_gate["soft_gates"]),
             flush=True,
         )
         if not args.generate_only and not args.skip_train and not args.allow_small_n_spike:

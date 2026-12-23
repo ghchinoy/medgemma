@@ -30,10 +30,10 @@ func newHITLGate(items []string) HITLGate {
 
 // ModelRoleConfig identifies a Genkit provider and model slug for a pipeline role.
 type ModelRoleConfig struct {
-	Provider  string `json:"provider"`   // "googleai", "vertexai", or "medgemma"
-	ModelID   string `json:"model_id"`   // e.g. "gemini-4-neon", "gemini-helium", "medgemma-2-26B-A4B-it-Q4_K_M.gguf"
-	FullName  string `json:"full_name"`  // "<provider>/<model_id>"
-	BaseURL   string `json:"base_url,omitempty"`
+	Provider string `json:"provider"`  // "googleai", "vertexai", or "medgemma"
+	ModelID  string `json:"model_id"`  // e.g. "gemini-4-neon", "gemini-helium", "medgemma-2-26B-A4B-it-Q4_K_M.gguf"
+	FullName string `json:"full_name"` // "<provider>/<model_id>"
+	BaseURL  string `json:"base_url,omitempty"`
 }
 
 // SpecializerConfig holds control-plane runtime settings.
@@ -51,8 +51,8 @@ type SpecializerRequest struct {
 	RunID                 string            `json:"run_id,omitempty"`
 	DatasetName           string            `json:"dataset_name"`
 	DatasetPath           string            `json:"dataset_path,omitempty"`
-	Splits                map[string]string `json:"splits,omitempty"`       // Optional custom MPQ-1 splits: name -> JSON/JSONL path
-	GroupKey              string            `json:"group_key,omitempty"`    // MPQ-1 grouping key (e.g. patient_id, pmid, pack_id)
+	Splits                map[string]string `json:"splits,omitempty"`    // Optional custom MPQ-1 splits: name -> JSON/JSONL path
+	GroupKey              string            `json:"group_key,omitempty"` // MPQ-1 grouping key (e.g. patient_id, pmid, pack_id)
 	TextKey               string            `json:"text_key,omitempty"`
 	LabelKey              string            `json:"label_key,omitempty"`
 	ValidLabels           []string          `json:"valid_labels,omitempty"`
@@ -83,14 +83,14 @@ type AuditVerdict struct {
 
 // StageRecord records the deterministic outcome of one pipeline stage.
 type StageRecord struct {
-	Timestamp  time.Time    `json:"timestamp"`
-	RunID      string       `json:"run_id"`
-	Stage      string       `json:"stage"`
-	Status     string       `json:"status"` // PASS, SOFT_GATE, HARD_VETO, SKIPPED, ERROR
-	Summary    string       `json:"summary"`
-	DurationMS int64        `json:"duration_ms"`
+	Timestamp  time.Time     `json:"timestamp"`
+	RunID      string        `json:"run_id"`
+	Stage      string        `json:"stage"`
+	Status     string        `json:"status"` // PASS, SOFT_GATE, HARD_VETO, SKIPPED, ERROR
+	Summary    string        `json:"summary"`
+	DurationMS int64         `json:"duration_ms"`
 	Audit      *AuditVerdict `json:"audit,omitempty"`
-	Proposal   string       `json:"proposal,omitempty"`
+	Proposal   string        `json:"proposal,omitempty"`
 }
 
 // SpecializerResponse summarizes the complete 5-stage control-plane run.

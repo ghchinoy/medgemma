@@ -10,7 +10,7 @@ import (
 
 func testRepoRoot(t *testing.T) string {
 	t.Helper()
-	root, err := filepath.Abs(filepath.Join("..", ".."))
+	root, err := filepath.Abs(filepath.Join(".."))
 	if err != nil {
 		t.Fatalf("resolve repo root: %v", err)
 	}

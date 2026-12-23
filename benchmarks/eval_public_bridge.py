@@ -490,9 +490,7 @@ def compute_bridge_metrics(
     }
 
     class_counts = {
-        lbl: stats["support"]
-        for lbl, stats in cls["per_class"].items()
-        if stats["support"] > 0
+        lbl: stats["support"] for lbl, stats in cls["per_class"].items() if stats["support"] > 0
     }
     disclaimer = build_small_sample_disclaimer(total, class_counts)
 
@@ -706,9 +704,7 @@ def render_bridge_markdown(
         unp_str = _fmt_pct(m["unparseable_rate_pct"])
         gate = m["all_aspect_pass"]
         gate_str = (
-            "PASS"
-            if gate["all_aspect_pass"]
-            else f"FAIL ({', '.join(gate['failed_aspects'])})"
+            "PASS" if gate["all_aspect_pass"] else f"FAIL ({', '.join(gate['failed_aspects'])})"
         )
         lat_str = "—" if m["mean_latency_s"] is None else f"{m['mean_latency_s']:.2f}"
         lines.append(
@@ -732,14 +728,10 @@ def render_bridge_markdown(
 
     if paired_comparison is not None:
         base_aap = (
-            "PASS"
-            if paired_comparison["baseline_all_aspect_pass"]["all_aspect_pass"]
-            else "FAIL"
+            "PASS" if paired_comparison["baseline_all_aspect_pass"]["all_aspect_pass"] else "FAIL"
         )
         cand_aap = (
-            "PASS"
-            if paired_comparison["candidate_all_aspect_pass"]["all_aspect_pass"]
-            else "FAIL"
+            "PASS" if paired_comparison["candidate_all_aspect_pass"]["all_aspect_pass"] else "FAIL"
         )
         lines.extend(
             [
@@ -755,9 +747,7 @@ def render_bridge_markdown(
                     f"(seed={paired_comparison['seed']}) | "
                     f"**Verdict:** `{paired_comparison['verdict']}`"
                 ),
-                (
-                    f"- **All-Aspect Pass:** baseline=`{base_aap}` -> candidate=`{cand_aap}`"
-                ),
+                (f"- **All-Aspect Pass:** baseline=`{base_aap}` -> candidate=`{cand_aap}`"),
                 "",
                 (
                     "| Metric | Baseline | Candidate | Signed Delta (95% CI) | "
@@ -1100,9 +1090,7 @@ def main() -> int:
         )
         md = render_bridge_markdown(receipts, paired_comparison=paired)
         csv_text = render_bridge_csv(receipts)
-        audit = audit_bridge_markdown_against_receipts(
-            md, receipts, paired_comparison=paired
-        )
+        audit = audit_bridge_markdown_against_receipts(md, receipts, paired_comparison=paired)
         if not audit["passed"]:
             raise RuntimeError(f"Bridge receipt audit failed: {audit}")
 

@@ -19,37 +19,37 @@ import (
 // ---- Async LoRA Training & Fusion Schemas ----
 
 type TrainJobRequest struct {
-	JobID              string  `json:"job_id,omitempty"`
-	Model              string  `json:"model"`
-	DataDir            string  `json:"data_dir"`
-	AdapterDir         string  `json:"adapter_dir,omitempty"`
-	Iters              int     `json:"iters,omitempty"`
-	NumLayers          int     `json:"num_layers,omitempty"`
-	LearningRate       float64 `json:"learning_rate,omitempty"`
-	MaxSeqLength       int     `json:"max_seq_length,omitempty"`
-	SaveEvery          int     `json:"save_every,omitempty"`
-	ValBatches         int     `json:"val_batches,omitempty"`
-	Seed               int     `json:"seed,omitempty"`
-	LossWeighting      string  `json:"loss_weighting,omitempty"` // unweighted, class_weighted, span_weighted
-	LabelKey           string  `json:"label_key,omitempty"`
-	ResumeAdapterFile  string  `json:"resume_adapter_file,omitempty"`
-	MinMemoryFreePct   int     `json:"min_memory_free_pct,omitempty"`
-	ManagedServerPID   string  `json:"managed_server_pid_file,omitempty"`
-	DryRun             bool    `json:"dry_run,omitempty"`
+	JobID             string  `json:"job_id,omitempty"`
+	Model             string  `json:"model"`
+	DataDir           string  `json:"data_dir"`
+	AdapterDir        string  `json:"adapter_dir,omitempty"`
+	Iters             int     `json:"iters,omitempty"`
+	NumLayers         int     `json:"num_layers,omitempty"`
+	LearningRate      float64 `json:"learning_rate,omitempty"`
+	MaxSeqLength      int     `json:"max_seq_length,omitempty"`
+	SaveEvery         int     `json:"save_every,omitempty"`
+	ValBatches        int     `json:"val_batches,omitempty"`
+	Seed              int     `json:"seed,omitempty"`
+	LossWeighting     string  `json:"loss_weighting,omitempty"` // unweighted, class_weighted, span_weighted
+	LabelKey          string  `json:"label_key,omitempty"`
+	ResumeAdapterFile string  `json:"resume_adapter_file,omitempty"`
+	MinMemoryFreePct  int     `json:"min_memory_free_pct,omitempty"`
+	ManagedServerPID  string  `json:"managed_server_pid_file,omitempty"`
+	DryRun            bool    `json:"dry_run,omitempty"`
 }
 
 type TrainJobHandle struct {
-	JobID                 string           `json:"job_id"`
-	PID                   int              `json:"pid"`
-	Status                string           `json:"status"` // RUNNING
-	JobDir                string           `json:"job_dir"`
-	StatusPath            string           `json:"status_path"`
-	LogPath               string           `json:"log_path"`
-	AdapterDir            string           `json:"adapter_dir"`
-	ResumedFrom           string           `json:"resumed_from,omitempty"`
-	StoppedManagedPID     int              `json:"stopped_managed_pid,omitempty"`
-	HostHealthPreLaunch   HostHealthReport `json:"host_health_pre_launch"`
-	StartedAt             time.Time        `json:"started_at"`
+	JobID               string           `json:"job_id"`
+	PID                 int              `json:"pid"`
+	Status              string           `json:"status"` // RUNNING
+	JobDir              string           `json:"job_dir"`
+	StatusPath          string           `json:"status_path"`
+	LogPath             string           `json:"log_path"`
+	AdapterDir          string           `json:"adapter_dir"`
+	ResumedFrom         string           `json:"resumed_from,omitempty"`
+	StoppedManagedPID   int              `json:"stopped_managed_pid,omitempty"`
+	HostHealthPreLaunch HostHealthReport `json:"host_health_pre_launch"`
+	StartedAt           time.Time        `json:"started_at"`
 }
 
 type PollJobInput struct {
@@ -57,25 +57,25 @@ type PollJobInput struct {
 }
 
 type TrainJobStatus struct {
-	JobID                 string          `json:"job_id"`
-	Status                string          `json:"status"` // RUNNING, COMPLETED, FAILED, INTERRUPTED_RESUMABLE
-	PID                   int             `json:"pid"`
-	ProcessRunning        bool            `json:"process_running"`
-	Model                 string          `json:"model"`
-	AdapterDir            string          `json:"adapter_dir"`
-	LossWeighting         string          `json:"loss_weighting"`
-	LastCheckpointPath    string          `json:"last_checkpoint_path,omitempty"`
-	ResumedFrom           string          `json:"resumed_from,omitempty"`
-	PeakMemGB             *float64        `json:"peak_mem_gb,omitempty"`
-	InitialTrainLoss      *float64        `json:"initial_train_loss,omitempty"`
-	FinalTrainLoss        *float64        `json:"final_train_loss,omitempty"`
-	InitialValLoss        *float64        `json:"initial_val_loss,omitempty"`
-	FinalValLoss          *float64        `json:"final_val_loss,omitempty"`
-	MemoryPressureMinPct  *int            `json:"memory_pressure_min_pct,omitempty"`
-	WallS                 float64         `json:"wall_s,omitempty"`
-	ReturnCode            *int            `json:"returncode,omitempty"`
-	DryRun                bool            `json:"dry_run,omitempty"`
-	RawStatusJSON         json.RawMessage `json:"raw_status_json,omitempty"`
+	JobID                string          `json:"job_id"`
+	Status               string          `json:"status"` // RUNNING, COMPLETED, FAILED, INTERRUPTED_RESUMABLE
+	PID                  int             `json:"pid"`
+	ProcessRunning       bool            `json:"process_running"`
+	Model                string          `json:"model"`
+	AdapterDir           string          `json:"adapter_dir"`
+	LossWeighting        string          `json:"loss_weighting"`
+	LastCheckpointPath   string          `json:"last_checkpoint_path,omitempty"`
+	ResumedFrom          string          `json:"resumed_from,omitempty"`
+	PeakMemGB            *float64        `json:"peak_mem_gb,omitempty"`
+	InitialTrainLoss     *float64        `json:"initial_train_loss,omitempty"`
+	FinalTrainLoss       *float64        `json:"final_train_loss,omitempty"`
+	InitialValLoss       *float64        `json:"initial_val_loss,omitempty"`
+	FinalValLoss         *float64        `json:"final_val_loss,omitempty"`
+	MemoryPressureMinPct *int            `json:"memory_pressure_min_pct,omitempty"`
+	WallS                float64         `json:"wall_s,omitempty"`
+	ReturnCode           *int            `json:"returncode,omitempty"`
+	DryRun               bool            `json:"dry_run,omitempty"`
+	RawStatusJSON        json.RawMessage `json:"raw_status_json,omitempty"`
 }
 
 type FuseAdapterRequest struct {

@@ -68,8 +68,7 @@ def format_trialgpt_chat_row(row: dict[str, Any]) -> dict[str, Any]:
         else "no directly supporting sentence"
     )
     brief = (
-        f"Criterion ({row['criterion_type']}) classified as '{gold_label}' "
-        f"based on {sent_desc}."
+        f"Criterion ({row['criterion_type']}) classified as '{gold_label}' based on {sent_desc}."
     )
     assistant_payload = {
         "eligibility": gold_label,

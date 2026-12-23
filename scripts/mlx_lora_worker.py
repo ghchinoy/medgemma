@@ -69,9 +69,7 @@ def parse_mlx_lora_log(text: str) -> dict[str, Any]:
         (int(it), float(loss))
         for it, loss in re.findall(r"Iter\s+(\d+):\s+Val loss\s+([0-9.]+)", text)
     ]
-    nan_detected = bool(
-        re.search(r"(?:Train|Val) loss\s+nan\b|Trained Tokens\s+0\b", text, re.I)
-    )
+    nan_detected = bool(re.search(r"(?:Train|Val) loss\s+nan\b|Trained Tokens\s+0\b", text, re.I))
     return {
         "peak_mem_gb": max(peak_mems) if peak_mems else None,
         "initial_train_loss": train_losses[0][1] if train_losses else None,
@@ -131,9 +129,7 @@ def prepare_weighted_train_jsonl(
         raise FileNotFoundError(f"Expected train.jsonl under {src_data_dir}")
 
     raw_lines = [
-        line.strip()
-        for line in train_src.read_text(encoding="utf-8").splitlines()
-        if line.strip()
+        line.strip() for line in train_src.read_text(encoding="utf-8").splitlines() if line.strip()
     ]
     rows = [json.loads(line) for line in raw_lines]
     labels = [_extract_row_label(r, label_key) for r in rows]

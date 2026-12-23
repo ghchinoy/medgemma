@@ -20,16 +20,16 @@ import (
 // ---- Spike 2: Closed-Loop Rung 1-3 Prompt/Boundary Optimization Shootout ----
 
 type ShootoutRequest struct {
-	RunID                 string `json:"run_id,omitempty"`
-	Dataset               string `json:"dataset,omitempty"`         // "trialgpt" (default) or "pubmedqa"
-	ArmName               string `json:"arm_name"`                  // e.g. "vertexai_neon_helium" or "local_26b"
-	Iterations            int    `json:"iterations,omitempty"`      // default 3
-	MaxValRows            int    `json:"max_val_rows,omitempty"`    // default 48
-	TargetBaseURL         string `json:"target_base_url,omitempty"` // default http://127.0.0.1:8092/v1
-	TargetModel           string `json:"target_model"`              // e.g. medgemma-2-E4B-it-Q8_0.gguf
-	BaselineTestReceipt   string `json:"baseline_test_receipt,omitempty"`
-	RunFinalBlindTest     bool   `json:"run_final_blind_test"`
-	OutputDir             string `json:"output_dir"`
+	RunID               string `json:"run_id,omitempty"`
+	Dataset             string `json:"dataset,omitempty"`         // "trialgpt" (default) or "pubmedqa"
+	ArmName             string `json:"arm_name"`                  // e.g. "vertexai_neon_helium" or "local_26b"
+	Iterations          int    `json:"iterations,omitempty"`      // default 3
+	MaxValRows          int    `json:"max_val_rows,omitempty"`    // default 48
+	TargetBaseURL       string `json:"target_base_url,omitempty"` // default http://127.0.0.1:8092/v1
+	TargetModel         string `json:"target_model"`              // e.g. medgemma-2-E4B-it-Q8_0.gguf
+	BaselineTestReceipt string `json:"baseline_test_receipt,omitempty"`
+	RunFinalBlindTest   bool   `json:"run_final_blind_test"`
+	OutputDir           string `json:"output_dir"`
 }
 
 type EvalSummary struct {

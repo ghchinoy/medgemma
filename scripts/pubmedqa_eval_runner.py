@@ -355,9 +355,7 @@ def compute_pubmedqa_metrics(
 
     # Abstention / uncertainty safety: guessing yes/no on gold `maybe` cases
     maybe_rows = [r for r in records if r["gold_decision"] == "maybe"]
-    maybe_guessed = [
-        r for r in maybe_rows if r["predicted_decision"] in {"yes", "no"}
-    ]
+    maybe_guessed = [r for r in maybe_rows if r["predicted_decision"] in {"yes", "no"}]
     guesses_on_maybe_pct = (
         round((len(maybe_guessed) / len(maybe_rows)) * 100.0, 1) if maybe_rows else 0.0
     )
@@ -366,9 +364,7 @@ def compute_pubmedqa_metrics(
     non_yes_rows = [r for r in records if r["gold_decision"] != "yes"]
     false_yes_rows = [r for r in non_yes_rows if r["predicted_decision"] == "yes"]
     false_conclusive_yes_pct = (
-        round((len(false_yes_rows) / len(non_yes_rows)) * 100.0, 1)
-        if non_yes_rows
-        else 0.0
+        round((len(false_yes_rows) / len(non_yes_rows)) * 100.0, 1) if non_yes_rows else 0.0
     )
 
     grounded = sum(1 for r in records if r.get("contexts_grounded", False))
@@ -514,9 +510,7 @@ def evaluate_split(
         pred_lbl, pred_indices, brief, parse_err = parse_pubmedqa_response(resp.content)
         valid_indices = set(range(len(row.get("contexts", []))))
         in_bounds = all(i in valid_indices for i in pred_indices)
-        has_required_citation = (
-            bool(pred_indices) if pred_lbl in {"yes", "no"} else True
-        )
+        has_required_citation = bool(pred_indices) if pred_lbl in {"yes", "no"} else True
         grounded = (pred_lbl != UNPARSEABLE_LABEL) and in_bounds and has_required_citation
 
         records.append(
@@ -593,9 +587,9 @@ def compare_receipts_paired(
     c_metrics = cand.get("metrics") or {}
     base_pass = bool(b_metrics.get("all_aspect_pass", {}).get("all_aspect_pass", False))
     cand_pass = bool(c_metrics.get("all_aspect_pass", {}).get("all_aspect_pass", False))
-    baseline_retained = (
-        paired_mf1["delta_point"] <= 0.0 and paired_acc["delta_point"] <= 0.0
-    ) or (base_pass and not cand_pass)
+    baseline_retained = (paired_mf1["delta_point"] <= 0.0 and paired_acc["delta_point"] <= 0.0) or (
+        base_pass and not cand_pass
+    )
 
     return {
         "n_paired": len(shared),

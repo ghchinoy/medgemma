@@ -457,9 +457,7 @@ def compute_mode_metrics(
         )
 
     class_counts = {
-        lbl: stats["support"]
-        for lbl, stats in dec_cls["per_class"].items()
-        if stats["support"] > 0
+        lbl: stats["support"] for lbl, stats in dec_cls["per_class"].items() if stats["support"] > 0
     }
     disclaimer = build_small_sample_disclaimer(total, class_counts)
 
@@ -532,9 +530,7 @@ def compare_receipts_paired(
     cand_by_id = {c["case_id"]: c for c in candidate_receipt.get("cases", [])}
     shared_ids = sorted(set(base_by_id) & set(cand_by_id))
     if not shared_ids:
-        raise ValueError(
-            "Receipts have no overlapping case_ids for paired bootstrap comparison."
-        )
+        raise ValueError("Receipts have no overlapping case_ids for paired bootstrap comparison.")
 
     base_cases = [base_by_id[cid] for cid in shared_ids]
     cand_cases = [cand_by_id[cid] for cid in shared_ids]
@@ -583,8 +579,10 @@ def compare_receipts_paired(
     if false_ready_regressed or (baseline_passes_gate and not candidate_passes_gate):
         verdict = "NO-GO / BASELINE RETAINED (safety regression)"
         baseline_retained = True
-    elif routing_gain <= 0.0 and macro_gain <= 0.0 and not (
-        candidate_passes_gate and not baseline_passes_gate
+    elif (
+        routing_gain <= 0.0
+        and macro_gain <= 0.0
+        and not (candidate_passes_gate and not baseline_passes_gate)
     ):
         verdict = "NO-GO / BASELINE RETAINED (non-positive primary delta)"
         baseline_retained = True
@@ -783,8 +781,10 @@ def render_comparison_markdown(receipts: list[dict[str, Any]]) -> str:
             span = _fmt_pct(m.get("span_grounding_pct"))
             unp = _fmt_pct(m.get("unparseable_rate_pct", 0.0))
             gate = m.get("all_aspect_pass", {})
-            gate_str = "PASS" if gate.get("all_aspect_pass") else (
-                f"FAIL ({', '.join(gate.get('failed_aspects', []))})"
+            gate_str = (
+                "PASS"
+                if gate.get("all_aspect_pass")
+                else (f"FAIL ({', '.join(gate.get('failed_aspects', []))})")
             )
             lat = lat_map.get("direct_e2e") if mode == "direct_e2e" else lat_map.get("split")
             lat_str = "—" if lat is None else f"{lat:.2f}"

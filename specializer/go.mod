@@ -1,4 +1,4 @@
-module github.com/ghchinoy/medgemma/examples/genkit-go-specializer
+module github.com/ghchinoy/medgemma/specializer
 
 go 1.27.4
 

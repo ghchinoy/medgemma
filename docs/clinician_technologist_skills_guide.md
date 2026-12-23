@@ -2,7 +2,7 @@
 
 > **Companion to [`docs/clinical_patterns.md`](clinical_patterns.md)** · **Scope:** HAI-DEF Non-Diagnostic Clinical Support (`SOC-2018 29-1000`, mandatory Clinician-in-the-Loop `HITLGate`, zero real PHI). Preclinical cellular modeling belongs in `cellgemma` (`SOC-2018 19-1000`).
 
-This repository ships **four portable Agent Skills** under [`skills/`](../skills/). Rather than expecting a clinician, clinical informaticist, or health-tech builder to memorize server flags, statistical formulas, or HAI-DEF safety rules, each skill turns an AI coding assistant (Google Antigravity / `agy`, or any Agent-Skills-compatible assistant) into a **guardrailed clinical engineering co-pilot** backed by zero-LLM deterministic validators.
+This repository ships **five portable Agent Skills** under [`skills/`](../skills/). Rather than expecting a clinician, clinical informaticist, or health-tech builder to memorize server flags, statistical formulas, or HAI-DEF safety rules, each skill turns an AI coding assistant (Google Antigravity / `agy`, or any Agent-Skills-compatible assistant) into a **guardrailed clinical engineering co-pilot** backed by zero-LLM deterministic validators.
 
 ---
 
@@ -16,9 +16,9 @@ This repository ships **four portable Agent Skills** under [`skills/`](../skills
 
 ---
 
-## 2. The Four-Skill Lifecycle (End-to-End Flow)
+## 2. The Five-Skill Lifecycle (End-to-End Flow)
 
-Every clinical workflow moves through four sequential gates. Each skill hands concrete, auditable artifacts to the next:
+Every clinical workflow moves through four core gates plus an optional fifth automated specialization gate. Each skill hands concrete, auditable artifacts to the next:
 
 ```text
 ┌────────────────────────────────────────────────────────────────────────────┐
@@ -48,6 +48,14 @@ Every clinical workflow moves through four sequential gates. Each skill hands co
 │    Runs incomplete-chart ablation -> Macro-F1 + UNPARSEABLE + 2,000-draw   │
 │    paired bootstrap 95% CIs + Non-Compensatory All-Aspect Pass -> runs     │
 │    zero-LLM auditors (data-hygiene, receipts, sft-gate) -> Go / No-Go memo │
+└───────────────────────────────────┬────────────────────────────────────────┘
+                                    │ Audited baseline receipt & sft-gate eligibility
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────────┐
+│ 5. medgemma-specializer   (skills/medgemma-specializer/SKILL.md) [Optional]│
+│    Graduated Genkit Go control plane (specializer/) -> closed-loop Rung    │
+│    1-3 boundary optimization (vertexai/gemini-4-neon + gemini-helium or    │
+│    local 26B) & early-stopped class_weighted MLX LoRA -> audited verdict   │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -66,6 +74,7 @@ See [`docs/clinical_patterns.md`](clinical_patterns.md) for the underlying **Spl
 | *"Should we fine-tune LoRA on our clinic's charts, or refine rules/prompts first?"* | [`medgemma-eval-calibrator`](../skills/medgemma-eval-calibrator/SKILL.md) | `uv run python scripts/audit_receipts.py sft-gate --dataset <DATASET.json>` | Hard veto on `MPQ-1` leakage / math; soft gate on `N_train < 200` or `>= 80%` skew |
 | *"Verify that every number in our Markdown report matches our JSON receipts."* | [`medgemma-eval-calibrator`](../skills/medgemma-eval-calibrator/SKILL.md) | `uv run python scripts/audit_receipts.py receipts --report <R.md> --receipts <A.json> <B.json>` | Hard veto on ungrounded figures or post-hoc rationalization when $\Delta \le 0$ |
 | *"Does 4-bit quantization (`Q4_K_M` / `MLX-4bit`) introduce clinical drift vs. `BF16` / `Q6_K`?"* | [`medgemma-eval-calibrator`](../skills/medgemma-eval-calibrator/SKILL.md) | `NO_PROXY=127.0.0.1,localhost uv run python benchmarks/eval_quant_drift.py` | 8-arm drift matrix (`ZERO_DRIFT` verified under v1.2; separates quantization from capacity) |
+| *"Automate Rung 1–3 boundary-rule search or `class_weighted` early-stopped MLX LoRA + `mlx_lm.fuse`."* | [`medgemma-specializer`](../skills/medgemma-specializer/SKILL.md) | `cd specializer && go run . -shootout -dataset-bench trialgpt\|pubmedqa ...` | Graduated Genkit Go control plane + zero-LLM hard-veto Auditor + audited viability verdict |
 
 ---
 

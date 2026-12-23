@@ -6,9 +6,9 @@
 
 | Exit Gate Requirement | Verified Outcome | Evidence |
 | :--- | :---: | :--- |
-| Isolated Go module under `examples/genkit-go-specializer/` (`Genkit Go v1.15.0`) | **PASS** | [`examples/genkit-go-specializer/go.mod`](../../../examples/genkit-go-specializer/go.mod) |
-| Pluggable orchestrator & worker config (`gemini-4-neon` / `gemini-helium` via `googleai`/`vertexai`, local `26B`/`E4B` via `compat_oai`) | **PASS** | `TestRoleConfigParsingAndDefaults` · [`models.go`](../../../examples/genkit-go-specializer/models.go) |
-| Append-only JSONL run ledger + atomic summary snapshot + resume inspection | **PASS** | `TestLedgerPersistenceAndResume` · [`ledger.go`](../../../examples/genkit-go-specializer/ledger.go) |
+| Isolated Go module under `examples/genkit-go-specializer/` (`Genkit Go v1.15.0`) | **PASS** | [`examples/genkit-go-specializer/go.mod`](../../../specializer/go.mod) |
+| Pluggable orchestrator & worker config (`gemini-4-neon` / `gemini-helium` via `googleai`/`vertexai`, local `26B`/`E4B` via `compat_oai`) | **PASS** | `TestRoleConfigParsingAndDefaults` · [`models.go`](../../../specializer/models.go) |
+| Append-only JSONL run ledger + atomic summary snapshot + resume inspection | **PASS** | `TestLedgerPersistenceAndResume` · [`ledger.go`](../../../specializer/ledger.go) |
 | Stage 1 `MPQ-1` data-hygiene `HARD_VETO` on overlapping `patient_id` | **PASS (100% veto)** | `TestSpecializerHardVetoOnMPQ1Leakage` |
 | Stage 2 `sft-gate` `HARD_VETO` on `clinical_calculation` math SFT | **PASS (100% veto)** | `TestSpecializerHardVetoOnClinicalMathSFT` |
 | Stage 2 `sft-gate` `NO_GO_PREFER_PROMPTING` on `N_train=28 < 200` for `rung_4_lora` | **PASS (100% gate)** | `TestSpecializerSoftGateSmallNPreferPrompting` |
@@ -23,7 +23,7 @@
    - Both `googlegenai.GoogleAI{}` (`googleai/<model>`) and `googlegenai.VertexAI{}` (`vertexai/<model>`) implement `api.DynamicPlugin`, resolving `googleai/gemini-4-neon`, `googleai/gemini-helium`, `vertexai/gemini-4-neon`, and `vertexai/gemini-helium` on demand without patching internal model registries.
 2. **Lazy plugin registration is mandatory for 100% offline local operation:**
    - Initial test execution revealed that eagerly registering `&googlegenai.VertexAI{}` whenever ambient `GOOGLE_CLOUD_PROJECT` is present causes `VertexAI.Init()` to attempt ADC credential file access (`~/.config/gcloud/application_default_credentials.json`) even when every configured role uses local `medgemma/...`.
-   - **Fix verified in [`models.go`](../../../examples/genkit-go-specializer/models.go):** Register `googleai` or `vertexai` plugins *only* when at least one configured role (`Orchestrator`, `Worker`, or `Target`) explicitly uses that provider. Pure local runs now initialize in **`1–11 ms`** with zero network or ADC access.
+   - **Fix verified in [`models.go`](../../../specializer/models.go):** Register `googleai` or `vertexai` plugins *only* when at least one configured role (`Orchestrator`, `Worker`, or `Target`) explicitly uses that provider. Pure local runs now initialize in **`1–11 ms`** with zero network or ADC access.
 3. **Zero-LLM deterministic veto bridge over `scripts/audit_receipts.py --json` is fast and crisp:**
    - Total end-to-end 5-stage dry-run latency across all 3 subprocess auditors (`data-hygiene` `268 ms`, `sft-gate` `243 ms`, `receipts` `384 ms` across `6` rows / `42` cells) was **`895 ms`**, while preserving exact non-zero exit-code handling so every `VETO` / `HARD_VETO` halts the Go state machine cleanly and writes a durable JSONL ledger trail.
    - Real receipt auditing immediately caught a test omission when only 1 of 2 receipts cited in `stress_v1_2/eval_abstention.md` was passed — confirming the decoupled Stage 5 auditor catches ungrounded citations before any candidate can be approved.

@@ -166,7 +166,5 @@ def test_dry_run_train_and_fuse_cli_and_checkpoint_discovery(tmp_path: Path) -> 
     assert parsed["final_val_loss"] == 0.31
     assert parsed["nan_or_zero_tokens_detected"] is False
 
-    parsed_nan = parse_mlx_lora_log(
-        "Iter 2: Train loss nan, Trained Tokens 0, Peak mem 10.942 GB"
-    )
+    parsed_nan = parse_mlx_lora_log("Iter 2: Train loss nan, Trained Tokens 0, Peak mem 10.942 GB")
     assert parsed_nan["nan_or_zero_tokens_detected"] is True

@@ -51,9 +51,7 @@ DEFAULT_STRESS_CASES = REPO_ROOT / "benchmarks" / "cases" / "abstention_stress_v
 DEFAULT_MIN_SFT_TRAIN_EXAMPLES = 200
 DEFAULT_MAJORITY_SKEW_THRESHOLD = 0.80
 
-_FRACTION_PCT_RE = re.compile(
-    r"^\s*(\d+)\s*/\s*(\d+)\s*\(\s*([0-9.]+)%(?:\s*\[[^\]]+\])?\s*\)\s*$"
-)
+_FRACTION_PCT_RE = re.compile(r"^\s*(\d+)\s*/\s*(\d+)\s*\(\s*([0-9.]+)%(?:\s*\[[^\]]+\])?\s*\)\s*$")
 _PCT_RE = re.compile(r"^\s*([0-9.]+)%\s*$")
 _FLOAT_RE = re.compile(r"^\s*([+-]?[0-9]+(?:\.[0-9]+)?)\s*$")
 _DELTA_CI_RE = re.compile(
@@ -173,9 +171,7 @@ def audit_dataset_hygiene(
 
     warnings: list[str] = []
     for split_name, cnt in within_split_dups.items():
-        warnings.append(
-            f"Within-split normalized duplicate texts in {split_name!r}: {cnt}"
-        )
+        warnings.append(f"Within-split normalized duplicate texts in {split_name!r}: {cnt}")
 
     return {
         "validator": "mpq1_data_hygiene",
@@ -257,9 +253,11 @@ def _parse_markdown_tables(md_text: str) -> list[dict[str, Any]]:
         line = lines[i].strip()
         if line.startswith("|") and line.endswith("|") and i + 1 < len(lines):
             sep = lines[i + 1].strip()
-            if sep.startswith("|") and sep.endswith("|") and set(
-                sep.replace("|", "").replace("-", "").replace(":", "").strip()
-            ) == set():
+            if (
+                sep.startswith("|")
+                and sep.endswith("|")
+                and set(sep.replace("|", "").replace("-", "").replace(":", "").strip()) == set()
+            ):
                 headers = [c.strip() for c in line.strip("|").split("|")]
                 rows: list[dict[str, str]] = []
                 j = i + 2
@@ -302,9 +300,7 @@ def _check_fraction_pct_cell(
             f"{row_id} [{col_name}]: cited {num}/{den} != receipt {expected_num}/{expected_den}"
         )
     if expected_pct is not None and abs(pct - expected_pct) > pct_tol:
-        errs.append(
-            f"{row_id} [{col_name}]: cited {pct:.1f}% != receipt {expected_pct:.1f}%"
-        )
+        errs.append(f"{row_id} [{col_name}]: cited {pct:.1f}% != receipt {expected_pct:.1f}%")
     return errs
 
 
@@ -319,9 +315,7 @@ def _check_optional_pct_cell(
     cleaned = cell.strip()
     if cleaned in {"—", "-", "N/A"}:
         if expected_pct is not None:
-            return [
-                f"{row_id} [{col_name}]: cited {cleaned!r} but receipt has {expected_pct:.1f}%"
-            ]
+            return [f"{row_id} [{col_name}]: cited {cleaned!r} but receipt has {expected_pct:.1f}%"]
         return []
     m = _PCT_RE.match(cleaned)
     if not m:
@@ -345,9 +339,7 @@ def _check_float_cell(
     cleaned = cell.strip()
     if cleaned in {"—", "-", "N/A"}:
         if expected_val is not None:
-            return [
-                f"{row_id} [{col_name}]: cited {cleaned!r} but receipt has {expected_val}"
-            ]
+            return [f"{row_id} [{col_name}]: cited {cleaned!r} but receipt has {expected_val}"]
         return []
     m = _FLOAT_RE.match(cleaned)
     if not m:
@@ -807,9 +799,7 @@ def evaluate_lora_dataset_sft_readiness(
 
 def _parse_split_arg(spec: str) -> tuple[str, Path]:
     if "=" not in spec:
-        raise argparse.ArgumentTypeError(
-            f"Expected --split NAME=PATH, got {spec!r}"
-        )
+        raise argparse.ArgumentTypeError(f"Expected --split NAME=PATH, got {spec!r}")
     name, path_str = spec.split("=", 1)
     return name.strip(), Path(path_str.strip())
 
@@ -849,8 +839,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         "--split",
         action="append",
         help=(
-            "Named split in NAME=PATH format (repeatable). "
-            "Omit to check built-in LoRA vs held-out."
+            "Named split in NAME=PATH format (repeatable). Omit to check built-in LoRA vs held-out."
         ),
     )
     p_hyg.add_argument("--group-key", default="patient_id")

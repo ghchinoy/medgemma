@@ -68,6 +68,45 @@ jobs:
       - name: Run Go race tests
         run: go test -race -v ./...
 
+  specializer-go-quality:
+    name: Specializer Genkit Go Format, Vet & Race Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Sync Python environment for deterministic auditors
+        run: uv sync --frozen
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: specializer/go.mod
+          cache-dependency-path: specializer/go.sum
+
+      - name: Check gofmt
+        working-directory: specializer
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then
+            echo "Unformatted Go files:"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Run go vet
+        working-directory: specializer
+        run: go vet ./...
+
+      - name: Run Specializer Go race tests
+        working-directory: specializer
+        run: go test -race -v ./...
+
   hygiene-and-links:
     name: JSON, Secrets, Local-Path & Markdown Link Hygiene
     runs-on: ubuntu-latest
@@ -122,6 +161,7 @@ jobs:
               + list((root / "skills").rglob("*.md"))
               + list((root / "workflows").rglob("*.md"))
               + list((root / "examples").rglob("*.md"))
+              + list((root / "specializer").rglob("*.md"))
           )
           broken_links = []
           for md in sorted(set(md_targets)):

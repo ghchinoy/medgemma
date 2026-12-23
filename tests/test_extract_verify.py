@@ -771,4 +771,3 @@ def test_extract_verify_v1_2_conformance_vectors() -> None:
             )
             assert a.promoted_to_conflict is checks["promoted_to_conflict"], f"{vec['id']}:{cid}"
             assert a.stale_rejected is checks["stale_rejected"], f"{vec['id']}:{cid}"
-

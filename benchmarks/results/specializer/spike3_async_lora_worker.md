@@ -6,8 +6,8 @@
 
 | Exit Gate Requirement | Verified Outcome | Evidence |
 | :--- | :---: | :--- |
-| Single-Model-Owner PID file mutex + stale dead-PID lock recovery + `memory_pressure -Q` parser | **PASS** | `TestAppleSiliconMutexExclusivityAndStaleLockRecovery` · [`mutex.go`](../../../examples/genkit-go-specializer/mutex.go) |
-| Async `startTrainJob` / `pollTrainJob` / `fuseAdapter` Genkit Dev UI tools (no sync HTTP timeout) | **PASS** | `TestAsyncLoRAWorkerLifecycleAndFuse` · [`worker.go`](../../../examples/genkit-go-specializer/worker.go) |
+| Single-Model-Owner PID file mutex + stale dead-PID lock recovery + `memory_pressure -Q` parser | **PASS** | `TestAppleSiliconMutexExclusivityAndStaleLockRecovery` · [`mutex.go`](../../../specializer/mutex.go) |
+| Async `startTrainJob` / `pollTrainJob` / `fuseAdapter` Genkit Dev UI tools (no sync HTTP timeout) | **PASS** | `TestAsyncLoRAWorkerLifecycleAndFuse` · [`worker.go`](../../../specializer/worker.go) |
 | Interrupted-worker crash detection (`INTERRUPTED_RESUMABLE`) & automatic checkpoint resume | **PASS** | `TestAsyncLoRAWorkerCrashRecoveryResume` |
 | Deterministic `class_weighted` minority oversampling strictly on `train.jsonl` (mitigating `>=80%` skew per `arXiv:2612.25603v2`) | **PASS** | `test_class_weighted_oversampling_reduces_severe_skew_deterministically` · [`mlx_lora_worker.py`](../../../scripts/mlx_lora_worker.py) |
 | Live Apple M5 2-step `mlx_lm.lora` + `mlx_lm.fuse` probe on `E4B 8-bit` (`max_seq_length=1536`) | **PASS (`18.1s` train + `5.91s` fuse)** | [`spike3_async_lora_worker.json`](spike3_async_lora_worker.json) |

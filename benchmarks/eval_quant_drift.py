@@ -373,8 +373,7 @@ def render_quant_drift_markdown(matrix: dict[str, Any]) -> str:
             agree_s = "—"
         else:
             agree_s = (
-                f"{agree_blk['agree']}/{agree_blk['shared']} "
-                f"({_pct(agree_blk['agreement_pct'])})"
+                f"{agree_blk['agree']}/{agree_blk['shared']} ({_pct(agree_blk['agreement_pct'])})"
             )
         p_sum = r.get("parity_summary")
         if p_sum is None:
@@ -398,17 +397,18 @@ def render_quant_drift_markdown(matrix: dict[str, Any]) -> str:
         "Parity Pass Delta (95% CI) | Drifted Cases |"
     )
     lines.append("|---|---|---:|---:|---|")
+
+    def _fmt_paired(blk: dict[str, Any] | None) -> str:
+        if not blk or blk["delta_point"] is None:
+            return "—"
+        lo, hi = blk["delta_ci_low"], blk["delta_ci_high"]
+        return f"{blk['delta_point']:+.1f}pp [{lo:+.1f}, {hi:+.1f}]"
+
     for r in matrix["arms"]:
         if r["is_reference"]:
             continue
-        sp = r.get("stress_paired_vs_ref")
-        sp_s = "—" if not sp or sp["delta_point"] is None else (
-            f"{sp['delta_point']:+.1f}pp [{sp['delta_ci_low']:+.1f}, {sp['delta_ci_high']:+.1f}]"
-        )
-        pp = r.get("parity_paired_vs_ref")
-        pp_s = "—" if not pp or pp["delta_point"] is None else (
-            f"{pp['delta_point']:+.1f}pp [{pp['delta_ci_low']:+.1f}, {pp['delta_ci_high']:+.1f}]"
-        )
+        sp_s = _fmt_paired(r.get("stress_paired_vs_ref"))
+        pp_s = _fmt_paired(r.get("parity_paired_vs_ref"))
         drifted_ids: list[str] = []
         for blk in (r.get("stress_agreement_vs_ref"), r.get("parity_agreement_vs_ref")):
             if blk:

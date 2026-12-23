@@ -48,14 +48,8 @@ def test_percentile_linear_interpolation() -> None:
 def test_classification_metrics_imbalanced_and_unparseable_sentinel() -> None:
     y_true = ["READY"] * 8 + ["MISSING"] * 2 + ["CONFLICT"] * 2
     # Predicts majority class well, misses one CONFLICT, emits one UNPARSEABLE on MISSING.
-    y_pred = (
-        ["READY"] * 8
-        + ["MISSING", UNPARSEABLE_LABEL]
-        + ["CONFLICT", "READY"]
-    )
-    res = compute_classification_metrics(
-        y_true, y_pred, labels=("READY", "MISSING", "CONFLICT")
-    )
+    y_pred = ["READY"] * 8 + ["MISSING", UNPARSEABLE_LABEL] + ["CONFLICT", "READY"]
+    res = compute_classification_metrics(y_true, y_pred, labels=("READY", "MISSING", "CONFLICT"))
     assert res["support_total"] == 12
     assert res["unparseable_count"] == 1
     assert res["unparseable_rate_pct"] == round(1 / 12 * 100.0, 1)

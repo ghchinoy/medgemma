@@ -76,9 +76,7 @@ def prepare_three_way_trialgpt_splits(
     receipts, while carving a completely patient-disjoint `val` split from remaining train
     patients for closed-loop Rung 1-3 optimization.
     """
-    locked = prepare_patient_grouped_trialgpt_test(
-        rows, test_fraction=test_fraction, seed=seed
-    )
+    locked = prepare_patient_grouped_trialgpt_test(rows, test_fraction=test_fraction, seed=seed)
     test_patients = set(locked["test_patients"])
 
     remaining: list[dict[str, Any]] = []
@@ -328,9 +326,9 @@ def compare_receipts_paired(
     c_metrics = cand.get("metrics") or cand.get("summary") or {}
     base_pass = bool(b_metrics.get("all_aspect_pass", {}).get("all_aspect_pass", False))
     cand_pass = bool(c_metrics.get("all_aspect_pass", {}).get("all_aspect_pass", False))
-    baseline_retained = (
-        paired_mf1["delta_point"] <= 0.0 and paired_acc["delta_point"] <= 0.0
-    ) or (base_pass and not cand_pass)
+    baseline_retained = (paired_mf1["delta_point"] <= 0.0 and paired_acc["delta_point"] <= 0.0) or (
+        base_pass and not cand_pass
+    )
     return {
         "n_paired": len(shared),
         "baseline_label": base["label"],
