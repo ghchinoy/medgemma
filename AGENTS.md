@@ -1,5 +1,41 @@
 # MedGemma 2 Workspace Agent Instructions
 
+## §0 Coordinator Startup Checklist (`/swarm` + `bd`)
+
+Before spawning any worker on a `/swarm` + `bd` run:
+1. Run `swarm(action="models", all=true)` to verify exact live model identifiers.
+2. Verify the canonical Dolt server is running (check stdout for `Dolt server: running`; `bd dolt status` always exits `0`).
+3. Inspect `bd ready --json` (unsandboxed) and group leaf tasks into conflict-free waves with **strictly disjoint owned file paths**.
+4. Maintain `<appData>/brain/<conversation-id>/.system_generated/swarm/plan.json` as waves shift.
+5. Route models intentionally: fast/focused model (e.g., `gemini-helium`) for spec-complete leaf docs/modules; stronger reasoning model (e.g., `gemini-4-neon` / `gemini-4-carbon`) for Coordinator, `verifier`, conceptual explainers, and cross-module wiring.
+6. Keep final-wave authors parked (`waiting`) until `verifier` signs off, then merge, close the parent epic, run `bd export -o .beads/issues.jsonl`, post a single `[done] <summary>` (no `@mention`), and kill finished workers.
+
+## Swarm + Beads (`bd`) Protocol
+
+When executing epics via `/swarm` with `bd`, all agents follow these invariants:
+
+1. **Single Dolt Server Topology (Always Unsandboxed, `zsh`-Safe):**
+   - `.beads/dolt/` and `.beads/dolt-server.port` are gitignored and live **only** in the canonical repo root.
+   - Every agent MUST run `bd` **unsandboxed** (`BypassSandbox: true`) against the canonical root via a shell function (never `BD="..."`, which breaks word-splitting in `zsh`):
+     ```bash
+     CANONICAL_REPO="$(cd "$(git rev-parse --git-common-dir)/.." && pwd)"
+     export BEADS_ACTOR="swarm:<roster-name>"
+     export BEADS_DOLT_AUTO_START=false
+     export BEADS_DOLT_SERVER_PORT="$(cat "${CANONICAL_REPO}/.beads/dolt-server.port")"
+     bd_repo() { bd -C "${CANONICAL_REPO}" "$@"; }
+     ```
+   - Never run bare `bd` inside a `share`/`branch` worktree, never start a second `dolt sql-server`, and never run `bd` inside a sandbox (sandboxed `EPERM` probes delete `.beads/dolt-server.pid`/`.port` and lock out sibling workers).
+2. **Option A Task Lifecycle (Self-Closing Leaf Tasks + Verifier Gate):**
+   - **Author workers (`workspace: "share"`):** `bd_repo show <id>` → `bd_repo comments <id>` → `bd_repo update <id> --claim` → implement strictly inside owned paths → pass local quality gates → commit cleanly (excluding `.beads/`) → comment branch/SHA/commands → `bd_repo close <id> --reason "..."` → `@coordinator [done]`.
+   - **Prompt-timeout fallback:** If an unsandboxed `bd_repo` call times out awaiting approval, commit cleanly on your branch and post `@coordinator [done]` with task ID and SHA so the Coordinator closes it under `BEADS_ACTOR="swarm:<roster-name>"`.
+   - **Verifier (`workspace: "inherit"`, `BEADS_ACTOR="swarm:verifier"`):** Runs full repository gates (Section 7) plus cross-doc CLI-flag / metric-receipt grounding checks on the merged canonical tree. Files blocking P1 bugs (`--parent <epic-id> --deps "blocks:<epic-id>" -t bug -p 1`) and `@mentions` the responsible parked author, or posts sign-off on `<epic-id>` and `@coordinator`.
+   - **Coordinator (`workspace: "inherit"`):** Dispatches conflict-free waves, merges branches, triggers `verifier`, and is the only agent that closes parent epics.
+3. **Single-Writer Rule for `.beads/`:** Workers MUST NOT modify, stage, or commit `.beads/` files and MUST NOT run `bd export` or `bd sync`. Only the Coordinator exports `.beads/issues.jsonl` at wave/epic checkpoints.
+4. **Dual-Channel Etiquette:** Update both `bd` (durable ledger) and the swarm board (`@coordinator`, `@verifier`, `@<worker>`) on every handoff.
+5. **Project Quality Gates:** `uv run pytest -v`, `uv run ruff check`, `uv run ruff format --check`, `uv run python scripts/audit_receipts.py data-hygiene`, `gofmt`/`go vet`/`go test -race ./...` in `examples/genkit-go` and `specializer`, plus zero `/Users/<name>` paths, zero `hf_` tokens, zero PHI, valid JSON, and 100% resolving relative Markdown links.
+
+---
+
 ## 1. Scope & Clinical Safety Guardrails
 - **Portable Setup, Builder, Calibration & Specializer Skills:** Load [`skills/medgemma-setup/SKILL.md`](skills/medgemma-setup/SKILL.md) (and [`references/runtime_recipes.md`](skills/medgemma-setup/references/runtime_recipes.md)) for local serving, [`skills/medgemma-benchmark/SKILL.md`](skills/medgemma-benchmark/SKILL.md) for hardware telemetry, [`skills/medgemma-clinical-builder/SKILL.md`](skills/medgemma-clinical-builder/SKILL.md) for the 7-question Trust-Calibration Interview & declarative checklist authoring, [`skills/medgemma-eval-calibrator/SKILL.md`](skills/medgemma-eval-calibrator/SKILL.md) for incomplete-chart abstention benchmarking and Adaptation Ladder triage, and [`skills/medgemma-specializer/SKILL.md`](skills/medgemma-specializer/SKILL.md) for the graduated Genkit Go Specializer ([`specializer/`](specializer/)).
 - **Clinical AI Only:** Keep this repository strictly scoped to **clinical AI workflows** (SOC-2018 `29-1000` Healthcare Diagnosing or Treating Practitioners). Preclinical cellular perturbation models belong in the sibling [`cellgemma`](https://github.com/ghchinoy/cellgemma) repo (SOC-2018 `19-1000`).
