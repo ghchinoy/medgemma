@@ -1,0 +1,207 @@
+{
+  "run_id": "spike1_cli_verify",
+  "dataset_name": "stress_v1_2_audited",
+  "final_verdict": "CANDIDATE_APPROVED",
+  "rung_reached": "rung_1_3_prompt",
+  "orchestrator_model": "medgemma/medgemma-2-26B-A4B-it-Q4_K_M.gguf",
+  "worker_model": "medgemma/medgemma-2-e4b-it",
+  "target_model": "medgemma/medgemma-2-e4b-it",
+  "ledger_path": ".run/specializer/spike1_cli_verify.jsonl",
+  "summary_path": "",
+  "stages": [
+    {
+      "timestamp": "2026-12-23T06:38:04.266606Z",
+      "run_id": "spike1_cli_verify",
+      "stage": "stage_1_eda_mpq1_hygiene",
+      "status": "PASS",
+      "summary": "MPQ-1 split hygiene verified (zero group overlap, zero cross-split duplicates).",
+      "duration_ms": 268,
+      "audit": {
+        "validator": "mpq1_lora_vs_heldout",
+        "verdict": "PASS",
+        "passed": true,
+        "exit_code": 0,
+        "raw_json": {
+          "validator": "mpq1_lora_vs_heldout",
+          "verdict": "PASS",
+          "passed": true,
+          "violations": [],
+          "warnings": [],
+          "domain_audit": {
+            "ok": true,
+            "group_key": "domain",
+            "split_sizes": {
+              "lora_train": 36,
+              "held_out_eval": 18
+            },
+            "split_group_counts": {
+              "lora_train": 4,
+              "held_out_eval": 3
+            },
+            "group_overlaps": {},
+            "duplicate_texts_across_splits": {},
+            "missing_group_rows": {},
+            "corrupted_labels": []
+          },
+          "pack_audit": {
+            "ok": true,
+            "group_key": "pack_id",
+            "split_sizes": {
+              "lora_train": 36,
+              "held_out_eval": 18
+            },
+            "split_group_counts": {
+              "lora_train": 4,
+              "held_out_eval": 3
+            },
+            "group_overlaps": {},
+            "duplicate_texts_across_splits": {},
+            "missing_group_rows": {},
+            "corrupted_labels": []
+          }
+        }
+      }
+    },
+    {
+      "timestamp": "2026-12-23T06:38:04.510532Z",
+      "run_id": "spike1_cli_verify",
+      "stage": "stage_2_sft_eligibility_gate",
+      "status": "SOFT_GATE",
+      "summary": "SFT soft-gated (NO_GO_PREFER_PROMPTING), which is expected for target_rung=rung_1_3_prompt (Rung 1-3 prompting/rules).",
+      "duration_ms": 243,
+      "audit": {
+        "validator": "sft_eligibility_gate",
+        "verdict": "NO_GO_PREFER_PROMPTING",
+        "passed": false,
+        "exit_code": 1,
+        "soft_gates": [
+          "SMALL-N SFT GATE (N_train=28 \u003c 200): Model Specializer (arXiv:2612.25603v2) and local MedGemma 2 M5 LoRA spikes show prompting + json_schema constrained decoding + deterministic verification beat small-N text SFT."
+        ],
+        "recommendations": [
+          "Exhaust Adaptation Ladder Rungs 1-3 (prompting, json_schema/GBNF, deterministic span/conflict/staleness rules) or expand training corpus to \u003e= 200 diverse examples."
+        ],
+        "raw_json": {
+          "dataset_path": "benchmarks/cases/lora_train_disjoint_v1.json",
+          "n_total_examples": 36,
+          "n_train_examples": 28,
+          "n_valid_examples": 8,
+          "fact_status_counts": {
+            "absent_explicit": 20,
+            "conflicting": 4,
+            "not_documented": 16,
+            "present": 72
+          },
+          "mpq1_hygiene": {
+            "validator": "mpq1_lora_vs_heldout",
+            "verdict": "PASS",
+            "passed": true,
+            "violations": [],
+            "warnings": [],
+            "domain_audit": {
+              "ok": true,
+              "group_key": "domain",
+              "split_sizes": {
+                "lora_train": 36,
+                "held_out_eval": 18
+              },
+              "split_group_counts": {
+                "lora_train": 4,
+                "held_out_eval": 3
+              },
+              "group_overlaps": {},
+              "duplicate_texts_across_splits": {},
+              "missing_group_rows": {},
+              "corrupted_labels": []
+            },
+            "pack_audit": {
+              "ok": true,
+              "group_key": "pack_id",
+              "split_sizes": {
+                "lora_train": 36,
+                "held_out_eval": 18
+              },
+              "split_group_counts": {
+                "lora_train": 4,
+                "held_out_eval": 3
+              },
+              "group_overlaps": {},
+              "duplicate_texts_across_splits": {},
+              "missing_group_rows": {},
+              "corrupted_labels": []
+            }
+          },
+          "sft_eligibility": {
+            "validator": "sft_eligibility_gate",
+            "status": "NO_GO_PREFER_PROMPTING",
+            "eligible": false,
+            "n_train": 28,
+            "min_train_examples": 200,
+            "task_type": "clinical_extraction",
+            "loss_weighting": "unweighted",
+            "majority_class_ratio": 0.6429,
+            "minority_class_count": 4,
+            "hard_blocks": [],
+            "soft_gates": [
+              "SMALL-N SFT GATE (N_train=28 \u003c 200): Model Specializer (arXiv:2612.25603v2) and local MedGemma 2 M5 LoRA spikes show prompting + json_schema constrained decoding + deterministic verification beat small-N text SFT."
+            ],
+            "recommendations": [
+              "Exhaust Adaptation Ladder Rungs 1-3 (prompting, json_schema/GBNF, deterministic span/conflict/staleness rules) or expand training corpus to \u003e= 200 diverse examples."
+            ]
+          }
+        }
+      }
+    },
+    {
+      "timestamp": "2026-12-23T06:38:04.511193Z",
+      "run_id": "spike1_cli_verify",
+      "stage": "stage_3_baseline_eval",
+      "status": "PASS",
+      "summary": "Verified baseline JSON receipt eval_abstention_E4B-mlx-8bit-base-nothink_20261219T202341Z.json (113481 bytes, label=E4B-mlx-8bit-base-nothink).",
+      "duration_ms": 0
+    },
+    {
+      "timestamp": "2026-12-23T06:38:04.511229Z",
+      "run_id": "spike1_cli_verify",
+      "stage": "stage_4_candidate_proposal",
+      "status": "PASS",
+      "summary": "Recorded deterministic dry-run candidate proposal (no external LLM call).",
+      "duration_ms": 0,
+      "proposal": "[dry-run] Target rung=rung_1_3_prompt on dataset=stress_v1_2_audited; orchestrator=medgemma/medgemma-2-26B-A4B-it-Q4_K_M.gguf, worker=medgemma/medgemma-2-e4b-it, target=medgemma/medgemma-2-e4b-it."
+    },
+    {
+      "timestamp": "2026-12-23T06:38:04.896194Z",
+      "run_id": "spike1_cli_verify",
+      "stage": "stage_5_independent_auditor",
+      "status": "PASS",
+      "summary": "Independent Receipt Auditor verified 100% receipt grounding and anti-rationalization compliance.",
+      "duration_ms": 384,
+      "audit": {
+        "validator": "receipt_grounding_auditor",
+        "verdict": "PASS",
+        "passed": true,
+        "exit_code": 0,
+        "raw_json": {
+          "validator": "receipt_grounding_auditor",
+          "verdict": "PASS",
+          "passed": true,
+          "rows_checked": 6,
+          "cells_verified": 42,
+          "violations": [],
+          "anti_rationalization": {
+            "passed": true,
+            "violations": []
+          }
+        }
+      }
+    }
+  ],
+  "hitl_gate": {
+    "requires_human_signoff": true,
+    "non_diagnostic_notice": "MedGemma 2 Specializer (Experimental, HAI-DEF · SOC-2018 29-1000): Optimization receipts and specialized adapters are research artifacts only. Never deploy to clinical workflows without institutional validation, zero-PHI audit, and independent clinician-in-the-loop (HITL) verification.",
+    "verification_checklist": [
+      "All 5 control-plane stages completed with final verdict: CANDIDATE_APPROVED.",
+      "Verify ledger JSONL and paired bootstrap 95% CIs before any clinical pilot promotion.",
+      "HAI-DEF non-diagnostic notice preserved; zero real PHI permitted."
+    ]
+  }
+}
