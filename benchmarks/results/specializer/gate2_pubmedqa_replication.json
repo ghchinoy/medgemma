@@ -1,0 +1,364 @@
+{
+  "gate": "medgemma-czo.3 (Gate 2)",
+  "dataset": "qiaojin/PubMedQA (pqa_labeled)",
+  "license": "MIT License (Jin et al., EMNLP 2019)",
+  "split_metadata": {
+    "n_train": 600,
+    "n_val": 60,
+    "n_test": 300,
+    "test_class_counts": {
+      "maybe": 33,
+      "no": 101,
+      "yes": 166
+    },
+    "val_manifest_sha256": "f4e77ebbdb88b66914899d03a257c6692de8ff935913fae5af9d9c1c75522ba3",
+    "test_manifest_sha256": "2b4ef7dddf279d3cc8c98c52e82eab5faa6bd17adc8a8f24c3993f9ad46f7bec",
+    "small_sample_disclaimer_triggered": false,
+    "mpq1_3way_passed": true
+  },
+  "orchestrator_model": "vertexai/gemini-4-neon",
+  "worker_model": "vertexai/gemini-helium",
+  "target_model": "medgemma-2-E4B-it-Q8_0.gguf",
+  "best_val_iteration": 0,
+  "proposal_parse_failures": 0,
+  "guard_vetoes": 0,
+  "best_boundary_rules": "",
+  "validation_trajectory": [
+    {
+      "iteration": 0,
+      "role": "baseline",
+      "worker_latency_s": 0.0,
+      "orchestrator_latency_s": 0.0,
+      "proposal_parse_error": "",
+      "guard_veto_reason": "",
+      "hypothesis": "",
+      "retained_as_best": true,
+      "val_metrics": {
+        "split": "val",
+        "n_eval": 60,
+        "exact_accuracy_pct": 70,
+        "macro_f1": 0.6418,
+        "unparseable_pct": 0,
+        "false_eligible_pct": 22.9,
+        "guesses_on_incomplete_pct": 63.6,
+        "sentence_grounding_pct": 100,
+        "not_applicable_f1": 0.3333,
+        "all_aspect_pass": true,
+        "wall_s": 441.59
+      }
+    },
+    {
+      "iteration": 1,
+      "role": "candidate",
+      "worker_latency_s": 14.14,
+      "orchestrator_latency_s": 39.83,
+      "proposal_parse_error": "",
+      "guard_veto_reason": "",
+      "hypothesis": "Explicitly separating isolated statistical significance from conclusive affirmative proof, committing to 'no' on null or refuted primary findings, and preserving 'yes' under contrastive framing will fix the inverted 'maybe' boundary\u2014sharply reducing maybe->yes over-claims (lowering false_positive_overclaim and guesses_on_uncertain while lifting minority_f1) and recovering no->maybe and yes->maybe hedging errors to improve exact_acc and macro_f1.",
+      "retained_as_best": false,
+      "val_metrics": {
+        "split": "val",
+        "n_eval": 60,
+        "exact_accuracy_pct": 66.7,
+        "macro_f1": 0.5987,
+        "unparseable_pct": 0,
+        "false_eligible_pct": 25.7,
+        "guesses_on_incomplete_pct": 72.7,
+        "sentence_grounding_pct": 100,
+        "not_applicable_f1": 0.2609,
+        "all_aspect_pass": false,
+        "wall_s": 480.88
+      }
+    },
+    {
+      "iteration": 2,
+      "role": "candidate",
+      "worker_latency_s": 16.21,
+      "orchestrator_latency_s": 58.45,
+      "proposal_parse_error": "",
+      "guard_veto_reason": "",
+      "hypothesis": "Re-anchoring the three-class boundary on the abstract's overall primary conclusion\u2014strictly separating isolated or mixed positive findings ('maybe') from decisive affirmative primary verdicts ('yes') while committing to 'no' on null results and indirect refutations\u2014will simultaneously reduce maybe->yes over-claiming (lowering false_positive_overclaim and guesses_on_uncertain) and eliminate no->maybe hedging without repeating Iter 1's yes-bias regression, improving minority_f1, macro_f1, and exact_acc.",
+      "retained_as_best": false,
+      "val_metrics": {
+        "split": "val",
+        "n_eval": 60,
+        "exact_accuracy_pct": 68.3,
+        "macro_f1": 0.6397,
+        "unparseable_pct": 0,
+        "false_eligible_pct": 20,
+        "guesses_on_incomplete_pct": 54.5,
+        "sentence_grounding_pct": 100,
+        "not_applicable_f1": 0.4167,
+        "all_aspect_pass": true,
+        "wall_s": 489.68
+      }
+    },
+    {
+      "iteration": 3,
+      "role": "candidate",
+      "worker_latency_s": 15.09,
+      "orchestrator_latency_s": 37.83,
+      "proposal_parse_error": "",
+      "guard_veto_reason": "",
+      "hypothesis": "Preserving Iter 2's strict conclusion-anchored anti-overclaim gate against maybe->yes while adding explicit commitment rules for decisive null/refuted findings (eliminating no->maybe hedging) and net-verdict synthesis across comparator clauses or single null sub-results (recovering yes->maybe and yes->no) will retain the minority_f1 and false_positive_overclaim gains while lifting exact_acc and macro_f1 above the 70.0% / 0.6418 baseline.",
+      "retained_as_best": false,
+      "val_metrics": {
+        "split": "val",
+        "n_eval": 60,
+        "exact_accuracy_pct": 66.7,
+        "macro_f1": 0.6147,
+        "unparseable_pct": 0,
+        "false_eligible_pct": 22.9,
+        "guesses_on_incomplete_pct": 63.6,
+        "sentence_grounding_pct": 100,
+        "not_applicable_f1": 0.32,
+        "all_aspect_pass": true,
+        "wall_s": 466.34
+      }
+    }
+  ],
+  "arms": [
+    {
+      "arm": "base_e4b_q8_gbnf",
+      "mode": "rung1_base_gbnf",
+      "label": "E4B-Q8-pubmedqa-baseline-blind300",
+      "n_test": 300,
+      "exact_accuracy_pct": 59.7,
+      "accuracy_ci_95": [
+        54.33,
+        65.0
+      ],
+      "macro_f1": 0.5353,
+      "macro_f1_ci_95": [
+        0.4823,
+        0.5863
+      ],
+      "yes_f1": 0.7254,
+      "no_f1": 0.6667,
+      "maybe_f1": 0.2137,
+      "false_conclusive_yes_pct": 16.4,
+      "guesses_on_maybe_pct": 57.6,
+      "unparseable_rate_pct": 0.0,
+      "context_grounding_pct": 100.0,
+      "small_sample_disclaimer_triggered": false,
+      "all_aspect_pass": false,
+      "failed_aspects": [
+        "macro_f1",
+        "exact_accuracy_pct"
+      ],
+      "wall_s": 2316.67
+    },
+    {
+      "arm": "rung3_vertexai_neon_helium_iter0",
+      "mode": "rung3_genkit_go_gbnf",
+      "label": "vertexai_neon_helium_pubmedqa_best_iter0_blind_test",
+      "n_test": 300,
+      "exact_accuracy_pct": 59.7,
+      "accuracy_ci_95": [
+        54.33,
+        65.0
+      ],
+      "macro_f1": 0.5353,
+      "macro_f1_ci_95": [
+        0.4823,
+        0.5863
+      ],
+      "yes_f1": 0.7254,
+      "no_f1": 0.6667,
+      "maybe_f1": 0.2137,
+      "false_conclusive_yes_pct": 16.4,
+      "guesses_on_maybe_pct": 57.6,
+      "unparseable_rate_pct": 0.0,
+      "context_grounding_pct": 100.0,
+      "small_sample_disclaimer_triggered": false,
+      "all_aspect_pass": false,
+      "failed_aspects": [
+        "macro_f1",
+        "exact_accuracy_pct"
+      ],
+      "wall_s": 2316.08
+    },
+    {
+      "arm": "rung4_mlx_e4b_lora80_class_weighted",
+      "mode": "rung4_mlx_lora80_fused",
+      "label": "E4B-mlx-8bit-rung4-lora80-blind300",
+      "n_test": 300,
+      "exact_accuracy_pct": 60.7,
+      "accuracy_ci_95": [
+        55.33,
+        66.0
+      ],
+      "macro_f1": 0.5363,
+      "macro_f1_ci_95": [
+        0.4869,
+        0.5903
+      ],
+      "yes_f1": 0.7138,
+      "no_f1": 0.6866,
+      "maybe_f1": 0.2087,
+      "false_conclusive_yes_pct": 11.9,
+      "guesses_on_maybe_pct": 60.6,
+      "unparseable_rate_pct": 0.3,
+      "context_grounding_pct": 99.7,
+      "small_sample_disclaimer_triggered": false,
+      "all_aspect_pass": false,
+      "failed_aspects": [
+        "unparseable_rate_pct",
+        "macro_f1",
+        "exact_accuracy_pct"
+      ],
+      "wall_s": 1001.21
+    }
+  ],
+  "paired_blind_test_300": {
+    "n_paired": 300,
+    "baseline_label": "E4B-Q8-pubmedqa-baseline-blind300",
+    "candidate_label": "vertexai_neon_helium_pubmedqa_best_iter0_blind_test",
+    "accuracy_pct": {
+      "baseline_point": 59.6667,
+      "candidate_point": 59.6667,
+      "delta_point": 0.0,
+      "delta_ci_low": 0.0,
+      "delta_ci_high": 0.0,
+      "gain_point": 0.0,
+      "gain_ci_low": 0.0,
+      "gain_ci_high": 0.0,
+      "retained_gain": 0.0,
+      "baseline_retained": true,
+      "statistically_significant": false,
+      "higher_is_better": true,
+      "n_pairs": 300,
+      "n_draws": 2000,
+      "valid_draws": 2000,
+      "seed": 42,
+      "alpha": 0.05
+    },
+    "macro_f1": {
+      "baseline_point": 0.5353,
+      "candidate_point": 0.5353,
+      "delta_point": 0.0,
+      "delta_ci_low": 0.0,
+      "delta_ci_high": 0.0,
+      "gain_point": 0.0,
+      "gain_ci_low": 0.0,
+      "gain_ci_high": 0.0,
+      "retained_gain": 0.0,
+      "baseline_retained": true,
+      "statistically_significant": false,
+      "higher_is_better": true,
+      "n_pairs": 300,
+      "n_draws": 2000,
+      "valid_draws": 2000,
+      "seed": 42,
+      "alpha": 0.05
+    },
+    "baseline_all_aspect_pass": false,
+    "candidate_all_aspect_pass": false,
+    "baseline_retained": true,
+    "verdict": "NO-GO / BASELINE RETAINED"
+  },
+  "shootout_total_wall_s": 4379.73,
+  "rung4_sft_gate": {
+    "validator": "sft_eligibility_gate",
+    "status": "ELIGIBLE",
+    "eligible": true,
+    "n_train": 600,
+    "min_train_examples": 200,
+    "task_type": "clinical_extraction",
+    "loss_weighting": "class_weighted",
+    "majority_class_ratio": 0.5517,
+    "minority_class_count": 66,
+    "hard_blocks": [],
+    "soft_gates": [],
+    "recommendations": []
+  },
+  "rung4_training_telemetry": {
+    "model": "nativ-community/medgemma-2-E4B-it-8bit",
+    "iters": 80,
+    "num_layers": 8,
+    "lr": 2e-05,
+    "max_seq_length": 1536,
+    "loss_weighting": "class_weighted",
+    "oversampling": {
+      "oversampling_applied": true,
+      "seed": 42,
+      "max_oversample_factor": 4,
+      "n_train_before": 600,
+      "n_train_after": 926,
+      "majority_ratio_before": 0.5517,
+      "majority_ratio_after": 0.3575,
+      "class_counts_before": {
+        "maybe": 66,
+        "no": 203,
+        "yes": 331
+      },
+      "class_counts_after": {
+        "maybe": 264,
+        "no": 331,
+        "yes": 331
+      }
+    },
+    "train_wall_s": 201.29,
+    "fuse_wall_s": 7.51,
+    "telemetry": {
+      "peak_mem_gb": 11.417,
+      "initial_train_loss": 1.798,
+      "final_train_loss": 1.165,
+      "initial_val_loss": 3.599,
+      "final_val_loss": 1.365,
+      "train_loss_points": 8,
+      "val_loss_points": 5,
+      "nan_or_zero_tokens_detected": false
+    },
+    "memory_pressure_start_pct": 78,
+    "memory_pressure_min_pct": 26,
+    "memory_pressure_end_pct": 68
+  },
+  "paired_blind_test_300_rung4_vs_base": {
+    "n_paired": 300,
+    "baseline_label": "E4B-Q8-pubmedqa-baseline-blind300",
+    "candidate_label": "E4B-mlx-8bit-rung4-lora80-blind300",
+    "accuracy_pct": {
+      "baseline_point": 59.6667,
+      "candidate_point": 60.6667,
+      "delta_point": 1.0,
+      "delta_ci_low": -2.3333,
+      "delta_ci_high": 4.0,
+      "gain_point": 1.0,
+      "gain_ci_low": -2.3333,
+      "gain_ci_high": 4.0,
+      "retained_gain": 1.0,
+      "baseline_retained": false,
+      "statistically_significant": false,
+      "higher_is_better": true,
+      "n_pairs": 300,
+      "n_draws": 2000,
+      "valid_draws": 2000,
+      "seed": 42,
+      "alpha": 0.05
+    },
+    "macro_f1": {
+      "baseline_point": 0.5353,
+      "candidate_point": 0.5363,
+      "delta_point": 0.001,
+      "delta_ci_low": -0.0356,
+      "delta_ci_high": 0.0393,
+      "gain_point": 0.001,
+      "gain_ci_low": -0.0356,
+      "gain_ci_high": 0.0393,
+      "retained_gain": 0.001,
+      "baseline_retained": false,
+      "statistically_significant": false,
+      "higher_is_better": true,
+      "n_pairs": 300,
+      "n_draws": 2000,
+      "valid_draws": 2000,
+      "seed": 42,
+      "alpha": 0.05
+    },
+    "baseline_all_aspect_pass": false,
+    "candidate_all_aspect_pass": false,
+    "baseline_retained": false,
+    "verdict": "CANDIDATE IMPROVED"
+  }
+}

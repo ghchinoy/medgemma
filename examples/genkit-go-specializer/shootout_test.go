@@ -12,13 +12,31 @@ func TestParseCandidateProposalAndZeroLeakageGuard(t *testing.T) {
 		t.Fatalf("expected valid clean proposal, got veto: %s", reason)
 	}
 
-	// Leaking a TrialGPT patient/trial ID must be vetoed deterministically.
+	// Leaking a TrialGPT patient/trial ID or PubMedQA PMID must be vetoed deterministically.
 	leaky := CandidateProposal{
 		Hypothesis:    "Memorize patient",
 		BoundaryRules: "For patient sigir-20141, always output not applicable.",
 	}
 	if ok, _ := ValidateProposalZeroLeakage(leaky); ok {
 		t.Fatalf("expected zero-leakage guard to veto patient ID memorization")
+	}
+
+	leakyPMID := CandidateProposal{
+		Hypothesis:    "Memorize PubMed study",
+		BoundaryRules: "For PMID 21645374, always output yes.",
+	}
+	if ok, _ := ValidateProposalZeroLeakage(leakyPMID); ok {
+		t.Fatalf("expected zero-leakage guard to veto PMID memorization")
+	}
+}
+
+func TestEvalRunnerScriptRouting(t *testing.T) {
+	cp, _ := newTestControlPlane(t)
+	if got := cp.evalRunnerScript("trialgpt"); got == "" || got[len(got)-len("trialgpt_eval_runner.py"):] != "trialgpt_eval_runner.py" {
+		t.Fatalf("unexpected trialgpt runner: %s", got)
+	}
+	if got := cp.evalRunnerScript("pubmedqa"); got == "" || got[len(got)-len("pubmedqa_eval_runner.py"):] != "pubmedqa_eval_runner.py" {
+		t.Fatalf("unexpected pubmedqa runner: %s", got)
 	}
 }
 

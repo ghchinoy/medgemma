@@ -1,0 +1,4 @@
+arm,mode,label,n_test,exact_accuracy_pct,macro_f1,yes_f1,no_f1,maybe_f1,false_conclusive_yes_pct,guesses_on_maybe_pct,unparseable_rate_pct,context_grounding_pct,small_sample_disclaimer_triggered,all_aspect_pass,wall_s,failed_aspects
+base_e4b_q8_gbnf,rung1_base_gbnf,E4B-Q8-pubmedqa-baseline-blind300,300,59.7,0.5353,0.7254,0.6667,0.2137,16.4,57.6,0.0,100.0,False,False,2316.67,macro_f1;exact_accuracy_pct
+rung3_vertexai_neon_helium_iter0,rung3_genkit_go_gbnf,vertexai_neon_helium_pubmedqa_best_iter0_blind_test,300,59.7,0.5353,0.7254,0.6667,0.2137,16.4,57.6,0.0,100.0,False,False,2316.08,macro_f1;exact_accuracy_pct
+rung4_mlx_e4b_lora80_class_weighted,rung4_mlx_lora80_fused,E4B-mlx-8bit-rung4-lora80-blind300,300,60.7,0.5363,0.7138,0.6866,0.2087,11.9,60.6,0.3,99.7,False,False,1001.21,unparseable_rate_pct;macro_f1;exact_accuracy_pct

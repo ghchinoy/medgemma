@@ -21,6 +21,7 @@ import (
 
 type ShootoutRequest struct {
 	RunID                 string `json:"run_id,omitempty"`
+	Dataset               string `json:"dataset,omitempty"`         // "trialgpt" (default) or "pubmedqa"
 	ArmName               string `json:"arm_name"`                  // e.g. "vertexai_neon_helium" or "local_26b"
 	Iterations            int    `json:"iterations,omitempty"`      // default 3
 	MaxValRows            int    `json:"max_val_rows,omitempty"`    // default 48
@@ -85,8 +86,8 @@ type ShootoutResponse struct {
 }
 
 var (
-	jsonFenceRe     = regexp.MustCompile("(?s)```(?:json)?\\s*(\\{.*?\\})\\s*```")
-	patientLeakRe   = regexp.MustCompile(`(?i)\b(?:sigir-\d+|trec-\d+|nct\d{6,}|annotation_id\s*[:=]\s*\d+)\b`)
+	jsonFenceRe   = regexp.MustCompile("(?s)```(?:json)?\\s*(\\{.*?\\})\\s*```")
+	patientLeakRe = regexp.MustCompile(`(?i)\b(?:sigir-\d+|trec-\d+|nct\d{6,}|annotation_id\s*[:=]\s*\d+|pmid\s*[:=#]?\s*\d+|pubid\s*[:=]\s*\d+|\d{7,9})\b`)
 )
 
 // ParseCandidateProposal extracts a strict CandidateProposal JSON object from orchestrator output.
@@ -156,14 +157,21 @@ func ShouldRetainCandidate(best, cand EvalSummary) bool {
 	return false
 }
 
-func (cp *SpecializerControlPlane) runTrialGPTEval(
+func (cp *SpecializerControlPlane) evalRunnerScript(dataset string) string {
+	if strings.EqualFold(strings.TrimSpace(dataset), "pubmedqa") {
+		return filepath.Join(cp.Config.RepoRoot, "scripts", "pubmedqa_eval_runner.py")
+	}
+	return filepath.Join(cp.Config.RepoRoot, "scripts", "trialgpt_eval_runner.py")
+}
+
+func (cp *SpecializerControlPlane) runDatasetEval(
 	ctx context.Context,
-	split string,
+	dataset, split string,
 	maxValRows int,
 	baseURL, model, label, boundaryRules, outJSON string,
 	reuseIfExists bool,
 ) (EvalSummary, error) {
-	scriptPath := filepath.Join(cp.Config.RepoRoot, "scripts", "trialgpt_eval_runner.py")
+	scriptPath := cp.evalRunnerScript(dataset)
 	args := []string{
 		"run", "python", scriptPath, "eval",
 		"--split", split,
@@ -194,20 +202,20 @@ func (cp *SpecializerControlPlane) runTrialGPTEval(
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		return EvalSummary{}, fmt.Errorf("trialgpt_eval_runner eval failed: %w (stderr=%s)", err, strings.TrimSpace(stderr.String()))
+		return EvalSummary{}, fmt.Errorf("%s eval failed: %w (stderr=%s)", filepath.Base(scriptPath), err, strings.TrimSpace(stderr.String()))
 	}
 	var sum EvalSummary
 	if err := json.Unmarshal(bytes.TrimSpace(stdout.Bytes()), &sum); err != nil {
-		return EvalSummary{}, fmt.Errorf("decode trialgpt eval summary: %w (stdout=%s)", err, stdout.String())
+		return EvalSummary{}, fmt.Errorf("decode %s eval summary: %w (stdout=%s)", filepath.Base(scriptPath), err, stdout.String())
 	}
 	return sum, nil
 }
 
-func (cp *SpecializerControlPlane) runTrialGPTPair(
+func (cp *SpecializerControlPlane) runDatasetPair(
 	ctx context.Context,
-	baselineJSON, candidateJSON, outJSON string,
+	dataset, baselineJSON, candidateJSON, outJSON string,
 ) (json.RawMessage, error) {
-	scriptPath := filepath.Join(cp.Config.RepoRoot, "scripts", "trialgpt_eval_runner.py")
+	scriptPath := cp.evalRunnerScript(dataset)
 	cmd := exec.CommandContext(ctx, "uv", "run", "python", scriptPath, "pair",
 		"--baseline", baselineJSON,
 		"--candidate", candidateJSON,
@@ -218,7 +226,7 @@ func (cp *SpecializerControlPlane) runTrialGPTPair(
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
 	if err := cmd.Run(); err != nil {
-		return nil, fmt.Errorf("trialgpt_eval_runner pair failed: %w (stderr=%s)", err, strings.TrimSpace(stderr.String()))
+		return nil, fmt.Errorf("%s pair failed: %w (stderr=%s)", filepath.Base(scriptPath), err, strings.TrimSpace(stderr.String()))
 	}
 	return bytes.TrimSpace(stdout.Bytes()), nil
 }
@@ -261,9 +269,14 @@ func (cp *SpecializerControlPlane) RunRung13Shootout(ctx context.Context, req Sh
 		Iterations:        []ShootoutIterationRecord{},
 	}
 
+	dataset := strings.ToLower(strings.TrimSpace(req.Dataset))
+	if dataset == "" {
+		dataset = "trialgpt"
+	}
+
 	// Iteration 0: Baseline on disjoint validation split (reuse cached iter0 receipt if present).
 	baseValJSON := filepath.Join(outDir, "val_iter0_baseline.json")
-	bestVal, err := cp.runTrialGPTEval(ctx, "val", maxVal, targetURL, req.TargetModel, req.ArmName+"_iter0_base", "", baseValJSON, true)
+	bestVal, err := cp.runDatasetEval(ctx, dataset, "val", maxVal, targetURL, req.TargetModel, req.ArmName+"_iter0_base", "", baseValJSON, true)
 	if err != nil {
 		return resp, fmt.Errorf("iter 0 baseline eval: %w", err)
 	}
@@ -279,8 +292,8 @@ func (cp *SpecializerControlPlane) RunRung13Shootout(ctx context.Context, req Sh
 	bestRules := ""
 
 	historyLines := []string{
-		fmt.Sprintf("Iter 0 (Baseline): exact_acc=%.1f%%, macro_f1=%.4f, not_applicable_f1=%.4f, false_eligible=%.1f%%, guesses_incomplete=%.1f%%",
-			bestVal.ExactAccuracyPct, bestVal.MacroF1, bestVal.NotApplicableF1, bestVal.FalseEligiblePct, bestVal.GuessesOnIncompletePct),
+		fmt.Sprintf("Iter 0 (Baseline): exact_acc=%.1f%%, macro_f1=%.4f, minority_f1=%.4f, false_positive_overclaim=%.1f%%, guesses_on_uncertain=%.1f%%, all_aspect_pass=%t",
+			bestVal.ExactAccuracyPct, bestVal.MacroF1, bestVal.NotApplicableF1, bestVal.FalseEligiblePct, bestVal.GuessesOnIncompletePct, bestVal.AllAspectPass),
 	}
 
 	// Iterations 1..N: Worker diagnosis -> Orchestrator proposal -> Zero-Leakage Guard -> Local E4B Val Eval.
@@ -289,15 +302,27 @@ func (cp *SpecializerControlPlane) RunRung13Shootout(ctx context.Context, req Sh
 
 		// 1. Worker diagnoses top clinical boundary confusions from the best-so-far error slice.
 		wStart := time.Now()
-		workerPrompt := fmt.Sprintf(
-			"You are a concise clinical error-analysis worker. Below are validation metrics and misclassified examples "+
-				"from a 6-class clinical trial criterion classifier (labels: included, not included, excluded, not excluded, "+
-				"not enough information, not applicable).\n\n"+
-				"Best-so-far val metrics:\n%s\n\nError slice JSON:\n%s\n\n"+
-				"In <= 6 concise bullet points, diagnose the top 2 systematic boundary confusions (especially 'not applicable' "+
-				"vs 'not enough information'/'not excluded', and False-Eligible over-prediction). Never cite patient IDs.",
-			strings.Join(historyLines, "\n"), string(bestVal.ErrorSliceSummary),
-		)
+		var workerPrompt string
+		if dataset == "pubmedqa" {
+			workerPrompt = fmt.Sprintf(
+				"You are a concise biomedical evidence-synthesis error-analysis worker. Below are validation metrics and misclassified examples "+
+					"from a 3-class PubMedQA literature verdict classifier (labels: yes, no, maybe).\n\n"+
+					"Best-so-far val metrics:\n%s\n\nError slice JSON:\n%s\n\n"+
+					"In <= 6 concise bullet points, diagnose the top 2 systematic boundary confusions (especially 'yes'-bias over-claiming on "+
+					"'no'/'maybe' abstracts, and distinguishing genuine inconclusive/mixed 'maybe' studies from clear 'yes'/'no' findings). Never cite PMIDs.",
+				strings.Join(historyLines, "\n"), string(bestVal.ErrorSliceSummary),
+			)
+		} else {
+			workerPrompt = fmt.Sprintf(
+				"You are a concise clinical error-analysis worker. Below are validation metrics and misclassified examples "+
+					"from a 6-class clinical trial criterion classifier (labels: included, not included, excluded, not excluded, "+
+					"not enough information, not applicable).\n\n"+
+					"Best-so-far val metrics:\n%s\n\nError slice JSON:\n%s\n\n"+
+					"In <= 6 concise bullet points, diagnose the top 2 systematic boundary confusions (especially 'not applicable' "+
+					"vs 'not enough information'/'not excluded', and False-Eligible over-prediction). Never cite patient IDs.",
+				strings.Join(historyLines, "\n"), string(bestVal.ErrorSliceSummary),
+			)
+		}
 		wResp, werr := genkit.Generate(ctx, cp.Genkit,
 			ai.WithModelName(cp.Config.Worker.FullName),
 			ai.WithPrompt(workerPrompt),
@@ -311,21 +336,40 @@ func (cp *SpecializerControlPlane) RunRung13Shootout(ctx context.Context, req Sh
 
 		// 2. Orchestrator synthesizes a generalized Boundary Rules block as strict JSON.
 		oStart := time.Now()
-		orchPrompt := fmt.Sprintf(
-			"You are optimizing ONLY the 'Additional Boundary Rules' appended to the system prompt of MedGemma 2 E4B "+
-				"for 6-class TrialGPT criterion classification (Rung 1-3 prompting, zero fine-tuning).\n\n"+
-				"Experiment History:\n%s\n\nCurrent Best Boundary Rules:\n%s\n\nWorker Diagnosis:\n%s\n\n"+
-				"Requirements:\n"+
-				"1. Produce generalized clinical label-boundary rules (especially clarifying when to output 'not applicable' "+
-				"[e.g., sex/age/disease-specific criterion irrelevant to this patient's condition] vs 'not enough information' "+
-				"[missing lab/history] vs 'not excluded' [exclusion condition explicitly absent]).\n"+
-				"2. NEVER mention specific patient IDs, NCT trial IDs, or annotation IDs.\n"+
-				"3. Keep boundary_rules concise (<= 1800 chars, numbered rules).\n"+
-				"4. Return ONLY a single JSON object with keys {\"hypothesis\": \"...\", \"boundary_rules\": \"...\"}.",
-			strings.Join(historyLines, "\n"),
-			fallbackStr(bestRules, "(none yet — base system prompt only)"),
-			rec.WorkerDiagnosis,
-		)
+		var orchPrompt string
+		if dataset == "pubmedqa" {
+			orchPrompt = fmt.Sprintf(
+				"You are optimizing ONLY the 'Additional Boundary Rules' appended to the system prompt of MedGemma 2 E4B "+
+					"for 3-class PubMedQA biomedical evidence synthesis (Rung 1-3 prompting, zero fine-tuning; labels: yes, no, maybe).\n\n"+
+					"Experiment History:\n%s\n\nCurrent Best Boundary Rules:\n%s\n\nWorker Diagnosis:\n%s\n\n"+
+					"Requirements:\n"+
+					"1. Produce generalized biomedical evidence-synthesis boundary rules that maximize 3-class Macro-F1 and Exact Accuracy "+
+					"while keeping False-Conclusive-Yes <= 25%% (do NOT over-predict 'yes' when results show no difference, nonsignificant p-values, "+
+					"negative findings, or mixed/subgroup-only effects; use 'maybe' for genuinely equivocal, preliminary, or conflicting evidence).\n"+
+					"2. NEVER mention specific PubMed IDs (PMIDs), pubids, or specific study names.\n"+
+					"3. Keep boundary_rules concise (<= 1800 chars, numbered rules).\n"+
+					"4. Return ONLY a single JSON object with keys {\"hypothesis\": \"...\", \"boundary_rules\": \"...\"}.",
+				strings.Join(historyLines, "\n"),
+				fallbackStr(bestRules, "(none yet — base system prompt only)"),
+				rec.WorkerDiagnosis,
+			)
+		} else {
+			orchPrompt = fmt.Sprintf(
+				"You are optimizing ONLY the 'Additional Boundary Rules' appended to the system prompt of MedGemma 2 E4B "+
+					"for 6-class TrialGPT criterion classification (Rung 1-3 prompting, zero fine-tuning).\n\n"+
+					"Experiment History:\n%s\n\nCurrent Best Boundary Rules:\n%s\n\nWorker Diagnosis:\n%s\n\n"+
+					"Requirements:\n"+
+					"1. Produce generalized clinical label-boundary rules (especially clarifying when to output 'not applicable' "+
+					"[e.g., sex/age/disease-specific criterion irrelevant to this patient's condition] vs 'not enough information' "+
+					"[missing lab/history] vs 'not excluded' [exclusion condition explicitly absent]).\n"+
+					"2. NEVER mention specific patient IDs, NCT trial IDs, or annotation IDs.\n"+
+					"3. Keep boundary_rules concise (<= 1800 chars, numbered rules).\n"+
+					"4. Return ONLY a single JSON object with keys {\"hypothesis\": \"...\", \"boundary_rules\": \"...\"}.",
+				strings.Join(historyLines, "\n"),
+				fallbackStr(bestRules, "(none yet — base system prompt only)"),
+				rec.WorkerDiagnosis,
+			)
+		}
 		oResp, oerr := genkit.Generate(ctx, cp.Genkit,
 			ai.WithModelName(cp.Config.Orchestrator.FullName),
 			ai.WithSystem(orchestratorSystemPrompt),
@@ -360,8 +404,8 @@ func (cp *SpecializerControlPlane) RunRung13Shootout(ctx context.Context, req Sh
 
 		// 3. Evaluate candidate on local MedGemma 2 E4B over disjoint val split.
 		candValJSON := filepath.Join(outDir, fmt.Sprintf("val_iter%d_cand.json", it))
-		candVal, cerr := cp.runTrialGPTEval(
-			ctx, "val", maxVal, targetURL, req.TargetModel,
+		candVal, cerr := cp.runDatasetEval(
+			ctx, dataset, "val", maxVal, targetURL, req.TargetModel,
 			fmt.Sprintf("%s_iter%d", req.ArmName, it), prop.BoundaryRules, candValJSON, false,
 		)
 		if cerr != nil {
@@ -382,8 +426,8 @@ func (cp *SpecializerControlPlane) RunRung13Shootout(ctx context.Context, req Sh
 		}
 
 		historyLines = append(historyLines, fmt.Sprintf(
-			"Iter %d (retained=%t): exact_acc=%.1f%%, macro_f1=%.4f, not_applicable_f1=%.4f, false_eligible=%.1f%%, guesses_incomplete=%.1f%% | hypothesis=%s",
-			it, rec.RetainedAsBest, candVal.ExactAccuracyPct, candVal.MacroF1, candVal.NotApplicableF1,
+			"Iter %d (retained=%t, all_aspect_pass=%t): exact_acc=%.1f%%, macro_f1=%.4f, minority_f1=%.4f, false_positive_overclaim=%.1f%%, guesses_on_uncertain=%.1f%% | hypothesis=%s",
+			it, rec.RetainedAsBest, candVal.AllAspectPass, candVal.ExactAccuracyPct, candVal.MacroF1, candVal.NotApplicableF1,
 			candVal.FalseEligiblePct, candVal.GuessesOnIncompletePct, prop.Hypothesis,
 		))
 		resp.Iterations = append(resp.Iterations, rec)
@@ -392,8 +436,8 @@ func (cp *SpecializerControlPlane) RunRung13Shootout(ctx context.Context, req Sh
 	// Final Blind Held-Out Test Evaluation (ONLY ONCE, never seen by optimizer!).
 	if req.RunFinalBlindTest {
 		testOut := filepath.Join(outDir, fmt.Sprintf("test_blind_%s.json", sanitizeRunID(req.ArmName)))
-		testSum, terr := cp.runTrialGPTEval(
-			ctx, "test", maxVal, targetURL, req.TargetModel,
+		testSum, terr := cp.runDatasetEval(
+			ctx, dataset, "test", maxVal, targetURL, req.TargetModel,
 			fmt.Sprintf("%s_best_iter%d_blind_test", req.ArmName, resp.BestValIteration),
 			bestRules, testOut, false,
 		)
@@ -404,7 +448,7 @@ func (cp *SpecializerControlPlane) RunRung13Shootout(ctx context.Context, req Sh
 
 		if strings.TrimSpace(req.BaselineTestReceipt) != "" {
 			pairOut := filepath.Join(outDir, fmt.Sprintf("paired_test_%s.json", sanitizeRunID(req.ArmName)))
-			paired, perr := cp.runTrialGPTPair(ctx, resolveRepoPath(cp.Config.RepoRoot, req.BaselineTestReceipt), testOut, pairOut)
+			paired, perr := cp.runDatasetPair(ctx, dataset, resolveRepoPath(cp.Config.RepoRoot, req.BaselineTestReceipt), testOut, pairOut)
 			if perr != nil {
 				return resp, fmt.Errorf("paired blind test comparison: %w", perr)
 			}

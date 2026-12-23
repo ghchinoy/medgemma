@@ -53,7 +53,8 @@ func main() {
 	pairedReceipt := flag.String("paired-receipt", "", "Optional paired bootstrap JSON receipt path.")
 	candidateReport := flag.String("candidate-report", "", "Optional Markdown report path for Stage 5 Receipt-Grounding Audit.")
 	dryRun := flag.Bool("dry-run", false, "Skip live LLM orchestrator calls (deterministic offline control-plane verification).")
-	runShootout := flag.Bool("shootout", false, "Run Spike 2 closed-loop Rung 1-3 TrialGPT prompt/boundary shootout and exit.")
+	runShootout := flag.Bool("shootout", false, "Run closed-loop Rung 1-3 prompt/boundary shootout and exit.")
+	shootoutDataset := flag.String("dataset-bench", "trialgpt", "Benchmark dataset for -shootout (trialgpt or pubmedqa).")
 	armName := flag.String("arm-name", "vertexai_neon_helium", "Arm label for -shootout (e.g., vertexai_neon_helium or local_26b).")
 	shootoutIters := flag.Int("iterations", 3, "Number of optimization iterations for -shootout.")
 	maxValRows := flag.Int("max-val-rows", 48, "Max disjoint patient-grouped validation rows for -shootout.")
@@ -79,6 +80,7 @@ func main() {
 	if *runShootout {
 		resp, err := cp.RunRung13Shootout(ctx, ShootoutRequest{
 			RunID:               *runID,
+			Dataset:             *shootoutDataset,
 			ArmName:             *armName,
 			Iterations:          *shootoutIters,
 			MaxValRows:          *maxValRows,
