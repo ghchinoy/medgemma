@@ -21,14 +21,16 @@ Never hardcode a fixed port (`:8091`), bind to `0.0.0.0`, or run an unauthentica
      -m "<verified-local-model.gguf>" \
      --host 127.0.0.1 --port "<ephemeral-port>" \
      -ngl 99 -np 1 -c 8192 \
+     --no-webui --flash-attn on \
      --jinja --reasoning off --reasoning-budget 0
    ```
    - `-ngl 99 -np 1 -c 8192` allocates **1 Metal KV slot** at full `8,192`-token context (`504 MiB` KV saved on `E4B Q4_K_M`, `1,380 MiB` saved on `26B-A4B Q4_K_M` vs. `-np 4 -c 32768`; also avoids the silent `-np 4 -c 8192` → `n_ctx_slot = 2048` truncation trap — see [`runtime_json_parity.md`](../../benchmarks/results/runtime_json_parity/runtime_json_parity.md)).
+   - `--no-webui` disables `llama-server`'s built-in browser Web UI (enabled by default), reducing loopback attack surface; `--flash-attn on` explicitly enables Metal Flash Attention to lower KV memory and speed up 8K prefill.
    - `--jinja --reasoning off --reasoning-budget 0` paired with `response_format=json_schema` delivers `0.0%` JSON parse errors and `0.24–0.25s` TTFT while preventing `<|channel>thought` truncation on older E4B GGUFs.
 4. **Enforce proxy bypass on BOTH the child environment AND native HTTP client:** Corporate/clinic PAC or `HTTP_PROXY` configurations intercept `127.0.0.1` and return `HTTP 400 Direct IP access is not allowed`.
    - **Swift (`URLSession`):** Create a dedicated loopback session using `URLSessionConfiguration.ephemeral` with `config.connectionProxyDictionary = [:]`, `config.urlCache = nil`, and `config.httpCookieStorage = nil`.
    - **Go (`net/http`):** Configure `&http.Transport{Proxy: nil}` for the loopback client.
-5. **Support pre-existing local `.gguf` files:** Allow users to select an already-downloaded `.gguf` on disk (running the same SHA-256 verification in Section 3) alongside first-run Hugging Face downloads.
+5. **Support pre-existing local `.gguf` files (offline-capable):** Allow users to select an already-downloaded `.gguf` on disk alongside first-run Hugging Face downloads without requiring an HF token or internet access. Validate the local file offline by checking its GGUF magic header (`"GGUF"` / `0x47 0x47 0x55 0x46` + supported format version + non-zero size) and, when a matching entry exists, comparing its streaming SHA-256 against a **bundled known-good manifest** (requiring live HF `lfs.oid` lookup only during online HF downloads).
 
 ---
 
@@ -52,8 +54,10 @@ Never store Hugging Face tokens in `UserDefaults`, `.plist` files, SQLite, or en
 Clinic Wi-Fi drops, sleep/wake cycles, and signed CDN URL expirations make single-shot downloads unreliable for `5–15+ GB` GGUFs.
 
 1. **Fetch authoritative LFS metadata first:** Query `GET https://huggingface.co/api/models/<repo>/tree/main` to obtain the exact expected byte length (`size`) and `lfs.oid` (hex SHA-256 digest) before downloading.
-2. **Download to a `.part` file with HTTP Range resume:**
+2. **Download to a `.part` file with HTTP Range resume & macOS App Nap protection:**
    - Store weights under `~/Library/Application Support/<BundleID>/Models/` (mark the directory `isExcludedFromBackup = true` so Time Machine / iCloud Drive does not back up `15 GB` weight blobs).
+   - **Prevent macOS App Nap throttling:** Wrap active `5–15+ GB` downloads in `ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "Downloading MedGemma model weights")` (ending the activity token on completion, cancellation, or error) so macOS does not throttle backgrounded transfers.
+   - **Use chunked `URLSessionDataDelegate` callbacks (not byte-by-byte `URLSession.bytes`):** On Apple platforms, stream chunks through `urlSession(_:dataTask:didReceive:)` directly to `FileHandle` + `CryptoKit.SHA256.update(data:)` rather than iterating `URLSession.bytes(for:)`, which incurs heavy per-byte async CPU overhead across multi-gigabyte files.
    - If `<model>.gguf.part` exists with `offset > 0`, send `Range: bytes=<offset>-` (optionally with `If-Range: <ETag>`).
    - Verify **`HTTP 206 Partial Content`** and matching `Content-Range` before appending; if the server responds `HTTP 200` (ignore-range), truncate and restart from byte `0`; if `HTTP 416` (range unsatisfied), check whether `offset == expectedSize` and verify SHA-256, otherwise restart cleanly.
    - If invoking Python `huggingface_hub` instead of a native downloader, always set `HF_HUB_DISABLE_XET=1` on macOS.
@@ -72,8 +76,8 @@ Apple Silicon unified memory cannot safely host two large clinical models concur
 2. **Process-group isolation + PID file:** Spawn `llama-server` in its own process group (`setpgid`), record `{pid, binary_path, started_at}` in `~/Library/Application Support/<BundleID>/run/llama-server.pid`, and poll `GET http://127.0.0.1:<port>/health` (with `Authorization: Bearer <key>`) until `HTTP 200` before enabling inference UI.
 3. **Clean teardown on normal quit, signals, and post-crash relaunch:**
    - **Normal quit (`applicationWillTerminate` / `SIGTERM` / `SIGINT`):** Send `SIGTERM` to the helper process group, wait up to `3–5s`, then escalate to `SIGKILL` and remove the PID file.
-   - **Crash recovery on next launch:** If a stale PID file exists at startup, verify the PID is alive **and** its executable path (`proc_pidpath`) still matches your bundled `llama-server` helper before sending `SIGTERM` — never blindly kill a recycled OS PID belonging to another process!
-   - **Orphan watchdog (optional hardening):** Pass a pipe FD or parent PID so the helper exits if the parent UI crashes abruptly (`SIGKILL`).
+   - **Crash recovery on next launch (essential):** If a stale PID file exists at startup, verify the PID is alive **and** its executable path (`proc_pidpath`) still matches your bundled `llama-server` helper before sending `SIGTERM` — never blindly kill a recycled OS PID belonging to another process!
+   - **Orphan watchdog caveat:** Stock `llama-server` does **not** exit automatically on `stdin` pipe EOF alone. If you need immediate teardown after an abrupt parent `SIGKILL` (without waiting for next-launch `proc_pidpath` cleanup), spawn `llama-server` through a thin `kqueue` (`EVFILT_PROC` / `NOTE_EXIT` watching the parent PID) supervisor wrapper.
 
 ---
 
@@ -127,9 +131,10 @@ codesign --force --timestamp --options runtime \
   YourApp.app
 ```
 
-**Minimal Hardened Runtime Entitlements (`app.plist` / `helper.plist`):**
+**Recommended Distribution Posture & Minimal Hardened Runtime Entitlements (`app.plist` / `helper.plist`):**
+- **Direct (non-Mac App Store) distribution:** Ship with **Developer ID + Hardened Runtime *without* App Sandbox**. App Sandbox blocks spawning arbitrary `Process()` helper binaries unless the helper carries `com.apple.security.app-sandbox` + `com.apple.security.inherit`, and requires **Security-Scoped Bookmarks** (`NSOpenPanel` + `startAccessingSecurityScopedResource()`) to retain read access to user-selected pre-existing local `.gguf` files across launches.
 - Enable `com.apple.security.network.client` (outbound HTTPS to `huggingface.co` + loopback requests).
-- Enable `com.apple.security.network.server` on the helper **only if** App Sandbox is enabled (needed to bind `127.0.0.1:<port>` inside a sandbox).
+- Enable `com.apple.security.network.server` on the helper **only if** App Sandbox is explicitly required (needed to bind `127.0.0.1:<port>` inside a sandbox).
 - Leave `com.apple.security.cs.disable-library-validation` **disabled** when all bundled `.dylib`s are signed with the same Team ID.
 
 ### Notarize, Staple & Verify
@@ -155,12 +160,12 @@ spctl --assess --type execute --verbose=4 YourApp.app
 
 - [ ] `llama-server` binds strictly to `127.0.0.1:<ephemeral-port>` with per-launch 256-bit `LLAMA_API_KEY` passed via env var.
 - [ ] Loopback HTTP client bypasses system proxies (`connectionProxyDictionary = [:]`) and child env sets `NO_PROXY=127.0.0.1,localhost`.
-- [ ] Launch command uses `-ngl 99 -np 1 -c 8192 --jinja --reasoning off --reasoning-budget 0` and supports selecting a pre-existing local `.gguf`.
+- [ ] Launch command uses `-ngl 99 -np 1 -c 8192 --no-webui --flash-attn on --jinja --reasoning off --reasoning-budget 0` and supports offline local `.gguf` selection (magic-header + bundled manifest SHA-256).
 - [ ] Hugging Face token is stored in Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`), read asynchronously off `@MainActor`, and stripped on cross-origin CDN redirects.
-- [ ] Model downloads resume via HTTP `Range` into `.part`, exclude weights from Time Machine backup, and pass streaming SHA-256 verification against HF `lfs.oid` before atomic rename.
-- [ ] Single-model-owner lock prevents concurrent model loads; PID-tracked `SIGTERM` → `SIGKILL` teardown and `proc_pidpath`-verified stale-PID cleanup pass kill-test verification.
+- [ ] Model downloads assert `beginActivity(.userInitiated)` against App Nap, stream chunked `URLSessionDataDelegate` buffers into `.part` with HTTP `Range` resume, exclude weights from Time Machine backup, and pass streaming SHA-256 verification against HF `lfs.oid` before atomic rename.
+- [ ] Single-model-owner lock prevents concurrent model loads; PID-tracked `SIGTERM` → `SIGKILL` teardown and `proc_pidpath`-verified stale-PID cleanup (or `kqueue` `EVFILT_PROC` wrapper) pass kill-test verification.
 - [ ] `otool -L` confirms zero `/opt/homebrew/` or machine-specific dylib links.
-- [ ] Inside-out `codesign --options runtime`, `notarytool --wait`, `stapler staple`, `codesign --verify --deep --strict`, and `spctl --assess` all pass on a clean macOS user account.
+- [ ] Inside-out Developer ID `codesign --options runtime` (Hardened Runtime without App Sandbox for direct non-MAS distribution), `notarytool --wait`, `stapler staple`, `codesign --verify --deep --strict`, and `spctl --assess` all pass on a clean macOS user account.
 - [ ] UI displays explicit **HAI-DEF non-diagnostic & Clinician-in-the-Loop (`HITLGate`)** copy ([`docs/governance_checklist.md`](../governance_checklist.md)) and ships zero real PHI.
 
 ---
