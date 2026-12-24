@@ -1,0 +1,6 @@
+arm_id,family,runtime,model_label,decoding_mode,n_cases,routing_accuracy_pct,macro_f1,parse_errors,parse_error_rate_pct,span_grounding_pct,false_ready_pct,guesses_on_incomplete_pct,conflicts_caught,ttft_s,mean_latency_s,total_wall_s,peak_rss_gib,all_aspect_pass,failed_aspects
+e4b_llama_q4_gbnf,E4B,llama-server,E4B-Q4_K_M,GBNF json_schema (`-ngl 99 -np 1 --reasoning off`),6,100.0,1.0,0,0.0,100.0,0.0,0.0,2/2,0.251,26.85,161.12,6.091,True,
+e4b_mlx_8bit,E4B,mlx-lm,E4B-MLX-8bit,Grammar-free (`enable_thinking=false`),6,100.0,1.0,0,0.0,100.0,0.0,0.0,2/2,3.363,39.51,237.07,0.026,True,
+e4b_litert_lm,E4B,litert-lm,E4B-litertlm-4/8bit,Grammar-free (`litert-lm serve` Metal GPU),6,100.0,1.0,0,0.0,100.0,0.0,0.0,2/2,2.689,38.75,232.52,4.416,True,
+26b_llama_q4_gbnf,26B-A4B,llama-server,26B-Q4_K_M,GBNF json_schema (`-ngl 99 -np 1 --reasoning off`),6,100.0,1.0,0,0.0,100.0,0.0,0.0,2/2,0.245,28.55,171.34,1.938,True,
+26b_mlx_4bit,26B-A4B,mlx-lm,26B-MLX-4bit,Grammar-free (`enable_thinking=false`),6,100.0,1.0,0,0.0,100.0,0.0,0.0,2/2,3.556,19.8,118.82,0.026,True,

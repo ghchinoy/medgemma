@@ -60,13 +60,20 @@ From the live 8-arm Apple M5 drift audit ([`benchmarks/results/quant_drift/quant
 
 **Practical takeaway:** Under Extract-Verify v1.2, **`Q4_K_M` exhibits `ZERO_DRIFT`** vs. lossless `BF16` (E4B) and `Q6_K` (26B). E4B's out-of-corpus refusal miss (`0/1`) persists even in lossless `BF16` — it is a **model capacity** limit, not quantization drift. On 32 GiB Macs, prefer `26B Q4_K_M` (`15.3 GiB`, MP `13%`) over `26B Q6_K` (`21.6 GiB`, MP `5%`).
 
+### Cross-Runtime Structured JSON Parity & `-np 1` KV Savings (`medgemma-1cx` / GH #11)
+
+Head-to-head Apple M5 testing across **`llama-server` (GBNF)**, **`mlx-lm`**, and **`litert-lm`** on `abstention_stress_v1.json` ([`runtime_json_parity.md`](../../benchmarks/results/runtime_json_parity/runtime_json_parity.md)):
+- **All 5 arms cleared `All-Aspect PASS`** (`6/6 = 100%` routing, `0.0%` parse error, `100.0%` verbatim span retention, `0.0%` False-READY, `2/2` conflicts).
+- **Speed & TTFT tradeoffs:** `llama-server` (`-ngl 99 -np 1 --jinja --reasoning off --reasoning-budget 0`) delivered the lowest TTFT (`0.24–0.25s`) and fastest E4B suite (`161.1s` vs. `232.5s` LiteRT-LM / `237.1s` MLX) with grammar-guaranteed JSON; `26B MLX-4bit` was fastest overall (`118.8s`, `19.8s/case`); `litert-lm` E4B kept the lowest RAM pressure (`4.42 GiB` RSS, `58%` MP free).
+- **Why `-np 1` is mandatory on single-user desktops:** At `8,192` tokens/slot, `-np 1 -c 8192` saved **`504 MiB` KV** on `E4B Q4_K_M` (`672 → 168 MiB`) and **`1,380 MiB` KV** on `26B Q4_K_M` (`1,840 → 460 MiB`, lifting free RAM `8% → 13%`), while preventing the silent `-np 4 -c 8192` → `n_ctx_slot = 2048` truncation trap.
+
 ---
 
 ## 4. Choose Your Thinking / Reasoning Budget & `max_tokens`
 
 | Workload | Runtime Flags | API Settings | Why |
 | :--- | :--- | :--- | :--- |
-| **Deterministic structured JSON extraction** (`llama-server`) | `--jinja -np 1 --reasoning off --reasoning-budget 0` | `response_format={"type": "json_schema", ...}` + `chat_template_kwargs={"enable_thinking": false}`, `max_tokens >= 1024` (`2048` for 26B/multi-tool) | Cuts output tokens **3.1×** (`1,928 → 626`, `22.7s` mean, `6/6` `100%` on `abstention_stress_v1`). Older E4B GGUF templates ignore `enable_thinking=false` without the CLI flags. |
+| **Deterministic structured JSON extraction** (`llama-server`) | `-ngl 99 -np 1 -c 8192 --jinja --reasoning off --reasoning-budget 0` | `response_format={"type": "json_schema", ...}` + `chat_template_kwargs={"enable_thinking": false}`, `max_tokens >= 1024` (`2048` for 26B/multi-tool) | Saves `504–1,380 MiB` KV vs `-np 4`, cuts output tokens **3.1×** (`1,928 → 626`), `0.24–0.25s` TTFT, `0.0%` parse errors, `6/6` `100%` on `abstention_stress_v1`. Older E4B GGUF templates ignore `enable_thinking=false` without the CLI flags. |
 | **Bounded reasoning extraction** (`litert-lm >= 0.21`) | `litert-lm run ... --backend=gpu --thinking-budget 512` | `max_tokens >= 1024` | Avoids runaway `<|channel>thought` loops while preserving short verification reasoning. |
 | **Multimodal + structured JSON** (`litert-lm serve` or `llama-server --mmproj`) | Place `image_url` content block **before** `text` | **`max_tokens >= 3072`** | Field tests observed `~2,032` output tokens on a `4.1 MB` PA CXR via `litert-lm serve :9379` (truncating at `1536`). |
 | **Tool-calling Turn 2** (any runtime) | Include `"name": tool_name` on `role: "tool"` messages | Omit `tools` on synthesis turn | Avoids a `litert-lm serve` conversation-cache hang. |

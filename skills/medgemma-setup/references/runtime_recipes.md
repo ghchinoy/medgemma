@@ -59,23 +59,38 @@ litert-lm benchmark medgemma-2-e4b-it --backend gpu -p 256 -d 128 --runs 2
 
 ---
 
-## 2. `llama-server` (GGUF — 26B `Q4_K_M` or E4B `Q8_0` + `mmproj`)
+## 2. `llama-server` (GGUF — Lean Single-User Desktop Recipe)
+
+Always pass **`-ngl 99 -np 1 -c 8192 --jinja --reasoning off --reasoning-budget 0`** for single-user Apple Silicon desktop apps and structured JSON extraction:
 
 ```bash
-# MedGemma 2 26B-A4B MoE (Q4_K_M, ~17.2 GB RSS; pass `-np 1` so b10330+ allocates 1 KV slot instead of 4)
+# MedGemma 2 26B-A4B MoE (Q4_K_M, ~15.3-17.2 GiB; -np 1 saves 1,380 MiB KV vs -np 4 at 8,192 tok/slot)
 HF_HUB_DISABLE_XET=1 hf download ggml-org/medgemma-2-26B-A4B-it-GGUF medgemma-2-26B-A4B-it-Q4_K_M.gguf
 llama-server -m <path/medgemma-2-26B-A4B-it-Q4_K_M.gguf> \
-  --host 127.0.0.1 --port 8091 -ngl 99 -np 1 -c 8192 --jinja
+  --host 127.0.0.1 --port 8091 -ngl 99 -np 1 -c 8192 \
+  --jinja --reasoning off --reasoning-budget 0
+
+# MedGemma 2 E4B Lean Q4_K_M (~5.6 GiB RSS; -np 1 saves 504 MiB KV vs -np 4 at 8,192 tok/slot; ideal for 16-24 GB Macs)
+HF_HUB_DISABLE_XET=1 hf download ggml-org/medgemma-2-E4B-it-GGUF medgemma-2-E4B-it-Q4_K_M.gguf
+llama-server -m <path/medgemma-2-E4B-it-Q4_K_M.gguf> \
+  --host 127.0.0.1 --port 8092 -ngl 99 -np 1 -c 8192 \
+  --jinja --reasoning off --reasoning-budget 0
 
 # MedGemma 2 E4B Multimodal (Q8_0 + mmproj, ~6.7 GB RSS, 4/4 imaging modalities)
 HF_HUB_DISABLE_XET=1 hf download ggml-org/medgemma-2-E4B-it-GGUF \
   medgemma-2-E4B-it-Q8_0.gguf mmproj-medgemma-2-E4B-it-Q8_0.gguf
 llama-server -m <path/medgemma-2-E4B-it-Q8_0.gguf> \
   --mmproj <path/mmproj-medgemma-2-E4B-it-Q8_0.gguf> \
-  --host 127.0.0.1 --port 8092 -ngl 99 -np 1 -c 8192 --jinja
+  --host 127.0.0.1 --port 8092 -ngl 99 -np 1 -c 8192 \
+  --jinja --reasoning off --reasoning-budget 0
 ```
 
-> **Fastest Structured JSON on `llama-server` (`medgemma-1em` / `medgemma-wbd`):** Launch `llama-server` with **`--reasoning off --reasoning-budget 0`** alongside `--jinja -np 1`, and pass `response_format={"type": "json_schema", "json_schema": {...}}` + `chat_template_kwargs={"enable_thinking": False}` (cuts output tokens **3.1×** from `1,928 → 626`, `22.7s` mean, `6/6` `100%` on `abstention_stress_v1`). Older E4B GGUF templates ignore `enable_thinking=false` without the CLI `--reasoning off --reasoning-budget 0` flags, and using `json_schema` without disabling thinking still lets `<|channel>thought` burn ~2K tokens before GBNF kicks in. Both `E4B Q4_K_M` (`5.3 GiB`) and `26B Q4_K_M` (`15.3 GiB`) verified **`ZERO_DRIFT`** vs. lossless `BF16`/`Q6_K` under Extract-Verify v1.2 (`Q6_K` `21.6 GiB` leaves only `5%` free RAM on 32 GiB Macs).
+> **Why `-ngl 99 -np 1` Matters on 16–32 GB Macs (`medgemma-1cx` / GH #11):**
+> - Passing `-c 8192` **without** `-np 1` splits context across `llama-server`'s 4 default slots (`n_slots = 4, n_ctx_slot = 2048`), silently truncating 4K+ clinical charts.
+> - Keeping `8,192` tokens per slot across 4 slots (`-np 4 -c 32768`) wastes **4× KV memory**: live M5 `-lv 4` probes measured **`672 → 168 MiB` (`504 MiB` saved)** on `E4B Q4_K_M` and **`1,840 → 460 MiB` (`1,380 MiB` saved, lifting `memory_pressure` free RAM `8% → 13%`)** on `26B-A4B Q4_K_M` ([`runtime_json_parity.md`](../../../benchmarks/results/runtime_json_parity/runtime_json_parity.md)).
+> - **Pre-Existing Local `.gguf` Support:** Desktop apps should allow users to select or pass an already-downloaded local `.gguf` path (validating its SHA-256 digest before launch) alongside first-run Hugging Face downloads, avoiding redundant `5–15 GB` transfers when weights are already cached in `~/.cache/huggingface/hub/` or an institutional mirror.
+
+> **Fastest Structured JSON on `llama-server` (`medgemma-1em` / `medgemma-wbd` / `medgemma-1cx`):** Combine **`--jinja --reasoning off --reasoning-budget 0`** with `response_format={"type": "json_schema", "json_schema": {...}}` + `chat_template_kwargs={"enable_thinking": False}` (cuts output tokens **3.1×** from `1,928 → 626`, `0.24–0.25s` TTFT, `0.0%` parse errors, `6/6` `100%` on `abstention_stress_v1`). Older E4B GGUF templates ignore `enable_thinking=false` without the CLI `--reasoning off --reasoning-budget 0` flags. Both `E4B Q4_K_M` (`5.3 GiB`) and `26B Q4_K_M` (`15.3 GiB`) verified **`ZERO_DRIFT`** vs. lossless `BF16`/`Q6_K` under Extract-Verify v1.2 (`Q6_K` `21.6 GiB` leaves only `5%` free RAM on 32 GiB Macs).
 
 ---
 
