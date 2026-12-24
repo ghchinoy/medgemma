@@ -103,3 +103,4 @@ Use this checklist rather than tuning harder on an under-capacity model:
 - [`benchmarks/results/quant_drift/quant_drift_matrix.md`](../../benchmarks/results/quant_drift/quant_drift_matrix.md) — Full 8-arm quantization drift receipt
 - [`docs/onboarding.md`](../onboarding.md) — Hardware & deployment onboarding overview
 - [`docs/how-to/run_safe_mlx_lora_tuning.md`](run_safe_mlx_lora_tuning.md) — Safe MLX LoRA tuning once Rungs 1–3 are exhausted
+- [`docs/how-to/embed_local_llama_server_desktop.md`](embed_local_llama_server_desktop.md) — Bundling, signing & notarizing local `llama-server` in a native macOS app
