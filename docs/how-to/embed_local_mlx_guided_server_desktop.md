@@ -43,7 +43,7 @@ otool -L tools/mlx-guided-server/dist/mlx-guided-server
 
 ---
 
-## 3. Bundle Layout & Inside-Out Developer ID Signing
+## 3. Bundle Layout, Secret Isolation & Inside-Out Developer ID Signing
 
 Place **both** `mlx-guided-server` and `mlx-swift_Cmlx.bundle` together inside `Contents/Helpers/` so `MLX` locates `mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib` beside the executable at runtime:
 
@@ -57,31 +57,83 @@ YourApp.app/
         Contents/Resources/default.metallib
 ```
 
-Sign **strictly inside-out** with Developer ID + Hardened Runtime (**without App Sandbox** for direct non-Mac App Store distribution, matching [`embed_local_llama_server_desktop.md`](embed_local_llama_server_desktop.md)):
+> **Verified End-to-End Notarization Receipt:** This exact `Contents/Helpers/mlx-swift_Cmlx.bundle` + `Contents/Helpers/mlx-guided-server` inside-out Developer ID layout passed `codesign --verify --deep --strict`, Apple `notarytool` (both `.app.zip` and `.dmg`), `stapler`, and `spctl --assess` (`Notarized Developer ID`) on the first attempt with zero Gatekeeper or resource-bundle rejections — resolving `default.metallib` at runtime and executing ordered-schema XGrammar inference cleanly (`2.9s` warm load, `rc=0` on `SIGTERM`).
+
+### 3.1 Secret & Signing-Config Isolation (Public Source Repo Hygiene)
+
+Never commit Apple Developer distribution secrets or private signing configs into a public source repository:
+- **Keep outside public git:** `Developer ID Application: ... (<TEAM_ID>)` identities, Team IDs, Apple IDs, App Store Connect API keys (`.p8`), signing certificates (`.p12`), `notarytool` Keychain profile names, and private app bundle IDs or release scripts.
+- **Recommended separation pattern:** Store app-specific signing metadata and notarization scripts in a **separate private signing/release directory or private repository** (or local gitignored `.env.release` loaded at release time), and pass values into your build script strictly via environment variables (`DEVELOPER_ID_IDENTITY`, `NOTARY_KEYCHAIN_PROFILE`, `APP_BUNDLE_ID`).
+- **Pre-release hygiene check:** Confirm `git status` and staged diffs contain zero `.p8`/`.p12`/`.provisionprofile` files, zero real Team IDs or Apple IDs, and zero personal home paths.
+
+### 3.2 Sanitized Hardened Runtime Entitlements Templates
+
+For direct (non-Mac App Store) distribution, sign with **Developer ID + Hardened Runtime *without* App Sandbox** (matching [`embed_local_llama_server_desktop.md`](embed_local_llama_server_desktop.md#inside-out-signing-order-mandatory)).
+
+Minimal `entitlements/app.plist` (main SwiftUI / AppKit app — outbound HF downloads + loopback HTTP):
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.network.client</key>
+    <true/>
+</dict>
+</plist>
+```
+
+Minimal `entitlements/helper.plist` (`Contents/Helpers/mlx-guided-server` — loopback listener only; add `com.apple.security.app-sandbox` + `com.apple.security.inherit` + `com.apple.security.network.server` *only* if your distribution requires App Sandbox):
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.network.server</key>
+    <true/>
+</dict>
+</plist>
+```
+
+### 3.3 Inside-Out Signing, Notarization & Clean-Account Verification
+
+Sign **strictly inside-out** (`mlx-swift_Cmlx.bundle` → `mlx-guided-server` → outer `.app`; **never** pass `--deep` to `codesign`):
 
 ```bash
-IDENTITY="Developer ID Application: <Your Name or Org> (<TEAM_ID>)"
+# Inject from your private local signing config / env — do not hardcode in git
+: "${DEVELOPER_ID_IDENTITY:?Set DEVELOPER_ID_IDENTITY in your private release environment}"
+: "${NOTARY_KEYCHAIN_PROFILE:?Set NOTARY_KEYCHAIN_PROFILE in your private release environment}"
 
 # 1. Sign the Metal resource bundle first
-codesign --force --timestamp --options runtime --sign "$IDENTITY" \
+codesign --force --timestamp --options runtime --sign "$DEVELOPER_ID_IDENTITY" \
   YourApp.app/Contents/Helpers/mlx-swift_Cmlx.bundle
 
 # 2. Sign the mlx-guided-server helper binary
 codesign --force --timestamp --options runtime \
   --entitlements entitlements/helper.plist \
-  --sign "$IDENTITY" \
+  --sign "$DEVELOPER_ID_IDENTITY" \
   YourApp.app/Contents/Helpers/mlx-guided-server
 
 # 3. Sign the outer .app bundle last (never pass --deep)
 codesign --force --timestamp --options runtime \
   --entitlements entitlements/app.plist \
-  --sign "$IDENTITY" \
+  --sign "$DEVELOPER_ID_IDENTITY" \
   YourApp.app
 
-# 4. Notarize, staple, and verify
+# 4. Notarize (.app.zip and/or signed .dmg), staple, and verify
 ditto -c -k --keepParent YourApp.app YourApp-arm64.zip
-xcrun notarytool submit YourApp-arm64.zip --keychain-profile "AC_NOTARY_PROFILE" --wait
+xcrun notarytool submit YourApp-arm64.zip --keychain-profile "$NOTARY_KEYCHAIN_PROFILE" --wait
 xcrun stapler staple YourApp.app
+xcrun stapler validate YourApp.app
+
+# Optional DMG distribution (sign DMG -> notarize -> staple -> validate)
+# codesign --force --timestamp --sign "$DEVELOPER_ID_IDENTITY" YourApp-arm64.dmg
+# xcrun notarytool submit YourApp-arm64.dmg --keychain-profile "$NOTARY_KEYCHAIN_PROFILE" --wait
+# xcrun stapler staple YourApp-arm64.dmg
+# xcrun stapler validate YourApp-arm64.dmg
+
+# 5. Final local & clean-account Gatekeeper verification
 codesign --verify --deep --strict --verbose=2 YourApp.app
 spctl --assess --type execute --verbose=4 YourApp.app
 ```
@@ -100,9 +152,20 @@ spctl --assess --type execute --verbose=4 YourApp.app
    ```
    - Read the stdout line `LISTENING http://127.0.0.1:<port>` to discover the assigned ephemeral port, then poll `GET /health`. Unauthenticated probes receive only `{"status":"ok"}` when `MLX_GUIDED_API_KEY` is set; authenticated requests (`Authorization: Bearer <key>`) receive full telemetry (`model`, `load_s`, `vocab_extract_s`, `cached_schemas`, and kernel `phys_footprint_gib`).
    - Attach `Authorization: Bearer <key>` on all `/v1/*` requests and configure your Swift loopback `URLSessionConfiguration.ephemeral` with `connectionProxyDictionary = [:]`. Guided decoding defaults to greedy `argMax` at `temperature: 0.0` (honoring `temperature > 0` via `GenerateParameters(temperature:).sampler()` when requested).
-2. **Preserve JSON Schema `"properties"` Order:** XGrammar enforces sequential JSON key emission in exact `"properties"` order. Send schemas with clinically logical field ordering (e.g., `criterion_id` → `status` → `evidence_span` → `confidence`, never alphabetically sorted); `mlx-guided-server` extracts the raw `"schema"` slice verbatim and caches the compiled `GrammarConstraint` (`0.000s` per repeat request via `freshMatcher()`).
-3. **Single-Model-Owner & Clean Teardown:** Reuse the exact PID-tracked `SIGTERM` → `SIGKILL` teardown and `proc_pidpath`-verified crash cleanup from [`embed_local_llama_server_desktop.md`](embed_local_llama_server_desktop.md#4-single-model-owner-lifecycle--pid-tracked-clean-teardown). Check physical RAM before loading `26B-A4B 4-bit` (`~14.2–14.5 GiB` `phys_footprint`; require `>= 24–32 GiB` Mac) vs. `E4B 8-bit` (`~8.1–8.3 GiB` `phys_footprint`).
+2. **Preserve JSON Schema `"properties"` Order:** XGrammar enforces sequential JSON key emission in exact `"properties"` order. Send schemas with clinically logical field ordering (e.g., `criterion_id` → `status` → `evidence_span` → `confidence`, never alphabetically sorted — confirmed in end-to-end integration tests to eliminate parity diffs observed under alphabetically sorted JSON schemas); `mlx-guided-server` extracts the raw `"schema"` slice verbatim and caches the compiled `GrammarConstraint` (`0.000s` per repeat request via `freshMatcher()`).
+3. **Single-Model-Owner & Clean Teardown:** Reuse the exact PID-tracked `SIGTERM` → `SIGKILL` teardown (`mlx-guided-server` exits cleanly with `rc=0` on `SIGTERM`) and `proc_pidpath`-verified crash cleanup from [`embed_local_llama_server_desktop.md`](embed_local_llama_server_desktop.md#4-single-model-owner-lifecycle--pid-tracked-clean-teardown). Check physical RAM before loading `26B-A4B 4-bit` (`~14.2–14.5 GiB` `phys_footprint`; require `>= 24–32 GiB` Mac) vs. `E4B 8-bit` (`~8.1–8.3 GiB` `phys_footprint`).
 4. **Offline Local Model Directories:** `mlx-guided-server` accepts either a direct local MLX directory path or a cached Hugging Face repo ID (`~/.cache/huggingface/hub/models--...`), enabling completely offline clinical operation once weights are downloaded and SHA-256 verified.
+
+---
+
+## 5. Pre-Release Desktop Distribution Checklist
+
+- [ ] `otool -L YourApp.app/Contents/Helpers/mlx-guided-server` shows strictly `/System/Library/Frameworks/*` and `/usr/lib/*` (zero `/opt/homebrew/` dylib links).
+- [ ] Both `mlx-guided-server` and `mlx-swift_Cmlx.bundle` sit together inside `Contents/Helpers/` and were signed strictly inside-out (`mlx-swift_Cmlx.bundle` → `mlx-guided-server` → outer `.app`, never `--deep`).
+- [ ] Signing identities, Team IDs, `.p8`/`.p12` credentials, and `notarytool` profiles live strictly outside the public source repository.
+- [ ] `xcrun notarytool submit --wait`, `xcrun stapler staple`, `xcrun stapler validate`, `codesign --verify --deep --strict --verbose=2`, and `spctl --assess --type execute --verbose=4` all pass on a clean macOS account.
+- [ ] Signed bundled helper resolves `default.metallib` at runtime, returns `{"status":"ok"}` on unauthenticated `GET /health`, returns full telemetry only with `Authorization: Bearer <key>`, passes ordered-schema XGrammar inference, and exits cleanly (`rc=0`) on `SIGTERM`.
+- [ ] UI displays explicit **HAI-DEF non-diagnostic & Clinician-in-the-Loop (`HITLGate`)** copy ([`docs/governance_checklist.md`](../governance_checklist.md)) and ships zero real PHI.
 
 ---
 

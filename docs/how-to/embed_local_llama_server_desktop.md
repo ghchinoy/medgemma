@@ -111,23 +111,24 @@ otool -L YourApp.app/Contents/Helpers/llama-server
 Sign **innermost artifacts first**, outermost `.app` last, using `--timestamp --options runtime`:
 
 ```bash
-IDENTITY="Developer ID Application: <Your Name or Org> (<TEAM_ID>)"
+# Inject from your private local signing config / env — do not hardcode in git
+: "${DEVELOPER_ID_IDENTITY:?Set DEVELOPER_ID_IDENTITY in your private release environment}"
 
 # 1. Sign every bundled dylib / framework first
 for dylib in YourApp.app/Contents/Frameworks/*.dylib; do
-  codesign --force --timestamp --options runtime --sign "$IDENTITY" "$dylib"
+  codesign --force --timestamp --options runtime --sign "$DEVELOPER_ID_IDENTITY" "$dylib"
 done
 
 # 2. Sign the bundled llama-server helper (with minimal helper entitlements if needed)
 codesign --force --timestamp --options runtime \
   --entitlements entitlements/helper.plist \
-  --sign "$IDENTITY" \
+  --sign "$DEVELOPER_ID_IDENTITY" \
   YourApp.app/Contents/Helpers/llama-server
 
 # 3. Sign the outer .app bundle last (NEVER use --deep; it can apply wrong entitlements to helpers)
 codesign --force --timestamp --options runtime \
   --entitlements entitlements/app.plist \
-  --sign "$IDENTITY" \
+  --sign "$DEVELOPER_ID_IDENTITY" \
   YourApp.app
 ```
 
@@ -137,17 +138,24 @@ codesign --force --timestamp --options runtime \
 - Enable `com.apple.security.network.server` on the helper **only if** App Sandbox is explicitly required (needed to bind `127.0.0.1:<port>` inside a sandbox).
 - Leave `com.apple.security.cs.disable-library-validation` **disabled** when all bundled `.dylib`s are signed with the same Team ID.
 
+### Secret & Signing-Config Isolation (Public Source Repo Hygiene)
+Keep Apple Developer signing identities (`Developer ID Application: ... (<TEAM_ID>)`), Team IDs, `.p8` App Store Connect API keys, `.p12` certificates, `notarytool` Keychain profile names, and private app bundle IDs **strictly outside public source repositories** (inject via environment variables from a local gitignored release config or a separate private signing/release directory or repo). See [`embed_local_mlx_guided_server_desktop.md`](embed_local_mlx_guided_server_desktop.md#32-sanitized-hardened-runtime-entitlements-templates) for minimal placeholder `app.plist` / `helper.plist` Hardened Runtime entitlements templates.
+
 ### Notarize, Staple & Verify
 ```bash
+# Inject credentials from your private release environment — never hardcode in git
+: "${NOTARY_KEYCHAIN_PROFILE:?Set NOTARY_KEYCHAIN_PROFILE in your private release environment}"
+
 # Archive cleanly preserving symlinks & resource forks (or build a signed .dmg)
 ditto -c -k --keepParent YourApp.app YourApp-arm64.zip
 
 # Submit to Apple Notary Service (store credentials once via `xcrun notarytool store-credentials`)
 xcrun notarytool submit YourApp-arm64.zip \
-  --keychain-profile "AC_NOTARY_PROFILE" --wait
+  --keychain-profile "$NOTARY_KEYCHAIN_PROFILE" --wait
 
 # Staple ticket to .app (or .dmg) for offline Gatekeeper verification
 xcrun stapler staple YourApp.app
+xcrun stapler validate YourApp.app
 
 # Final local verification before shipping
 codesign --verify --deep --strict --verbose=2 YourApp.app
@@ -164,8 +172,8 @@ spctl --assess --type execute --verbose=4 YourApp.app
 - [ ] Hugging Face token is stored in Keychain (`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`), read asynchronously off `@MainActor`, and stripped on cross-origin CDN redirects.
 - [ ] Model downloads assert `beginActivity(.userInitiated)` against App Nap, stream chunked `URLSessionDataDelegate` buffers into `.part` with HTTP `Range` resume, exclude weights from Time Machine backup, and pass streaming SHA-256 verification against HF `lfs.oid` before atomic rename.
 - [ ] Single-model-owner lock prevents concurrent model loads; PID-tracked `SIGTERM` → `SIGKILL` teardown and `proc_pidpath`-verified stale-PID cleanup (or `kqueue` `EVFILT_PROC` wrapper) pass kill-test verification.
-- [ ] `otool -L` confirms zero `/opt/homebrew/` or machine-specific dylib links.
-- [ ] Inside-out Developer ID `codesign --options runtime` (Hardened Runtime without App Sandbox for direct non-MAS distribution), `notarytool --wait`, `stapler staple`, `codesign --verify --deep --strict`, and `spctl --assess` all pass on a clean macOS user account.
+- [ ] `otool -L` confirms zero `/opt/homebrew/` or machine-specific dylib links, and signing identities / Team IDs / `.p8` / `notarytool` profiles remain strictly outside the public source repository.
+- [ ] Inside-out Developer ID `codesign --options runtime` (Hardened Runtime without App Sandbox for direct non-MAS distribution), `notarytool --wait`, `stapler staple`, `stapler validate`, `codesign --verify --deep --strict`, and `spctl --assess` all pass on a clean macOS user account.
 - [ ] UI displays explicit **HAI-DEF non-diagnostic & Clinician-in-the-Loop (`HITLGate`)** copy ([`docs/governance_checklist.md`](../governance_checklist.md)) and ships zero real PHI.
 
 ---
