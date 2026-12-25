@@ -102,10 +102,16 @@ final class LoopbackHTTPServer: @unchecked Sendable {
     }
 
     private func dispatch(request: HTTPRequest, on conn: NWConnection) async {
-        // Health endpoint is reachable for startup readiness probes without leaking weights or prompts.
+        // Unauthenticated GET /health returns only {"status":"ok"} when an API key is configured,
+        // preventing local processes from enumerating loaded model IDs, cached schemas, or RAM footprint.
+        // Authenticated callers (or servers started without an API key) receive full HealthResponse telemetry.
         if request.method == "GET" && request.path == "/health" {
-            let health = await engine.health()
-            sendAndClose(conn: conn, response: .json(health))
+            if HTTPCodec.isAuthorized(request: request, expectedAPIKey: config.apiKey) {
+                let health = await engine.health()
+                sendAndClose(conn: conn, response: .json(health))
+            } else {
+                sendAndClose(conn: conn, response: .json(MinimalHealthResponse()))
+            }
             return
         }
 

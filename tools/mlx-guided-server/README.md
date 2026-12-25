@@ -3,7 +3,7 @@
 A standalone, zero-external-dylib Apple Silicon (`arm64`) Swift loopback HTTP server wrapping [`ml-explore/mlx-swift-lm`](https://github.com/ml-explore/mlx-swift-lm) (`v3.33.0`, `traits: []`) and `MLXGuidedGeneration` (vendored XGrammar C++ with `fastForward: true`) to serve **MedGemma 2** (`E4B 8-bit` and `26B-A4B 4-bit`) with guaranteed `0.0%` JSON Schema parse errors over an OpenAI-compatible API. Built for process-isolated embedding inside macOS desktop apps (`Contents/Helpers/`) and local Python/Go clinical verification pipelines.
 
 ![macOS arm64](https://img.shields.io/badge/macOS-Apple%20Silicon%20arm64-000000?logo=apple&logoColor=white)
-![Swift 6.1+](https://img.shields.io/badge/Swift-6.1%2B-F05138?logo=swift&logoColor=white)
+![Swift 6.2+](https://img.shields.io/badge/Swift-6.2%2B-F05138?logo=swift&logoColor=white)
 ![mlx-swift-lm 3.33.0](https://img.shields.io/badge/mlx--swift--lm-3.33.0-0f4c5c)
 [![License](https://img.shields.io/badge/License-Apache%202.0-2ea44f)](../../LICENSE)
 
@@ -101,9 +101,11 @@ First request compiles the XGrammar constraint (`~0.03–0.07s`); subsequent req
 
 ## Architecture & Key Invariants
 
-- **2-Target SwiftPM Split:**
+- **2-Target SwiftPM Split (`swift-tools-version: 6.2`):**
   - `MLXGuidedServerCore`: zero-external-dependency pure Swift (CLI parsing, loopback guard, constant-time Bearer auth, HTTP/1.1 split-buffer codec, OpenAI request/response & SSE chunk encoding).
   - `mlx-guided-server`: thin executable using Apple's built-in `Network.framework` (`NWListener` strictly on `127.0.0.1`, no Vapor/NIO bloat) + `MLXLLM` + `MLXGuidedGeneration`.
+- **Auth-Tiered `GET /health`:** When `MLX_GUIDED_API_KEY` is configured, unauthenticated `GET /health` probes return only `{"status":"ok"}` so sibling local processes cannot enumerate loaded model IDs, cached schema counts, or RAM footprint; passing `Authorization: Bearer <key>` returns the full `HealthResponse` telemetry (`model`, `load_s`, `vocab_extract_s`, `cached_schemas`, `phys_footprint_gib`).
+- **Guided Sampling Semantics:** Guided requests default to greedy decoding (`temperature: 0.0`, `logitSampler: nil`) for deterministic clinical extraction; passing `temperature > 0` activates `GenerateParameters(temperature:).sampler()` over the XGrammar-masked logits.
 - **Exact JSON Schema Property-Order Preservation:** `OpenAIRequestParser.extractRawNestedSchemaJSON(from:)` extracts the raw UTF-8 `"schema"` slice directly from the HTTP body without routing through unordered Foundation dictionaries. XGrammar generates keys in exact `"properties"` order — sorting keys alphabetically broke Extract-Verify routing (`6/6 → 4/6` E4B, `5/6` 26B), whereas preserving author key order restored **`6/6 (100%)` `All-Aspect PASS`** on both models.
 - **Verified Benchmarks (Apple M5, 32 GiB):**
   - Extract-Verify v1.2 parity ([`runtime_json_parity.md`](../../benchmarks/results/runtime_json_parity/runtime_json_parity.md)): **`26B 4-bit` = `6/6` in `96.6s` (`1.77×` faster than `llama-server` 26B `171.3s`, `1.23×` faster than Python `mlx_lm.server` `118.8s`, `14.53 GiB`)**; **`E4B 8-bit` = `6/6` in `172.2s` (`1.38×` faster than Python MLX, `8.34 GiB`)**.
@@ -116,8 +118,11 @@ First request compiles the XGrammar constraint (`~0.03–0.07s`); subsequent req
 ```bash
 cd tools/mlx-guided-server
 
-# Fast pure-Swift unit tests (auth, HTTP/1.1 codec, schema property-order preservation)
-swift test --filter MLXGuidedServerCoreTests
+# Fast pure-Swift core unit tests (auth, /health tiering, HTTP/1.1 codec, schema order)
+xcodebuild -scheme mlx-guided-server-Package \
+  -destination "platform=macOS,arch=arm64" \
+  -only-testing:MLXGuidedServerCoreTests \
+  -skipMacroValidation test
 
 # Build relocatable arm64 binary + Metal shaders (~2m30s cold, ~11s incremental)
 ./scripts/build_release.sh

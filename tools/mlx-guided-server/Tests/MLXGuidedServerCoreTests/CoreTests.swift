@@ -46,6 +46,27 @@ final class MLXGuidedServerCoreTests: XCTestCase {
         XCTAssertFalse(serialized.contains("Access-Control-Allow-Origin"))
     }
 
+    func testMinimalHealthResponseAndAuthTieredHealthProbe() throws {
+        let minimal = HTTPResponse.json(MinimalHealthResponse())
+        let body = String(decoding: minimal.body, as: UTF8.self)
+        XCTAssertEqual(body, #"{"status":"ok"}"#)
+
+        let unauthRaw = "GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n"
+        guard case .complete(let unauthReq) = HTTPCodec.parseRequest(from: Data(unauthRaw.utf8)) else {
+            return XCTFail("Expected complete GET /health request")
+        }
+        // When API key is set, unauthenticated /health probes are not authorized for full telemetry
+        XCTAssertFalse(HTTPCodec.isAuthorized(request: unauthReq, expectedAPIKey: "topsecret"))
+        // When no API key is configured, /health is authorized for full telemetry
+        XCTAssertTrue(HTTPCodec.isAuthorized(request: unauthReq, expectedAPIKey: nil))
+
+        let authRaw = "GET /health HTTP/1.1\r\nHost: 127.0.0.1\r\nAuthorization: Bearer topsecret\r\n\r\n"
+        guard case .complete(let authReq) = HTTPCodec.parseRequest(from: Data(authRaw.utf8)) else {
+            return XCTFail("Expected complete authorized GET /health request")
+        }
+        XCTAssertTrue(HTTPCodec.isAuthorized(request: authReq, expectedAPIKey: "topsecret"))
+    }
+
     func testOpenAIParserPreservesExactPropertyOrderAndThinkingDefaults() throws {
         // Exact property order MUST be preserved (not sorted alphabetically) for XGrammar sequential emission!
         let reqA = Data(#"""

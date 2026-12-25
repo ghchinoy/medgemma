@@ -161,6 +161,7 @@ actor GuidedEngine {
             let constraint = try compiled.freshMatcher()
             let gVocabSize = self.vocabSize
             let maxTokens = request.maxTokens
+            let temperature = Float(request.temperature)
 
             let runResult: (String, Int, Int, Double) = try await container.perform { context in
                 let chatMessages: [Chat.Message] = request.messages.map { msg in
@@ -176,6 +177,12 @@ actor GuidedEngine {
                 )
                 let prepared = try await context.processor.prepare(input: userInput)
                 let promptCount = prepared.text.tokens.size
+                // Sample greedily (nil -> argMax) when temperature <= 0 for deterministic clinical
+                // extraction; honor caller-requested temperature > 0 via GenerateParameters.sampler().
+                let logitSampler: (any LogitSampler)? =
+                    temperature > 0
+                    ? GenerateParameters(temperature: temperature).sampler()
+                    : nil
                 var output = ""
                 var firstTokenAt: Double? = nil
                 let tokenCount = try GuidedGenerationLoop.run(
@@ -183,7 +190,8 @@ actor GuidedEngine {
                     context: context,
                     constraint: constraint,
                     maxTokens: maxTokens,
-                    vocabSize: gVocabSize
+                    vocabSize: gVocabSize,
+                    logitSampler: logitSampler
                 ) { delta in
                     if firstTokenAt == nil && !delta.isEmpty {
                         firstTokenAt = CFAbsoluteTimeGetCurrent() - tReq

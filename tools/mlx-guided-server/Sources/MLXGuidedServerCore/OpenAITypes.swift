@@ -399,6 +399,14 @@ public struct OpenAIStreamChunk: Encodable, Sendable {
     }
 }
 
+public struct MinimalHealthResponse: Encodable, Sendable, Equatable {
+    public let status: String
+
+    public init(status: String = "ok") {
+        self.status = status
+    }
+}
+
 public struct HealthResponse: Encodable, Sendable {
     public let status: String
     public let model: String
