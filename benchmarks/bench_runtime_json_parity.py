@@ -21,6 +21,7 @@ import glob
 import json
 import os
 import re
+import secrets
 import signal
 import subprocess
 import sys
@@ -185,6 +186,7 @@ def measure_streaming_ttft_s(
     *,
     prompt: str = 'Return JSON {"status":"ok"} only.',
     enable_thinking: bool | None = False,
+    api_key: str | None = None,
 ) -> float | None:
     """Measure time-to-first-content-chunk in seconds using SSE streaming."""
     ensure_loopback_no_proxy()
@@ -198,10 +200,13 @@ def measure_streaming_ttft_s(
     if enable_thinking is not None:
         payload["chat_template_kwargs"] = {"enable_thinking": enable_thinking}
 
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = f"Bearer {api_key}"
     req = urllib.request.Request(
         f"{base_url.rstrip('/')}/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
+        headers=headers,
     )
     t0 = time.monotonic()
     try:
@@ -448,6 +453,8 @@ def run_arm_eval(
     cases: list[dict[str, Any]],
     checklists: dict[str, Any],
     log_dir: Path,
+    api_key: str | None = None,
+    extra_env: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     """Start one runtime cleanly, run Extract-Verify v1.2 over all cases, sample RSS, tear down."""
     ensure_loopback_no_proxy()
@@ -455,6 +462,8 @@ def run_arm_eval(
     env["NO_PROXY"] = "127.0.0.1,localhost"
     env["no_proxy"] = "127.0.0.1,localhost"
     env["HF_HUB_DISABLE_XET"] = "1"
+    if extra_env:
+        env.update(extra_env)
 
     mp_start = sample_memory_pressure_free_pct()
     log_path = log_dir / f"{arm_id}.log"
@@ -468,19 +477,22 @@ def run_arm_eval(
         start_new_session=True,
     )
     monitor: RSSMonitor | None = None
+    health_phys_gib: float | None = None
     try:
         print(f"[parity] Starting {arm_id} (PID={proc.pid})...", flush=True)
         wait_http_ready(health_url, timeout_s=150.0)
         monitor = RSSMonitor(proc.pid)
         monitor.start()
 
-        ttft_s = measure_streaming_ttft_s(base_url, api_model, enable_thinking=enable_thinking)
+        ttft_s = measure_streaming_ttft_s(
+            base_url, api_model, enable_thinking=enable_thinking, api_key=api_key
+        )
         print(
             f"[parity] {arm_id} ready! idle_rss={monitor.idle_rss_gib} GiB ttft={ttft_s}s",
             flush=True,
         )
 
-        client = MedGemmaClient(base_url=base_url, model=api_model, timeout=180.0)
+        client = MedGemmaClient(base_url=base_url, model=api_model, api_key=api_key, timeout=180.0)
         records: list[dict[str, Any]] = []
         t0 = time.monotonic()
         for case in cases:
@@ -525,9 +537,16 @@ def run_arm_eval(
                 }
             )
         wall_s = time.monotonic() - t0
+        try:
+            with urllib.request.urlopen(health_url, timeout=3) as hresp:
+                hbody = json.loads(hresp.read().decode("utf-8"))
+                if isinstance(hbody, dict) and hbody.get("phys_footprint_gib") is not None:
+                    health_phys_gib = float(hbody["phys_footprint_gib"])
+        except Exception:
+            pass
         monitor.stop()
         idle_rss = monitor.idle_rss_gib
-        peak_rss = monitor.peak_rss_gib
+        peak_rss = health_phys_gib if health_phys_gib is not None else monitor.peak_rss_gib
         mp_min = monitor.min_mp_free_pct
     finally:
         if monitor is not None:
@@ -760,6 +779,16 @@ def main() -> int:
     parser.add_argument("--log-dir", default=str(DEFAULT_LOG_DIR))
     parser.add_argument("--skip-kv-probe", action="store_true")
     parser.add_argument(
+        "--mlx-guided-bin",
+        default="",
+        help="Path to compiled mlx-guided-server arm64 binary to include XGrammar MLX arms.",
+    )
+    parser.add_argument(
+        "--append-mlx-guided-only",
+        action="store_true",
+        help="Run only mlx-guided-server arms and merge into existing runtime_json_parity.json.",
+    )
+    parser.add_argument(
         "--render-only",
         default="",
         help="Re-render CSV and Markdown from an existing runtime_json_parity.json offline.",
@@ -778,6 +807,99 @@ def main() -> int:
     checklists = load_builtin_checklists()
     log_dir = Path(args.log_dir)
     log_dir.mkdir(parents=True, exist_ok=True)
+
+    guided_specs: list[dict[str, Any]] = []
+    if args.mlx_guided_bin:
+        guided_bin = str(Path(args.mlx_guided_bin).resolve())
+        key_e4b = secrets.token_hex(32)
+        key_26b = secrets.token_hex(32)
+        guided_specs = [
+            {
+                "arm_id": "e4b_mlx_guided_8bit",
+                "family": "E4B",
+                "runtime": "mlx-guided-server",
+                "model_label": "E4B-MLX-8bit",
+                "decoding_mode": "XGrammar json_schema (`fastForward: true`, thinking off)",
+                "server_cmd": [
+                    guided_bin,
+                    "--model",
+                    "nativ-community/medgemma-2-E4B-it-8bit",
+                    "--model-id",
+                    "nativ-community/medgemma-2-E4B-it-8bit",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "8098",
+                ],
+                "health_url": "http://127.0.0.1:8098/health",
+                "base_url": "http://127.0.0.1:8098/v1",
+                "api_model": "nativ-community/medgemma-2-E4B-it-8bit",
+                "use_json_schema": True,
+                "enable_thinking": False,
+                "api_key": key_e4b,
+                "extra_env": {"MLX_GUIDED_API_KEY": key_e4b},
+            },
+            {
+                "arm_id": "26b_mlx_guided_4bit",
+                "family": "26B-A4B",
+                "runtime": "mlx-guided-server",
+                "model_label": "26B-MLX-4bit",
+                "decoding_mode": "XGrammar json_schema (`fastForward: true`, thinking off)",
+                "server_cmd": [
+                    guided_bin,
+                    "--model",
+                    "nativ-community/medgemma-2-26B-A4B-it-4bit",
+                    "--model-id",
+                    "nativ-community/medgemma-2-26B-A4B-it-4bit",
+                    "--host",
+                    "127.0.0.1",
+                    "--port",
+                    "8098",
+                ],
+                "health_url": "http://127.0.0.1:8098/health",
+                "base_url": "http://127.0.0.1:8098/v1",
+                "api_model": "nativ-community/medgemma-2-26B-A4B-it-4bit",
+                "use_json_schema": True,
+                "enable_thinking": False,
+                "api_key": key_26b,
+                "extra_env": {"MLX_GUIDED_API_KEY": key_26b},
+            },
+        ]
+
+    if args.append_mlx_guided_only:
+        existing_json = out_dir / "runtime_json_parity.json"
+        payload = json.loads(existing_json.read_text(encoding="utf-8"))
+        new_arms: list[dict[str, Any]] = []
+        for spec in guided_specs:
+            new_arms.append(
+                run_arm_eval(
+                    arm_id=spec["arm_id"],
+                    family=spec["family"],
+                    runtime=spec["runtime"],
+                    model_label=spec["model_label"],
+                    decoding_mode=spec["decoding_mode"],
+                    server_cmd=spec["server_cmd"],
+                    health_url=spec["health_url"],
+                    base_url=spec["base_url"],
+                    api_model=spec["api_model"],
+                    use_json_schema=spec["use_json_schema"],
+                    enable_thinking=spec["enable_thinking"],
+                    cases=cases,
+                    checklists=checklists,
+                    log_dir=log_dir,
+                    api_key=spec.get("api_key"),
+                    extra_env=spec.get("extra_env"),
+                )
+            )
+        new_ids = {a["arm_id"] for a in new_arms}
+        merged = [a for a in payload["arms"] if a["arm_id"] not in new_ids] + new_arms
+        merged.sort(key=lambda a: (0 if a["family"] == "E4B" else 1, a["arm_id"]))
+        payload["arms"] = merged
+        payload["issue"] = "medgemma-1cx (GH #11) + medgemma-tf4 (mlx-guided-server)"
+        payload["timestamp_utc"] = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        write_parity_outputs(payload, out_dir)
+        print(f"[parity] Merged mlx-guided-server arms into {out_dir}", flush=True)
+        return 0
 
     e4b_q4 = find_cached_gguf("medgemma-2-E4B-it-GGUF", "medgemma-2-E4B-it-Q4_K_M.gguf")
     m26b_q4 = find_cached_gguf("medgemma-2-26B-A4B-it-GGUF", "medgemma-2-26B-A4B-it-Q4_K_M.gguf")

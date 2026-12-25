@@ -162,6 +162,7 @@ jobs:
               + list((root / "workflows").rglob("*.md"))
               + list((root / "examples").rglob("*.md"))
               + list((root / "specializer").rglob("*.md"))
+              + list((root / "tools").rglob("*.md"))
           )
           broken_links = []
           for md in sorted(set(md_targets)):

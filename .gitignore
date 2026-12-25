@@ -28,6 +28,15 @@ benchmarks/cases/.cache/
 *.safetensors
 *.bin
 
+# Swift / Xcode build outputs
+.build/
+.derived_data/
+DerivedData/
+*.metallib
+*.profraw
+examples/mlx-guided-server/dist/
+tools/mlx-guided-server/dist/
+
 # OS / Editor
 .DS_Store
 .vscode/

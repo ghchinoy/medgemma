@@ -12,11 +12,13 @@ Receipts: [`runtime_json_parity.json`](runtime_json_parity.json) · [`runtime_js
 
 | Family | Runtime | Model / Quant | Decoding Mode | Routing (`N=6`) | Macro-F1 | Parse Err | Span Retention | False-READY | Conflicts | TTFT (s) | Mean Lat (s) | Total (s) | Peak RSS (GiB) | MP Min Free | All-Aspect Pass |
 | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| E4B | `litert-lm` | `E4B-litertlm-4/8bit` | Grammar-free (`litert-lm serve` Metal GPU) | 6/6 (100.0%) | `1.0000` | 0/6 (0.0%) | 100.0% | 0.0% | 2/2 | 2.69 | 38.75 | 232.5 | 4.42 | 58% | **`PASS`** |
 | E4B | `llama-server` | `E4B-Q4_K_M` | GBNF json_schema (`-ngl 99 -np 1 --reasoning off`) | 6/6 (100.0%) | `1.0000` | 0/6 (0.0%) | 100.0% | 0.0% | 2/2 | 0.25 | 26.85 | 161.1 | 6.09 | 50% | **`PASS`** |
 | E4B | `mlx-lm` | `E4B-MLX-8bit` | Grammar-free (`enable_thinking=false`) | 6/6 (100.0%) | `1.0000` | 0/6 (0.0%) | 100.0% | 0.0% | 2/2 | 3.36 | 39.51 | 237.1 | 0.03 | 28% | **`PASS`** |
-| E4B | `litert-lm` | `E4B-litertlm-4/8bit` | Grammar-free (`litert-lm serve` Metal GPU) | 6/6 (100.0%) | `1.0000` | 0/6 (0.0%) | 100.0% | 0.0% | 2/2 | 2.69 | 38.75 | 232.5 | 4.42 | 58% | **`PASS`** |
+| E4B | `mlx-guided-server` | `E4B-MLX-8bit` | XGrammar json_schema (`fastForward: true`, thinking off) | 6/6 (100.0%) | `1.0000` | 0/6 (0.0%) | 100.0% | 0.0% | 2/2 | 0.51 | 28.69 | 172.2 | 8.34 | 50% | **`PASS`** |
 | 26B-A4B | `llama-server` | `26B-Q4_K_M` | GBNF json_schema (`-ngl 99 -np 1 --reasoning off`) | 6/6 (100.0%) | `1.0000` | 0/6 (0.0%) | 100.0% | 0.0% | 2/2 | 0.24 | 28.55 | 171.3 | 1.94 | 10% | **`PASS`** |
 | 26B-A4B | `mlx-lm` | `26B-MLX-4bit` | Grammar-free (`enable_thinking=false`) | 6/6 (100.0%) | `1.0000` | 0/6 (0.0%) | 100.0% | 0.0% | 2/2 | 3.56 | 19.80 | 118.8 | 0.03 | 11% | **`PASS`** |
+| 26B-A4B | `mlx-guided-server` | `26B-MLX-4bit` | XGrammar json_schema (`fastForward: true`, thinking off) | 6/6 (100.0%) | `1.0000` | 0/6 (0.0%) | 100.0% | 0.0% | 2/2 | 1.77 | 16.10 | 96.6 | 14.53 | 26% | **`PASS`** |
 
 > **Apple Silicon Memory Telemetry Note:** In this run, `ps -o rss=` on `uv run mlx_lm.server` (`0.03 GiB`) measured the `uv` wrapper parent rather than the child Python Metal process, and macOS unified-memory Metal `IOAccelerator` buffers on `26B llama-server` (`1.94 GiB` RSS) are partially excluded from `ps rss` under pressure. Use **`MP Min Free`** (`50%` E4B GGUF, `58%` E4B LiteRT-LM, `28%` E4B MLX, `10–11%` 26B) alongside our kernel `footprint` receipts (`8.16 GB` E4B MLX, `14.44 GB` 26B MLX, `15.3–17.2 GiB` 26B GGUF) for capacity planning.
 

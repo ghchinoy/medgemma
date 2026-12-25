@@ -1,0 +1,113 @@
+# How to Embed and Distribute Local `mlx-guided-server` in a Native macOS Desktop App
+
+> **HAI-DEF Non-Diagnostic Notice (`SOC-2018 29-1000`):** This guide covers building, embedding, and signing [`tools/mlx-guided-server/`](../../tools/mlx-guided-server/) (`mlx-swift-lm v3.33.0` + `MLXGuidedGeneration` XGrammar) inside a standalone native macOS desktop app wrapping local **MedGemma 2** inference on Apple Silicon. Preserve explicit clinician-in-the-loop (`HITLGate`) review, HAI-DEF UI framing ([`docs/governance_checklist.md`](../governance_checklist.md)), and zero-PHI synthetic testing.
+
+**Goal:** Ship a native macOS app that embeds `mlx-guided-server` as an isolated loopback helper in `Contents/Helpers/` — gaining **`1.77×` faster 26B structured JSON (`96.6s` vs. `171.3s` `llama-server`)** and **`0.0%` parse errors** via XGrammar `fastForward: true`, without adding 14 SwiftPM dependencies into your UI app or risking in-process Metal OOM crashes.
+
+---
+
+## 1. When to Bundle `mlx-guided-server` vs. `llama-server`
+
+| Dimension | `mlx-guided-server` (`MLX` + XGrammar) | `llama-server` (`GGUF` + GBNF) |
+| :--- | :--- | :--- |
+| **26B-A4B Structured JSON Speed (M5, `abstention_stress_v1`)** | **`96.6s`** (`16.1s` mean — **fastest overall**, `1.77×` faster than `llama-server`) | `171.3s` (`28.6s` mean, `0.24s` TTFT) |
+| **E4B Structured JSON Speed (M5, `abstention_stress_v1`)** | `172.2s` (`28.7s` mean, `8.34 GiB` `8-bit`) | **`161.1s`** (`26.9s` mean, `6.09 GiB` `Q4_K_M`) |
+| **JSON Parse Error Rate (Extract-Verify v1.2 & TrialGPT `N=92`)** | **`0.0%`** (XGrammar `fastForward: true`) | **`0.0%`** (GBNF grammar) |
+| **Multimodal Vision (`mmproj`)** | Text-only today (`Gemma4.swift` text path) | **4/4 medical imaging modalities** (`--mmproj`) |
+| **Model Artifact Format** | Directory of `.safetensors` + `config.json` + tokenizer (`nativ-community/medgemma-2-*`) | Single `.gguf` file (`ggml-org/medgemma-2-*`) |
+| **Helper Bundle Size (`arm64`)** | `~45 MB` (`40 MB` binary + `5.2 MB` `mlx-swift_Cmlx.bundle`; zero external dylibs) | `~10–25 MB` (`llama-server` + `libllama`/`libggml` dylibs) |
+| **Platform Support** | Apple Silicon macOS `arm64` only (macOS 14+) | macOS, Linux, Windows |
+
+See [`benchmarks/results/runtime_json_parity/runtime_json_parity.md`](../../benchmarks/results/runtime_json_parity/runtime_json_parity.md) and [`docs/how-to/embed_local_llama_server_desktop.md`](embed_local_llama_server_desktop.md) for the full 7-arm telemetry and `llama-server` checklist.
+
+---
+
+## 2. Build the Self-Contained `arm64` Helper + Metal Shader Bundle
+
+Plain `swift build` does **not** compile MLX `.metal` shaders into `default.metallib`. On Xcode 26/27+, install Apple's standalone Metal compiler once per build host and build via `xcodebuild`:
+
+```bash
+# One-time host prerequisite on Xcode 26/27+
+xcodebuild -downloadComponent MetalToolchain
+
+# Build Release arm64 binary + mlx-swift_Cmlx.bundle (~2m30s cold, ~11s incremental)
+./tools/mlx-guided-server/scripts/build_release.sh
+```
+
+Verify zero `/opt/homebrew/` external dylib dependencies before embedding:
+
+```bash
+otool -L tools/mlx-guided-server/dist/mlx-guided-server
+# Expected: strictly /System/Library/Frameworks/* and /usr/lib/*
+```
+
+---
+
+## 3. Bundle Layout & Inside-Out Developer ID Signing
+
+Place **both** `mlx-guided-server` and `mlx-swift_Cmlx.bundle` together inside `Contents/Helpers/` so `MLX` locates `mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib` beside the executable at runtime:
+
+```text
+YourApp.app/
+  Contents/
+    MacOS/YourApp
+    Helpers/
+      mlx-guided-server
+      mlx-swift_Cmlx.bundle/
+        Contents/Resources/default.metallib
+```
+
+Sign **strictly inside-out** with Developer ID + Hardened Runtime (**without App Sandbox** for direct non-Mac App Store distribution, matching [`embed_local_llama_server_desktop.md`](embed_local_llama_server_desktop.md)):
+
+```bash
+IDENTITY="Developer ID Application: <Your Name or Org> (<TEAM_ID>)"
+
+# 1. Sign the Metal resource bundle first
+codesign --force --timestamp --options runtime --sign "$IDENTITY" \
+  YourApp.app/Contents/Helpers/mlx-swift_Cmlx.bundle
+
+# 2. Sign the mlx-guided-server helper binary
+codesign --force --timestamp --options runtime \
+  --entitlements entitlements/helper.plist \
+  --sign "$IDENTITY" \
+  YourApp.app/Contents/Helpers/mlx-guided-server
+
+# 3. Sign the outer .app bundle last (never pass --deep)
+codesign --force --timestamp --options runtime \
+  --entitlements entitlements/app.plist \
+  --sign "$IDENTITY" \
+  YourApp.app
+
+# 4. Notarize, staple, and verify
+ditto -c -k --keepParent YourApp.app YourApp-arm64.zip
+xcrun notarytool submit YourApp-arm64.zip --keychain-profile "AC_NOTARY_PROFILE" --wait
+xcrun stapler staple YourApp.app
+codesign --verify --deep --strict --verbose=2 YourApp.app
+spctl --assess --type execute --verbose=4 YourApp.app
+```
+
+---
+
+## 4. Runtime Launch, Loopback Security & Schema Invariants
+
+1. **Ephemeral Loopback + Per-Launch 256-Bit API Key:**
+   ```bash
+   MLX_GUIDED_API_KEY="<64-hex-random>" \
+   NO_PROXY="127.0.0.1,localhost" no_proxy="127.0.0.1,localhost" \
+   YourApp.app/Contents/Helpers/mlx-guided-server \
+     --model "<local-mlx-model-dir>" \
+     --host 127.0.0.1 --port 0
+   ```
+   - Read the stdout line `LISTENING http://127.0.0.1:<port>` to discover the assigned ephemeral port, then poll `GET /health` (returns `load_s`, `vocab_extract_s`, `cached_schemas`, and kernel `phys_footprint_gib`).
+   - Attach `Authorization: Bearer <key>` on all `/v1/*` requests and configure your Swift loopback `URLSessionConfiguration.ephemeral` with `connectionProxyDictionary = [:]`.
+2. **Preserve JSON Schema `"properties"` Order:** XGrammar enforces sequential JSON key emission in exact `"properties"` order. Send schemas with clinically logical field ordering (e.g., `criterion_id` → `status` → `evidence_span` → `confidence`, never alphabetically sorted); `mlx-guided-server` extracts the raw `"schema"` slice verbatim and caches the compiled `GrammarConstraint` (`0.000s` per repeat request via `freshMatcher()`).
+3. **Single-Model-Owner & Clean Teardown:** Reuse the exact PID-tracked `SIGTERM` → `SIGKILL` teardown and `proc_pidpath`-verified crash cleanup from [`embed_local_llama_server_desktop.md`](embed_local_llama_server_desktop.md#4-single-model-owner-lifecycle--pid-tracked-clean-teardown). Check physical RAM before loading `26B-A4B 4-bit` (`~14.2–14.5 GiB` `phys_footprint`; require `>= 24–32 GiB` Mac) vs. `E4B 8-bit` (`~8.1–8.3 GiB` `phys_footprint`).
+4. **Offline Local Model Directories:** `mlx-guided-server` accepts either a direct local MLX directory path or a cached Hugging Face repo ID (`~/.cache/huggingface/hub/models--...`), enabling completely offline clinical operation once weights are downloaded and SHA-256 verified.
+
+---
+
+## Related Guides
+- [`tools/mlx-guided-server/README.md`](../../tools/mlx-guided-server/README.md) — Helper CLI flags, API examples & unit tests
+- [`docs/how-to/embed_local_llama_server_desktop.md`](embed_local_llama_server_desktop.md) — Keychain, App Nap, HTTP Range resume & `llama-server` embedding checklist
+- [`benchmarks/results/runtime_json_parity/runtime_json_parity.md`](../../benchmarks/results/runtime_json_parity/runtime_json_parity.md) — 7-arm Extract-Verify v1.2 parity matrix
+- [`benchmarks/results/specializer/spike_mlx_guided_trialgpt.md`](../../benchmarks/results/specializer/spike_mlx_guided_trialgpt.md) — Blind `N_test = 92` TrialGPT XGrammar MLX proof

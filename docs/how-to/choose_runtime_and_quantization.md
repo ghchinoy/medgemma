@@ -60,12 +60,13 @@ From the live 8-arm Apple M5 drift audit ([`benchmarks/results/quant_drift/quant
 
 **Practical takeaway:** Under Extract-Verify v1.2, **`Q4_K_M` exhibits `ZERO_DRIFT`** vs. lossless `BF16` (E4B) and `Q6_K` (26B). E4B's out-of-corpus refusal miss (`0/1`) persists even in lossless `BF16` — it is a **model capacity** limit, not quantization drift. On 32 GiB Macs, prefer `26B Q4_K_M` (`15.3 GiB`, MP `13%`) over `26B Q6_K` (`21.6 GiB`, MP `5%`).
 
-### Cross-Runtime Structured JSON Parity & `-np 1` KV Savings (`medgemma-1cx` / GH #11)
+### Cross-Runtime Structured JSON Parity & `-np 1` KV Savings (`medgemma-1cx` + `medgemma-tf4`)
 
-Head-to-head Apple M5 testing across **`llama-server` (GBNF)**, **`mlx-lm`**, and **`litert-lm`** on `abstention_stress_v1.json` ([`runtime_json_parity.md`](../../benchmarks/results/runtime_json_parity/runtime_json_parity.md)):
-- **All 5 arms cleared `All-Aspect PASS`** (`6/6 = 100%` routing, `0.0%` parse error, `100.0%` verbatim span retention, `0.0%` False-READY, `2/2` conflicts).
-- **Speed & TTFT tradeoffs:** `llama-server` (`-ngl 99 -np 1 --jinja --reasoning off --reasoning-budget 0`) delivered the lowest TTFT (`0.24–0.25s`) and fastest E4B suite (`161.1s` vs. `232.5s` LiteRT-LM / `237.1s` MLX) with grammar-guaranteed JSON; `26B MLX-4bit` was fastest overall (`118.8s`, `19.8s/case`); `litert-lm` E4B kept the lowest RAM pressure (`4.42 GiB` RSS, `58%` MP free).
-- **Why `-np 1` is mandatory on single-user desktops:** At `8,192` tokens/slot, `-np 1 -c 8192` saved **`504 MiB` KV** on `E4B Q4_K_M` (`672 → 168 MiB`) and **`1,380 MiB` KV** on `26B Q4_K_M` (`1,840 → 460 MiB`, lifting free RAM `8% → 13%`), while preventing the silent `-np 4 -c 8192` → `n_ctx_slot = 2048` truncation trap.
+Head-to-head Apple M5 testing across **`mlx-guided-server` (XGrammar)**, **`llama-server` (GBNF)**, **`mlx-lm`**, and **`litert-lm`** on `abstention_stress_v1.json` ([`runtime_json_parity.md`](../../benchmarks/results/runtime_json_parity/runtime_json_parity.md)):
+- **All 7 arms cleared `All-Aspect PASS`** (`6/6 = 100%` routing, `0.0%` parse error, `100.0%` verbatim span retention, `0.0%` False-READY, `2/2` conflicts).
+- **Speed & TTFT tradeoffs:** **`26B mlx-guided-server` (XGrammar `fastForward: true`) is the fastest overall (`96.6s`, `16.1s/case`, `14.53 GiB` `phys_footprint` — `1.77×` faster than `llama-server` 26B `171.3s` and `1.23×` faster than Python `mlx_lm.server` `118.8s`)**; `llama-server` (`-ngl 99 -np 1 --jinja --reasoning off --reasoning-budget 0`) delivered the lowest TTFT (`0.24–0.25s`) and fastest E4B suite (`161.1s` vs. `172.2s` E4B `mlx-guided-server` / `232.5s` LiteRT-LM / `237.1s` Python MLX); `litert-lm` E4B kept the lowest RAM pressure (`4.42 GiB` RSS, `58%` MP free).
+- **Public-Benchmark XGrammar Proof (`ncbi/TrialGPT`, `N_test = 92`):** On blind TrialGPT ([`spike_mlx_guided_trialgpt.md`](../../benchmarks/results/specializer/spike_mlx_guided_trialgpt.md)), `mlx-guided-server` eliminated unconstrained Python `mlx_lm.server`'s **`21.7% → 0.0%` `UNPARSEABLE`**, clearing zero-training `All-Aspect PASS` on `E4B 8-bit` (`3.37×` faster than Python MLX) and hitting `0.6752` Macro-F1 on `26B 4-bit` (`238.9s`).
+- **Why `-np 1` is mandatory on single-user `llama-server` desktops:** At `8,192` tokens/slot, `-np 1 -c 8192` saved **`504 MiB` KV** on `E4B Q4_K_M` (`672 → 168 MiB`) and **`1,380 MiB` KV** on `26B Q4_K_M` (`1,840 → 460 MiB`, lifting free RAM `8% → 13%`), while preventing the silent `-np 4 -c 8192` → `n_ctx_slot = 2048` truncation trap.
 
 ---
 
@@ -104,3 +105,4 @@ Use this checklist rather than tuning harder on an under-capacity model:
 - [`docs/onboarding.md`](../onboarding.md) — Hardware & deployment onboarding overview
 - [`docs/how-to/run_safe_mlx_lora_tuning.md`](run_safe_mlx_lora_tuning.md) — Safe MLX LoRA tuning once Rungs 1–3 are exhausted
 - [`docs/how-to/embed_local_llama_server_desktop.md`](embed_local_llama_server_desktop.md) — Bundling, signing & notarizing local `llama-server` in a native macOS app
+- [`docs/how-to/embed_local_mlx_guided_server_desktop.md`](embed_local_mlx_guided_server_desktop.md) — Bundling `mlx-guided-server` (XGrammar MLX) + `mlx-swift_Cmlx.bundle` in a native macOS app

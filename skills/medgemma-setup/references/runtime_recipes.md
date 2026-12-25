@@ -108,6 +108,14 @@ HF_HUB_DISABLE_XET=1 mlx_lm.generate \
   --max-tokens 1024 --temp 0.0 --prompt "Summarize metformin renal dosing thresholds."
 ```
 
+> **Grammar-Constrained MLX (`tools/mlx-guided-server/`, `medgemma-tf4`):** Python `mlx_lm.server` lacks grammar-constrained JSON decoding (`21.7%` `UNPARSEABLE` on blind TrialGPT). For **`0.0%` parse errors** at native MLX speed (`96.6s` on `abstention_stress_v1` for `26B 4-bit` — **`1.77×` faster than `llama-server` 26B**, `14.53 GiB` `phys_footprint`), build and launch [`tools/mlx-guided-server/`](../../../tools/mlx-guided-server/README.md) (`mlx-swift-lm v3.33.0` + XGrammar `fastForward: true`):
+> ```bash
+> ./tools/mlx-guided-server/scripts/build_release.sh
+> export MLX_GUIDED_API_KEY="$(openssl rand -hex 32)"
+> NO_PROXY=127.0.0.1,localhost ./tools/mlx-guided-server/dist/mlx-guided-server \
+>   --model nativ-community/medgemma-2-26B-A4B-it-4bit --host 127.0.0.1 --port 0
+> ```
+
 ---
 
 ## 4. `turbo-fieldfare` (`.gturbo` SSD-Streaming — 26B MoE in ~2.15 GiB RAM, macOS 26+ Metal 4)

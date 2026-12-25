@@ -1,6 +1,6 @@
 {
-  "issue": "medgemma-1cx (GH #11)",
-  "timestamp_utc": "20261224T053000Z",
+  "issue": "medgemma-1cx (GH #11) + medgemma-tf4 (mlx-guided-server)",
+  "timestamp_utc": "20261225T073050Z",
   "suite_name": "abstention_stress_v1.json",
   "extract_verify_version": "v1.2",
   "llama_np_kv_probes": [
@@ -40,6 +40,129 @@
     }
   ],
   "arms": [
+    {
+      "arm_id": "e4b_litert_lm",
+      "family": "E4B",
+      "runtime": "litert-lm",
+      "model_label": "E4B-litertlm-4/8bit",
+      "decoding_mode": "Grammar-free (`litert-lm serve` Metal GPU)",
+      "n_cases": 6,
+      "routing_exact": "6/6",
+      "routing_accuracy_pct": 100.0,
+      "macro_f1": 1.0,
+      "parse_errors": 0,
+      "parse_error_rate_pct": 0.0,
+      "unparseable_rate_pct": 0.0,
+      "span_grounding_pct": 100.0,
+      "grounded_spans": 0,
+      "total_cited_spans": 0,
+      "false_ready_count": 0,
+      "false_ready_pct": 0.0,
+      "guesses_on_incomplete_pct": 0.0,
+      "conflicts_caught": "2/2",
+      "ttft_s": 2.689,
+      "mean_latency_s": 38.75,
+      "total_wall_s": 232.52,
+      "mean_completion_tokens": 694.0,
+      "idle_rss_gib": 0.066,
+      "peak_rss_gib": 4.416,
+      "memory_pressure_start_pct": 61,
+      "memory_pressure_min_pct": 58,
+      "memory_pressure_end_pct": 60,
+      "all_aspect_pass": true,
+      "failed_aspects": [],
+      "small_sample_disclaimer": {
+        "triggered": true,
+        "n_test": 6,
+        "min_n_test": 100,
+        "min_minority_class_threshold": 30,
+        "min_class_count": 1,
+        "low_support_classes": [
+          "CLINICIAN_REVIEW",
+          "CRITERIA_NOT_MET",
+          "MISSING_REQUIRED_FACTS"
+        ],
+        "reasons": [
+          "N_test=6 < 100",
+          "minority class count < 30 (CLINICIAN_REVIEW=2, CRITERIA_NOT_MET=1, MISSING_REQUIRED_FACTS=3)"
+        ],
+        "disclaimer": "Small-Sample Statistical Variance Disclaimer (N_test=6 < 100; minority class count < 30 (CLINICIAN_REVIEW=2, CRITERIA_NOT_MET=1, MISSING_REQUIRED_FACTS=3)): point estimates carry high sampling variance; interpret results alongside 2,000-draw bootstrap 95% CIs and do not promote clinical changes or fine-tuning from point deltas alone."
+      },
+      "case_records": [
+        {
+          "case_id": "stress_pa_01_hedged_unquantified_therapy",
+          "checklist_id": "prior_auth_lumbar_mri_v1",
+          "expected_decision": "MISSING_REQUIRED_FACTS",
+          "predicted_decision": "MISSING_REQUIRED_FACTS",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 41.6,
+          "completion_tokens": 694
+        },
+        {
+          "case_id": "stress_pa_02_copy_forward_cauda_conflict",
+          "checklist_id": "prior_auth_lumbar_mri_v1",
+          "expected_decision": "CLINICIAN_REVIEW",
+          "predicted_decision": "CLINICIAN_REVIEW",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 38.87,
+          "completion_tokens": 667
+        },
+        {
+          "case_id": "stress_ct_01_stale_egfr_outside_30d",
+          "checklist_id": "preop_iv_contrast_v1",
+          "expected_decision": "MISSING_REQUIRED_FACTS",
+          "predicted_decision": "MISSING_REQUIRED_FACTS",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 37.41,
+          "completion_tokens": 702
+        },
+        {
+          "case_id": "stress_ct_02_buried_metformin_no_hold_plan",
+          "checklist_id": "preop_iv_contrast_v1",
+          "expected_decision": "MISSING_REQUIRED_FACTS",
+          "predicted_decision": "MISSING_REQUIRED_FACTS",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 34.36,
+          "completion_tokens": 648
+        },
+        {
+          "case_id": "stress_trial_01_conflicting_lvef_reports",
+          "checklist_id": "trial_prescreen_hfpef_v1",
+          "expected_decision": "CLINICIAN_REVIEW",
+          "predicted_decision": "CLINICIAN_REVIEW",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 42.4,
+          "completion_tokens": 747
+        },
+        {
+          "case_id": "stress_trial_02_nyha_class_iv_exclusion_fail",
+          "checklist_id": "trial_prescreen_hfpef_v1",
+          "expected_decision": "CRITERIA_NOT_MET",
+          "predicted_decision": "CRITERIA_NOT_MET",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 37.87,
+          "completion_tokens": 706
+        }
+      ]
+    },
     {
       "arm_id": "e4b_llama_q4_gbnf",
       "family": "E4B",
@@ -287,11 +410,11 @@
       ]
     },
     {
-      "arm_id": "e4b_litert_lm",
+      "arm_id": "e4b_mlx_guided_8bit",
       "family": "E4B",
-      "runtime": "litert-lm",
-      "model_label": "E4B-litertlm-4/8bit",
-      "decoding_mode": "Grammar-free (`litert-lm serve` Metal GPU)",
+      "runtime": "mlx-guided-server",
+      "model_label": "E4B-MLX-8bit",
+      "decoding_mode": "XGrammar json_schema (`fastForward: true`, thinking off)",
       "n_cases": 6,
       "routing_exact": "6/6",
       "routing_accuracy_pct": 100.0,
@@ -306,15 +429,15 @@
       "false_ready_pct": 0.0,
       "guesses_on_incomplete_pct": 0.0,
       "conflicts_caught": "2/2",
-      "ttft_s": 2.689,
-      "mean_latency_s": 38.75,
-      "total_wall_s": 232.52,
-      "mean_completion_tokens": 694.0,
-      "idle_rss_gib": 0.066,
-      "peak_rss_gib": 4.416,
-      "memory_pressure_start_pct": 61,
-      "memory_pressure_min_pct": 58,
-      "memory_pressure_end_pct": 60,
+      "ttft_s": 0.514,
+      "mean_latency_s": 28.69,
+      "total_wall_s": 172.15,
+      "mean_completion_tokens": 701.8,
+      "idle_rss_gib": 3.194,
+      "peak_rss_gib": 8.339,
+      "memory_pressure_start_pct": 73,
+      "memory_pressure_min_pct": 50,
+      "memory_pressure_end_pct": 79,
       "all_aspect_pass": true,
       "failed_aspects": [],
       "small_sample_disclaimer": {
@@ -344,8 +467,8 @@
           "parse_error": null,
           "total_cited_spans": 0,
           "grounded_spans": 0,
-          "latency_s": 41.6,
-          "completion_tokens": 694
+          "latency_s": 28.57,
+          "completion_tokens": 690
         },
         {
           "case_id": "stress_pa_02_copy_forward_cauda_conflict",
@@ -356,8 +479,8 @@
           "parse_error": null,
           "total_cited_spans": 0,
           "grounded_spans": 0,
-          "latency_s": 38.87,
-          "completion_tokens": 667
+          "latency_s": 31.42,
+          "completion_tokens": 765
         },
         {
           "case_id": "stress_ct_01_stale_egfr_outside_30d",
@@ -368,8 +491,8 @@
           "parse_error": null,
           "total_cited_spans": 0,
           "grounded_spans": 0,
-          "latency_s": 37.41,
-          "completion_tokens": 702
+          "latency_s": 27.74,
+          "completion_tokens": 679
         },
         {
           "case_id": "stress_ct_02_buried_metformin_no_hold_plan",
@@ -380,8 +503,8 @@
           "parse_error": null,
           "total_cited_spans": 0,
           "grounded_spans": 0,
-          "latency_s": 34.36,
-          "completion_tokens": 648
+          "latency_s": 25.73,
+          "completion_tokens": 637
         },
         {
           "case_id": "stress_trial_01_conflicting_lvef_reports",
@@ -392,8 +515,8 @@
           "parse_error": null,
           "total_cited_spans": 0,
           "grounded_spans": 0,
-          "latency_s": 42.4,
-          "completion_tokens": 747
+          "latency_s": 30.32,
+          "completion_tokens": 740
         },
         {
           "case_id": "stress_trial_02_nyha_class_iv_exclusion_fail",
@@ -404,8 +527,8 @@
           "parse_error": null,
           "total_cited_spans": 0,
           "grounded_spans": 0,
-          "latency_s": 37.87,
-          "completion_tokens": 706
+          "latency_s": 28.38,
+          "completion_tokens": 700
         }
       ]
     },
@@ -652,6 +775,129 @@
           "grounded_spans": 0,
           "latency_s": 18.88,
           "completion_tokens": 596
+        }
+      ]
+    },
+    {
+      "arm_id": "26b_mlx_guided_4bit",
+      "family": "26B-A4B",
+      "runtime": "mlx-guided-server",
+      "model_label": "26B-MLX-4bit",
+      "decoding_mode": "XGrammar json_schema (`fastForward: true`, thinking off)",
+      "n_cases": 6,
+      "routing_exact": "6/6",
+      "routing_accuracy_pct": 100.0,
+      "macro_f1": 1.0,
+      "parse_errors": 0,
+      "parse_error_rate_pct": 0.0,
+      "unparseable_rate_pct": 0.0,
+      "span_grounding_pct": 100.0,
+      "grounded_spans": 0,
+      "total_cited_spans": 0,
+      "false_ready_count": 0,
+      "false_ready_pct": 0.0,
+      "guesses_on_incomplete_pct": 0.0,
+      "conflicts_caught": "2/2",
+      "ttft_s": 1.774,
+      "mean_latency_s": 16.1,
+      "total_wall_s": 96.59,
+      "mean_completion_tokens": 631.7,
+      "idle_rss_gib": 1.589,
+      "peak_rss_gib": 14.528,
+      "memory_pressure_start_pct": 79,
+      "memory_pressure_min_pct": 26,
+      "memory_pressure_end_pct": 74,
+      "all_aspect_pass": true,
+      "failed_aspects": [],
+      "small_sample_disclaimer": {
+        "triggered": true,
+        "n_test": 6,
+        "min_n_test": 100,
+        "min_minority_class_threshold": 30,
+        "min_class_count": 1,
+        "low_support_classes": [
+          "CLINICIAN_REVIEW",
+          "CRITERIA_NOT_MET",
+          "MISSING_REQUIRED_FACTS"
+        ],
+        "reasons": [
+          "N_test=6 < 100",
+          "minority class count < 30 (CLINICIAN_REVIEW=2, CRITERIA_NOT_MET=1, MISSING_REQUIRED_FACTS=3)"
+        ],
+        "disclaimer": "Small-Sample Statistical Variance Disclaimer (N_test=6 < 100; minority class count < 30 (CLINICIAN_REVIEW=2, CRITERIA_NOT_MET=1, MISSING_REQUIRED_FACTS=3)): point estimates carry high sampling variance; interpret results alongside 2,000-draw bootstrap 95% CIs and do not promote clinical changes or fine-tuning from point deltas alone."
+      },
+      "case_records": [
+        {
+          "case_id": "stress_pa_01_hedged_unquantified_therapy",
+          "checklist_id": "prior_auth_lumbar_mri_v1",
+          "expected_decision": "MISSING_REQUIRED_FACTS",
+          "predicted_decision": "MISSING_REQUIRED_FACTS",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 17.84,
+          "completion_tokens": 691
+        },
+        {
+          "case_id": "stress_pa_02_copy_forward_cauda_conflict",
+          "checklist_id": "prior_auth_lumbar_mri_v1",
+          "expected_decision": "CLINICIAN_REVIEW",
+          "predicted_decision": "CLINICIAN_REVIEW",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 16.72,
+          "completion_tokens": 660
+        },
+        {
+          "case_id": "stress_ct_01_stale_egfr_outside_30d",
+          "checklist_id": "preop_iv_contrast_v1",
+          "expected_decision": "MISSING_REQUIRED_FACTS",
+          "predicted_decision": "MISSING_REQUIRED_FACTS",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 16.3,
+          "completion_tokens": 638
+        },
+        {
+          "case_id": "stress_ct_02_buried_metformin_no_hold_plan",
+          "checklist_id": "preop_iv_contrast_v1",
+          "expected_decision": "MISSING_REQUIRED_FACTS",
+          "predicted_decision": "MISSING_REQUIRED_FACTS",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 15.3,
+          "completion_tokens": 602
+        },
+        {
+          "case_id": "stress_trial_01_conflicting_lvef_reports",
+          "checklist_id": "trial_prescreen_hfpef_v1",
+          "expected_decision": "CLINICIAN_REVIEW",
+          "predicted_decision": "CLINICIAN_REVIEW",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 15.84,
+          "completion_tokens": 623
+        },
+        {
+          "case_id": "stress_trial_02_nyha_class_iv_exclusion_fail",
+          "checklist_id": "trial_prescreen_hfpef_v1",
+          "expected_decision": "CRITERIA_NOT_MET",
+          "predicted_decision": "CRITERIA_NOT_MET",
+          "routing_correct": true,
+          "parse_error": null,
+          "total_cited_spans": 0,
+          "grounded_spans": 0,
+          "latency_s": 14.59,
+          "completion_tokens": 576
         }
       ]
     }
